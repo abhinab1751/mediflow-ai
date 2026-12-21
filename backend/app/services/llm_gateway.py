@@ -1,0 +1,91 @@
+"""The only place in MediFlow that talks to the LLM provider."""
+
+import logging
+import threading
+import time
+from datetime import date, datetime, timezone
+
+import openai
+
+from backend.app.core.config import Settings
+
+logger = logging.getLogger(__name__)
+
+
+class GatewayError(Exception):
+    """An error that is safe to show to API clients."""
+
+    def __init__(self, category: str, message: str, status_code: int = 502):
+        super().__init__(message)
+        self.category = category
+        self.message = message
+        self.status_code = status_code
+
+
+class LLMGateway:
+    def __init__(self, settings: Settings, client=None, max_concurrency: int = 2):
+        key = settings.openrouter_api_key.get_secret_value()
+        if not key or not settings.openrouter_model:
+            raise GatewayError("config", "The AI service is not configured.", 503)
+        self.model = settings.openrouter_model
+        self.budget = settings.llm_daily_request_budget
+        self.client = client or openai.OpenAI(
+            api_key=key,
+            base_url=settings.openrouter_base_url,
+            timeout=settings.llm_timeout_seconds,
+            max_retries=settings.llm_max_retries,  # SDK retries with backoff
+        )
+        self._slots = threading.BoundedSemaphore(max_concurrency)
+        self._lock = threading.Lock()
+        self._day: date | None = None
+        self._used = 0
+
+    def _spend_budget(self) -> None:
+        # In memory and per process: resets on restart.
+        with self._lock:
+            today = datetime.now(timezone.utc).date()
+            if today != self._day:
+                self._day, self._used = today, 0
+            if self._used >= self.budget:
+                raise GatewayError("budget", "Daily AI request limit reached.", 429)
+            self._used += 1
+
+    def complete(self, prompt: str) -> str:
+        """Send one prompt. Never log the prompt or the reply."""
+        self._spend_budget()
+        started = time.monotonic()
+        try:
+            with self._slots:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[{"role": "user", "content": prompt}],
+                )
+        except openai.APITimeoutError:
+            raise self._fail("timeout", "The AI service timed out.", 504) from None
+        except openai.APIConnectionError:
+            raise self._fail("connection", "Cannot reach the AI service.", 503) from None
+        except openai.RateLimitError:
+            raise self._fail("rate_limit", "The AI service is busy. Try later.", 429) from None
+        except openai.APIStatusError as exc:
+            logger.warning("llm status=%s", exc.status_code)
+            raise self._fail("provider", "The AI service returned an error.", 502) from None
+        except openai.APIError:
+            raise self._fail("provider", "The AI service returned an error.", 502) from None
+
+        choices = getattr(response, "choices", None)
+        text = choices[0].message.content if choices else None
+        if not text or not text.strip():
+            raise self._fail("empty", "The AI service returned no answer.", 502)
+
+        usage = getattr(response, "usage", None)
+        logger.info(
+            "llm status=ok model=%s latency=%.2fs tokens=%s",
+            self.model,
+            time.monotonic() - started,
+            getattr(usage, "total_tokens", None),
+        )
+        return text
+
+    def _fail(self, category: str, message: str, status_code: int) -> GatewayError:
+        logger.warning("llm status=error category=%s model=%s", category, self.model)
+        return GatewayError(category, message, status_code)
