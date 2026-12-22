@@ -1,5 +1,6 @@
 from backend.app.models.account import AuditEvent, ConsentRecord, User
 from backend.app.models.base import Base
+from backend.app.models.draft import DraftSummary
 from backend.app.models.intake import IntakeRecord
 
-__all__ = ["AuditEvent", "Base", "ConsentRecord", "IntakeRecord", "User"]
+__all__ = ["AuditEvent", "Base", "ConsentRecord", "DraftSummary", "IntakeRecord", "User"]
