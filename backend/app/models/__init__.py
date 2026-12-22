@@ -2,8 +2,9 @@ from backend.app.models.account import AuditEvent, ConsentRecord, User
 from backend.app.models.base import Base
 from backend.app.models.draft import DraftSummary, ReviewAction
 from backend.app.models.intake import IntakeRecord
+from backend.app.models.workflow import WorkflowRun
 
 __all__ = [
     "AuditEvent", "Base", "ConsentRecord", "DraftSummary",
-    "IntakeRecord", "ReviewAction", "User",
+    "IntakeRecord", "ReviewAction", "User", "WorkflowRun",
 ]

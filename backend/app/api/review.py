@@ -1,14 +1,16 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, sessionmaker
 
 from agents.clinical_summary.schemas import SummaryDraft
 from backend.app.api.deps import current_clinician
+from backend.app.api.workflow import get_workflow_service
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
 from backend.app.services.review_service import decide, review_detail, review_queue
+from backend.app.services.workflow_service import WorkflowService
 
 router = APIRouter(prefix="/review", tags=["review"])
 
@@ -47,17 +49,25 @@ def detail(
 def approve(
     draft_id: uuid.UUID,
     body: Approve,
+    tasks: BackgroundTasks,
     clinician: User = Depends(current_clinician),
     factory: sessionmaker[Session] = Depends(get_session_factory),
+    workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
-    return decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content)
+    result = decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content)
+    tasks.add_task(workflow.resume, draft_id, "approve")
+    return result
 
 
 @router.post("/drafts/{draft_id}/reject")
 def reject(
     draft_id: uuid.UUID,
     body: Reject,
+    tasks: BackgroundTasks,
     clinician: User = Depends(current_clinician),
     factory: sessionmaker[Session] = Depends(get_session_factory),
+    workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
-    return decide(factory, clinician, draft_id, "reject", body.comment, None)
+    result = decide(factory, clinician, draft_id, "reject", body.comment, None)
+    tasks.add_task(workflow.resume, draft_id, "reject")
+    return result

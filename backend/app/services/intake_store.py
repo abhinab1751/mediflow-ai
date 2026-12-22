@@ -11,15 +11,15 @@ logger = logging.getLogger(__name__)
 
 
 def save_intake(factory: sessionmaker[Session], token: str | None,
-                intake: IntakeSubmission, result: dict) -> str:
-    """Returns saved, login, consent or error."""
+                intake: IntakeSubmission, result: dict) -> tuple[str, uuid.UUID | None]:
+    """Returns (saved | login | consent | error, the new record's id)."""
     try:
         user = authenticate(factory, token)
         if not user or user.role != "patient":
-            return "login"
+            return "login", None
         with factory.begin() as session:
             if not has_consent(session, user.id):
-                return "consent"
+                return "consent", None
             record = IntakeRecord(
                 id=uuid.uuid4(),
                 patient_id=user.id,
@@ -33,8 +33,15 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
             )
             session.add(record)
             audit(session, user.id, "intake.create", record.id)
-        return "saved"
+            return "saved", record.id
     except Exception as exc:
         # Log the error type only: the details can contain patient text.
         logger.error("intake save failed: %s", type(exc).__name__)
-        return "error"
+        return "error", None
+
+
+def save_and_start(factory, workflow, token, intake, result) -> None:
+    """For urgent cases: runs after the emergency message was already sent."""
+    outcome, intake_id = save_intake(factory, token, intake, result)
+    if outcome == "saved":
+        workflow.start(intake_id)
