@@ -1,6 +1,7 @@
-"""Tests use an in-memory database and fake tokens: no PostgreSQL or Keycloak."""
+"""Tests use an in-memory database, fake tokens, a fake workflow store and no real AI."""
 
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -9,7 +10,14 @@ from backend.app.core import security
 from backend.app.db.session import get_session_factory
 from backend.app.main import app
 from backend.app.models import Base
+from backend.app.services.llm_gateway import GatewayError
+from backend.app.services.workflow_service import get_gateway_provider, get_saver_provider
 from backend.tests.tokens import KEY
+
+
+def no_ai():
+    # Tests never call the real AI, even when your .env contains a real key.
+    raise GatewayError("config", "The AI service is not configured.", 503)
 
 
 @pytest.fixture(autouse=True)
@@ -20,7 +28,10 @@ def db(monkeypatch):
     )
     Base.metadata.create_all(engine)
     factory = sessionmaker(engine)
+    saver = InMemorySaver()
     app.dependency_overrides[get_session_factory] = lambda: factory
+    app.dependency_overrides[get_saver_provider] = lambda: (lambda: saver)
+    app.dependency_overrides[get_gateway_provider] = lambda: no_ai
     yield factory
     app.dependency_overrides.clear()
     engine.dispose()

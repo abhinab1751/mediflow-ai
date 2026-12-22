@@ -6,12 +6,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.rules import check_safety
 from backend.app.api.deps import current_patient
+from backend.app.api.workflow import get_workflow_service
 from backend.app.core.security import bearer
 from backend.app.db.session import get_session_factory
 from backend.app.models import IntakeRecord, User
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit
-from backend.app.services.intake_store import save_intake
+from backend.app.services.intake_store import save_and_start, save_intake
+from backend.app.services.workflow_service import WorkflowService
 
 router = APIRouter(tags=["intake"])
 
@@ -28,16 +30,18 @@ def check_intake(
     tasks: BackgroundTasks,
     token: str | None = Depends(bearer),
     factory: sessionmaker[Session] = Depends(get_session_factory),
+    workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
     result = check_safety(intake)
     if result["escalate"]:
-        # No database or login check before replying to an urgent case.
-        tasks.add_task(save_intake, factory, token, intake, result)
+        # No database, login or AI check before replying to an urgent case.
+        tasks.add_task(save_and_start, factory, workflow, token, intake, result)
         return result
-    outcome = save_intake(factory, token, intake, result)
+    outcome, intake_id = save_intake(factory, token, intake, result)
     if outcome != "saved":
         status, message = PROBLEMS[outcome]
         raise HTTPException(status, f"{message} If you feel very unwell, call 112.")
+    tasks.add_task(workflow.start, intake_id)  # the AI draft runs after the reply
     return result
 
 
