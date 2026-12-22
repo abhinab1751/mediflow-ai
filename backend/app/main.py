@@ -3,10 +3,19 @@ from fastapi.responses import JSONResponse
 
 from backend.app.api.health import router as health_router
 from backend.app.api.intake import router as intake_router
+from backend.app.api.auth import router as auth_router
 from backend.app.services.llm_gateway import GatewayError
 
-app = FastAPI(title="MediFlow AI", version="0.1.0")
+app = FastAPI(
+    title="MediFlow AI",
+    version="0.1.0",
+    swagger_ui_init_oauth={
+        "clientId": "mediflow-web",
+        "usePkceWithAuthorizationCodeGrant": True,
+    },
+)
 app.include_router(health_router)
+app.include_router(auth_router)
 app.include_router(intake_router)
 
 

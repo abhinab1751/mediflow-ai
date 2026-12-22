@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: str = "development"
+    oidc_issuer: str = "http://127.0.0.1:8080/realms/mediflow"
+    oidc_audience: str = "mediflow-api"
     postgres_password: SecretStr = SecretStr("")
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5433

@@ -1,0 +1,117 @@
+{
+  "realm": "mediflow",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "verifyEmail": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12)",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "patient",
+        "description": "Can submit and see own intake records"
+      },
+      {
+        "name": "clinician",
+        "description": "Can review records (review step comes later)"
+      },
+      {
+        "name": "admin",
+        "description": "Administration"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "mediflow-web",
+      "name": "MediFlow web apps",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://127.0.0.1:8000/*",
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:8000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "mediflow-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mediflow-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "mediflow-api",
+      "name": "MediFlow API (token audience)",
+      "enabled": true,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "patient_demo",
+      "enabled": true,
+      "email": "patient_demo@example.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Patient",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Patient-demo-1234",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/patients"
+      ]
+    },
+    {
+      "username": "clinician_demo",
+      "enabled": true,
+      "email": "clinician_demo@example.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Clinician",
+      "realmRoles": [
+        "clinician"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Clinician-demo-1234",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "patients",
+      "realmRoles": [
+        "patient"
+      ]
+    }
+  ],
+  "defaultGroups": [
+    "/patients"
+  ]
+}

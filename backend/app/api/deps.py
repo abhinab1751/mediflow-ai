@@ -1,0 +1,23 @@
+from fastapi import Depends, HTTPException
+from sqlalchemy.orm import Session, sessionmaker
+
+from backend.app.core.security import bearer
+from backend.app.db.session import get_session_factory
+from backend.app.models import User
+from backend.app.services.accounts import authenticate
+
+
+def current_user(
+    token: str | None = Depends(bearer),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> User:
+    user = authenticate(factory, token)
+    if not user:
+        raise HTTPException(401, "Please log in.", {"WWW-Authenticate": "Bearer"})
+    return user
+
+
+def current_patient(user: User = Depends(current_user)) -> User:
+    if user.role != "patient":
+        raise HTTPException(403, "Patients only.")
+    return user
