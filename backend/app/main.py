@@ -5,6 +5,7 @@ from backend.app.api.health import router as health_router
 from backend.app.api.intake import router as intake_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.drafts import router as drafts_router
+from backend.app.api.review import router as review_router
 from backend.app.services.llm_gateway import GatewayError
 
 app = FastAPI(
@@ -16,6 +17,7 @@ app = FastAPI(
     },
 )
 app.include_router(health_router)
+app.include_router(review_router)
 app.include_router(drafts_router)
 app.include_router(auth_router)
 app.include_router(intake_router)
