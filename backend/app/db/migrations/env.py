@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 from backend.app.db.session import database_url
-from backend.app.models.intake import Base
+from backend.app.models import Base
 
 with create_engine(database_url()).connect() as connection:
     context.configure(connection=connection, target_metadata=Base.metadata)

@@ -21,4 +21,3 @@ class IntakeSubmission(BaseModel):
     main_concern: str = Field(min_length=3, max_length=1000)
     duration_days: int = Field(ge=0, le=3650)
     warning_signs: list[WarningSign] = Field(default_factory=list)
-    consent_given: bool

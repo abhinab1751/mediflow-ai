@@ -1,20 +1,21 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, String, Text, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
-
-class Base(DeclarativeBase):
-    pass
+from backend.app.models.base import Base
 
 
 class IntakeRecord(Base):
-    """Synthetic data only. patient_id is added together with login."""
+    """Synthetic data only. Each row belongs to one patient."""
 
     __tablename__ = "intake_submissions"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    patient_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id"), index=True
+    )
     age_years: Mapped[int]
     main_concern: Mapped[str] = mapped_column(Text)
     duration_days: Mapped[int]
