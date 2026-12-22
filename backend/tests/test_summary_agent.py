@@ -60,7 +60,7 @@ def test_draft_is_created_labelled_and_versioned(db):
     body = first.json()
     assert body["ai_generated"] is True and body["review_status"] == "pending_review"
     assert "clinician must review" in body["notice"]
-    assert body["content"]["points"][0]["source"] == "age_years"
+    assert "content" not in body  # patients do not see the draft text
     assert second.json()["version"] == 2
     assert len(client.get(f"/intakes/{intake_id}/drafts", headers=headers).json()) == 2
     assert len(gateway.prompts) == 2

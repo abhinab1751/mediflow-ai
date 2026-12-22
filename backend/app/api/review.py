@@ -1,0 +1,63 @@
+import uuid
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session, sessionmaker
+
+from agents.clinical_summary.schemas import SummaryDraft
+from backend.app.api.deps import current_clinician
+from backend.app.db.session import get_session_factory
+from backend.app.models import User
+from backend.app.services.review_service import decide, review_detail, review_queue
+
+router = APIRouter(prefix="/review", tags=["review"])
+
+
+class Approve(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    comment: str | None = Field(default=None, max_length=1000)
+    edited_content: SummaryDraft | None = None  # send this to approve an edited version
+
+
+class Reject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    comment: str = Field(min_length=3, max_length=1000)
+
+
+@router.get("/queue")
+def queue(
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> list[dict]:
+    return review_queue(factory, clinician)
+
+
+@router.get("/drafts/{draft_id}")
+def detail(
+    draft_id: uuid.UUID,
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return review_detail(factory, clinician, draft_id)
+
+
+@router.post("/drafts/{draft_id}/approve")
+def approve(
+    draft_id: uuid.UUID,
+    body: Approve,
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content)
+
+
+@router.post("/drafts/{draft_id}/reject")
+def reject(
+    draft_id: uuid.UUID,
+    body: Reject,
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return decide(factory, clinician, draft_id, "reject", body.comment, None)

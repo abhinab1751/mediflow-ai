@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -16,8 +16,8 @@ URGENT = ("This submission had urgent warning signs, so no automatic draft is ma
           "Please follow the emergency advice you were shown.")
 
 
-def view(row: DraftSummary) -> dict:
-    return {
+def view(row: DraftSummary, include_content: bool = False) -> dict:
+    data = {
         "draft_id": str(row.id),
         "intake_id": str(row.intake_id),
         "version": row.version,
@@ -26,8 +26,10 @@ def view(row: DraftSummary) -> dict:
         "notice": NOTICE,
         "model_id": row.model_id,
         "created_at": row.created_at,
-        "content": row.content,
     }
+    if include_content:
+        data["content"] = row.content
+    return data
 
 
 def generate_draft(factory: sessionmaker[Session], gateway: LLMGateway,
@@ -83,6 +85,11 @@ def generate_draft(factory: sessionmaker[Session], gateway: LLMGateway,
                 id=uuid.uuid4(), intake_id=intake_id, version=(latest or 0) + 1,
                 content=draft.model_dump(), model_id=gateway.model,
                 prompt_version=PROMPT_VERSION, review_status="pending_review")
+            session.execute(
+                update(DraftSummary)
+                .where(DraftSummary.intake_id == intake_id,
+                       DraftSummary.review_status == "pending_review")
+                .values(review_status="superseded"))
             session.add(row)
             audit(session, user.id, "draft.create", row.id)
             session.flush()
