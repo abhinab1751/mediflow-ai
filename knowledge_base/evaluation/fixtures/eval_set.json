@@ -1,0 +1,12 @@
+[
+  {"question": "how long should I wash my hands", "expect": "Hand washing basics (synthetic test document)"},
+  {"question": "when should I wash hands", "expect": "Hand washing basics (synthetic test document)"},
+  {"question": "what can I use if there is no soap", "expect": "Hand washing basics (synthetic test document)"},
+  {"question": "what to drink when I feel unwell", "expect": "Fluids and rest during a mild illness (synthetic test document)"},
+  {"question": "should I rest while recovering", "expect": "Fluids and rest during a mild illness (synthetic test document)"},
+  {"question": "tips for sleeping better at night", "expect": "Healthy sleep habits (synthetic test document)"},
+  {"question": "screens before bed", "expect": "Healthy sleep habits (synthetic test document)"},
+  {"question": "how do I repair a bicycle tyre", "expect": null},
+  {"question": "cheap flights to Paris", "expect": null},
+  {"question": "stock market prices today", "expect": null}
+]

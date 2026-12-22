@@ -1,0 +1,17 @@
+[
+  {"file": "hand_washing.md", "title": "Hand washing basics (synthetic test document)",
+   "publisher": "MediFlow synthetic test fixtures",
+   "url": "https://example.test/mediflow/synthetic/hand-washing",
+   "published_on": "2026-12-01", "category": "education",
+   "licence": "Written for this project. Not medical information."},
+  {"file": "fluids_and_rest.md", "title": "Fluids and rest during a mild illness (synthetic test document)",
+   "publisher": "MediFlow synthetic test fixtures",
+   "url": "https://example.test/mediflow/synthetic/fluids-and-rest",
+   "published_on": "2026-12-01", "category": "education",
+   "licence": "Written for this project. Not medical information."},
+  {"file": "sleep_habits.md", "title": "Healthy sleep habits (synthetic test document)",
+   "publisher": "MediFlow synthetic test fixtures",
+   "url": "https://example.test/mediflow/synthetic/sleep-habits",
+   "published_on": "2026-12-01", "category": "education",
+   "licence": "Written for this project. Not medical information."}
+]
