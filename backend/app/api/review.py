@@ -9,7 +9,8 @@ from backend.app.api.deps import current_clinician
 from backend.app.api.workflow import get_workflow_service
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
-from backend.app.services.review_service import decide, review_detail, review_queue
+from backend.app.services.review_service import (
+    decide, review_detail, review_escalated, review_history, review_queue)
 from backend.app.services.workflow_service import WorkflowService
 
 router = APIRouter(prefix="/review", tags=["review"])
@@ -34,6 +35,22 @@ def queue(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> list[dict]:
     return review_queue(factory, clinician)
+
+
+@router.get("/history")
+def history(
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> list[dict]:
+    return review_history(factory, clinician)
+
+
+@router.get("/escalated")
+def escalated(
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> list[dict]:
+    return review_escalated(factory, clinician)
 
 
 @router.get("/drafts/{draft_id}")

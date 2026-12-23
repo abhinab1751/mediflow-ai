@@ -9,6 +9,14 @@ import re
 from backend.app.schemas.intake import IntakeSubmission, WarningSign
 
 RULES_VERSION = "0.1-unreviewed"
+RULES_REVIEW_STATUS = "pending_clinician_review"
+
+CLINICAL_REVIEW_CHECKLIST: tuple[str, ...] = (
+    "Verify every WarningSign enum phrase list for regional language and phrasing gaps.",
+    "Confirm escalation wording matches local emergency numbers (112, Tele-MANAS 14416).",
+    "Approve false-positive policy (over-escalating negated phrases vs missing urgent cases).",
+    "Sign off and bump RULES_VERSION before any real-world or non-synthetic use.",
+)
 
 # Matched even after words like "no": over-escalating is preferred to missing one.
 PHRASES: dict[WarningSign, tuple[str, ...]] = {

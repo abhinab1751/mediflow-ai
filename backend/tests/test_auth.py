@@ -109,3 +109,12 @@ def test_database_failure_does_not_block_emergency_message():
     broken.begin.side_effect = RuntimeError("down")
     app.dependency_overrides[get_session_factory] = lambda: broken
     assert submit(auth("patient_a"), main_concern="chest pain").json()["escalate"]
+
+
+def test_get_consent_reflects_latest_decision():
+    headers = auth("patient_c")
+    assert client.get("/consent", headers=headers).json()["granted"] is False
+    client.post("/consent", json={"granted": True}, headers=headers)
+    assert client.get("/consent", headers=headers).json()["granted"] is True
+    client.post("/consent", json={"granted": False}, headers=headers)
+    assert client.get("/consent", headers=headers).json()["granted"] is False
