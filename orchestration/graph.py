@@ -15,6 +15,7 @@ from backend.app.models import IntakeRecord, User, WorkflowRun
 from backend.app.schemas.intake import IntakeSubmission, WarningSign
 from backend.app.services.accounts import audit
 from backend.app.services.llm_gateway import GatewayError
+from backend.app.services.research_service import run_research
 from backend.app.services.summary_service import generate_draft
 from orchestration.state import WorkflowState
 
@@ -51,12 +52,21 @@ def build_graph(factory, gateway_provider, saver):
     def route_after_safety(state: WorkflowState) -> str:
         if state.get("failure"):
             return "failed"
-        return "urgent_stop" if state["safety"]["escalate"] else "draft"
+        return "urgent_stop" if state["safety"]["escalate"] else "research"
 
     def urgent_stop(state: WorkflowState):
         # The normal workflow ends here. The patient already saw the emergency advice.
         set_status(state["run_id"], "urgent_stopped", done=True)
         return {}
+
+    def research(state: WorkflowState):
+        # Helpful but optional: whatever goes wrong here, the workflow carries on.
+        set_status(state["run_id"], "researching")
+        try:
+            outcome = run_research(factory, gateway_provider(), uuid.UUID(state["intake_id"]))
+        except Exception:
+            outcome = "failed"
+        return {"research_outcome": outcome}
 
     def draft(state: WorkflowState):
         attempts = state.get("attempts", 0) + 1
@@ -97,15 +107,16 @@ def build_graph(factory, gateway_provider, saver):
 
     graph = StateGraph(WorkflowState)
     for name, node in [("safety_check", safety_check), ("urgent_stop", urgent_stop),
-                       ("draft", draft), ("failed", failed),
+                       ("research", research), ("draft", draft), ("failed", failed),
                        ("clinician_review", clinician_review), ("finalize", finalize)]:
         graph.add_node(name, node)
     graph.add_edge(START, "safety_check")
     graph.add_conditional_edges("safety_check", route_after_safety,
-                                {"urgent_stop": "urgent_stop", "draft": "draft", "failed": "failed"})
+                                {"urgent_stop": "urgent_stop", "research": "research", "failed": "failed"})
     graph.add_conditional_edges("draft", route_after_draft,
                                 {"clinician_review": "clinician_review", "draft": "draft",
                                  "failed": "failed"})
+    graph.add_edge("research", "draft")
     graph.add_edge("clinician_review", "finalize")
     for last in ("urgent_stop", "failed", "finalize"):
         graph.add_edge(last, END)

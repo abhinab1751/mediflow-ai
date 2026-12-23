@@ -13,3 +13,4 @@ class WorkflowState(TypedDict, total=False):
     draft_id: str
     draft_version: int
     decision: str         # approve or reject, from the clinician
+    research_outcome: str  # evidence, no_evidence, skipped, unusable or failed

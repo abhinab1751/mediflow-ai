@@ -16,6 +16,7 @@ router = APIRouter(tags=["workflow"])
 
 MESSAGES = {
     "started": "Your information is being prepared for clinician review.",
+    "researching": "Your information is being prepared for clinician review.",
     "drafting": "Your information is being prepared for clinician review.",
     "awaiting_review": "Your information is waiting for a clinician to review it.",
     "approved": "A clinician has reviewed your information.",
