@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from agents.clinical_summary.schemas import SummaryDraft
 from backend.app.models import DraftSummary, IntakeRecord, ReviewAction, User
 from backend.app.services.accounts import audit, has_consent
+from backend.app.services.research_service import research_view
 from backend.app.services.summary_service import view
 
 NOT_FOUND = (404, "Not found.")
@@ -71,6 +72,7 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
                     "safety_rules_version": intake.rules_version,
                     "submitted_at": intake.submitted_at,
                 },
+                "research": research_view(session, intake.id),
                 "history": [
                     {"action": a.action, "by": name, "comment": a.comment,
                      "draft_version": a.draft_version, "edited": a.edited_content is not None,

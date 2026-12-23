@@ -34,7 +34,12 @@ def _squash(text: str) -> str:
 def find_violations(draft: SummaryDraft, source_text: str) -> list[str]:
     output = " ".join(
         [draft.summary, *(p.statement for p in draft.points), *draft.uncertainties]
-    ).lower()
+    )
+    return check_text(output, source_text)
+
+
+def check_text(output: str, source_text: str) -> list[str]:
+    output = output.lower()
     allowed = _squash(source_text)
     found = set()
     for category, patterns in PATTERNS.items():
