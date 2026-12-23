@@ -38,6 +38,62 @@ def review_queue(factory: sessionmaker[Session], clinician: User) -> list[dict]:
         ]
 
 
+def review_history(factory: sessionmaker[Session], clinician: User) -> list[dict]:
+    """Returns completed review decisions (approved or rejected), newest first."""
+    with factory.begin() as session:
+        rows = session.execute(
+            select(ReviewAction, DraftSummary, IntakeRecord, User.username)
+            .join(DraftSummary, DraftSummary.id == ReviewAction.draft_id)
+            .join(IntakeRecord, IntakeRecord.id == DraftSummary.intake_id)
+            .join(User, User.id == ReviewAction.clinician_id)
+            .order_by(ReviewAction.created_at.desc(), ReviewAction.id.desc())
+        ).all()
+        audit(session, clinician.id, "review.history")
+        return [
+            {
+                "draft_id": str(draft.id),
+                "intake_id": str(intake.id),
+                "version": action.draft_version,
+                "action": action.action,
+                "review_status": draft.review_status,
+                "by": name,
+                "comment": action.comment,
+                "edited": action.edited_content is not None,
+                "reviewed_at": action.created_at,
+                "age_years": intake.age_years,
+                "main_concern_preview": intake.main_concern[:80],
+            }
+            for action, draft, intake, name in rows
+        ]
+
+
+def review_escalated(factory: sessionmaker[Session], clinician: User) -> list[dict]:
+    """Read-only list of consented urgent/escalated intakes (no AI draft generated)."""
+    with factory.begin() as session:
+        rows = session.execute(
+            select(IntakeRecord, User.username)
+            .join(User, User.id == IntakeRecord.patient_id)
+            .where(IntakeRecord.escalated.is_(True))
+            .order_by(IntakeRecord.submitted_at.desc())
+        ).all()
+        audit(session, clinician.id, "review.escalated")
+        return [
+            {
+                "intake_id": str(intake.id),
+                "patient": username,
+                "age_years": intake.age_years,
+                "duration_days": intake.duration_days,
+                "main_concern": intake.main_concern,
+                "warning_signs": intake.warning_signs,
+                "safety_flags": intake.flags,
+                "safety_rules_version": intake.rules_version,
+                "submitted_at": intake.submitted_at,
+            }
+            for intake, username in rows
+            if has_consent(session, intake.patient_id)
+        ]
+
+
 def review_detail(factory: sessionmaker[Session], clinician: User,
                   draft_id: uuid.UUID) -> dict:
     problem, result = None, None

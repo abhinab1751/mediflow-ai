@@ -1,0 +1,1004 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BookOpen,
+  Check,
+  ClipboardList,
+  Download,
+  FileText,
+  History,
+  Info,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { DashboardShell } from '../components/DashboardShell.jsx';
+import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
+import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
+import { StatusBadge } from '../components/StatusBadge.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { api } from '../lib/api.js';
+import { WARNING_LABEL } from '../lib/safety.js';
+import { formatDate } from '../lib/utils.js';
+
+const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_signs'];
+
+export function ClinicianDashboard() {
+  const { showToast } = useToast();
+  const [tab, setTab] = useState('queue'); // queue | escalated | reports | report_detail | review | history | knowledge
+  const [queue, setQueue] = useState([]);
+  const [escalatedRows, setEscalatedRows] = useState([]);
+  const [reportRows, setReportRows] = useState([]);
+  const [selectedReport, setSelectedReport] = useState(null);
+  const [selectedReportFile, setSelectedReportFile] = useState(null); // { url, contentType }
+  const [reportComment, setReportComment] = useState('');
+  const [historyRows, setHistoryRows] = useState([]);
+  const [reviewedTotal, setReviewedTotal] = useState(0);
+  const [filterText, setFilterText] = useState('');
+
+  // Draft review state
+  const [detail, setDetail] = useState(null);
+  const [editedSummary, setEditedSummary] = useState('');
+  const [editedPoints, setEditedPoints] = useState([]);
+  const [editedUncertainties, setEditedUncertainties] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+
+  // Knowledge state
+  const [kbResults, setKbResults] = useState(null);
+  const [sourcesData, setSourcesData] = useState(null);
+
+  const loadQueue = useCallback(async () => {
+    try {
+      const [q, hist, esc, rpts] = await Promise.all([
+        api.reviewQueue(),
+        api.reviewHistory().catch(() => []),
+        api.reviewEscalated().catch(() => []),
+        api.listClinicReports().catch(() => []),
+      ]);
+      setQueue(Array.isArray(q) ? q : []);
+      const rows = Array.isArray(hist) ? hist : [];
+      setHistoryRows(rows);
+      setReviewedTotal(rows.length);
+      setEscalatedRows(Array.isArray(esc) ? esc : []);
+      setReportRows(Array.isArray(rpts) ? rpts : []);
+    } catch (err) {
+      showToast(err.message || 'Could not load review queue.', 'danger');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    loadQueue();
+  }, [loadQueue]);
+
+  const openReview = async (draftId) => {
+    try {
+      const d = await api.reviewDetail(draftId);
+      setDetail(d);
+      const base = d.draft.final_content || d.draft.content || {
+        summary: '',
+        points: [],
+        uncertainties: [],
+      };
+      setEditedSummary(base.summary || '');
+      setEditedPoints((base.points || []).map((p) => ({ statement: p.statement, source: p.source })));
+      setEditedUncertainties((base.uncertainties || []).join('\n'));
+      setReviewComment('');
+      setTab('review');
+    } catch (err) {
+      showToast(err.message || 'Could not open draft.', 'danger');
+    }
+  };
+
+  const handleNav = async (next) => {
+    setTab(next);
+    if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
+      loadQueue();
+    }
+    if (next === 'knowledge' && !sourcesData) {
+      try {
+        setSourcesData(await api.approvedSources());
+      } catch (err) {
+        showToast(err.message || 'Could not load approved sources.', 'danger');
+      }
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (selectedReportFile?.url) URL.revokeObjectURL(selectedReportFile.url);
+    };
+  }, [selectedReportFile]);
+
+  const openReportDetail = async (row) => {
+    if (selectedReportFile?.url) URL.revokeObjectURL(selectedReportFile.url);
+    setSelectedReportFile(null);
+    setSelectedReport(row);
+    setReportComment(row.clinician_comment || '');
+    setTab('report_detail');
+    if (row.has_file) {
+      try {
+        const blob = await api.fetchReportFileBlob(row.report_id);
+        setSelectedReportFile(blob);
+      } catch (err) {
+        showToast(err.message || 'Could not load attached file.', 'danger');
+      }
+    }
+  };
+
+  const handleDecideReport = async (status) => {
+    if (!selectedReport) return;
+    if (status === 'needs_clarification' && reportComment.trim().length < 3) {
+      showToast('Add a brief comment explaining what needs clarification.', 'danger');
+      return;
+    }
+    try {
+      const updated = await api.decideReport(selectedReport.report_id, status, reportComment);
+      setSelectedReport(updated);
+      showToast(
+        status === 'reviewed' ? 'Report marked as reviewed.' : 'Requested clarification from patient.',
+      );
+      loadQueue();
+    } catch (err) {
+      showToast(err.message || 'Could not update report.', 'danger');
+    }
+  };
+
+  const hasEdits = useMemo(() => {
+    const orig = detail?.draft?.content;
+    if (!orig) return false;
+    const currPoints = editedPoints.filter((p) => p.statement.trim());
+    const currUnc = editedUncertainties
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return (
+      editedSummary.trim() !== (orig.summary || '').trim() ||
+      JSON.stringify(currPoints) !== JSON.stringify(orig.points || []) ||
+      JSON.stringify(currUnc) !== JSON.stringify(orig.uncertainties || [])
+    );
+  }, [detail, editedSummary, editedPoints, editedUncertainties]);
+
+  const filteredQueue = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    if (!q) return queue;
+    return queue.filter(
+      (row) =>
+        row.main_concern_preview.toLowerCase().includes(q) ||
+        String(row.age_years).includes(q) ||
+        row.draft_id.toLowerCase().includes(q),
+    );
+  }, [queue, filterText]);
+
+  const approveDraft = async () => {
+    if (!detail) return;
+    const edited = hasEdits
+      ? {
+          summary: editedSummary.trim(),
+          points: editedPoints
+            .map((p) => ({ statement: p.statement.trim(), source: p.source }))
+            .filter((p) => p.statement.length > 0),
+          uncertainties: editedUncertainties
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 6),
+        }
+      : null;
+
+    if (edited && (!edited.summary || edited.points.length === 0)) {
+      showToast('Summary and at least one point are required.', 'danger');
+      return;
+    }
+
+    try {
+      await api.approveDraft(detail.draft.draft_id, reviewComment, edited);
+      showToast(edited ? 'Draft approved with edits.' : 'Draft approved.');
+      setTab('queue');
+      loadQueue();
+    } catch (err) {
+      showToast(err.message || 'Could not approve draft.', 'danger');
+    }
+  };
+
+  const rejectDraft = async () => {
+    if (!detail) return;
+    if (reviewComment.trim().length < 3) {
+      showToast('Please enter a brief rejection reason (at least 3 characters).', 'danger');
+      return;
+    }
+    try {
+      await api.rejectDraft(detail.draft.draft_id, reviewComment);
+      showToast('Draft rejected.');
+      setTab('queue');
+      loadQueue();
+    } catch (err) {
+      showToast(err.message || 'Could not reject draft.', 'danger');
+    }
+  };
+
+  const handleSearch = async (q) => {
+    try {
+      setKbResults(await api.searchKnowledge(q, 5));
+    } catch (err) {
+      showToast(err.message || 'Search failed.', 'danger');
+    }
+  };
+
+  const pendingReportsCount = reportRows.filter((r) => r.status === 'submitted_for_review').length;
+
+  const navItems = [
+    { key: 'queue', label: 'Review queue', icon: ClipboardList, count: queue.length },
+    { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
+    { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
+    { key: 'history', label: 'Review history', icon: History, count: reviewedTotal },
+    { key: 'knowledge', label: 'Knowledge library', icon: BookOpen },
+  ];
+
+  const titles = {
+    queue: 'Review queue',
+    reports: 'Patient reports',
+    report_detail: 'Report summary',
+    escalated: 'Urgent escalations',
+    review: 'Draft review',
+    history: 'Review history',
+    knowledge: 'Knowledge library',
+  };
+
+  return (
+    <DashboardShell
+      roleLabel="Clinician"
+      navItems={navItems}
+      activeKey={
+        tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
+      }
+      onNav={handleNav}
+      title={titles[tab]}
+      topbarAction={
+        tab === 'review' ? (
+          <button
+            type="button"
+            onClick={() => handleNav('queue')}
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to queue</span>
+          </button>
+        ) : tab === 'report_detail' ? (
+          <button
+            type="button"
+            onClick={() => handleNav('reports')}
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to reports</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={loadQueue}
+            className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+          >
+            Refresh
+          </button>
+        )
+      }
+    >
+      {tab === 'queue' && (
+        <>
+          <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
+            {[
+              { label: 'Pending review', value: queue.length, sub: 'Awaiting clinician decision' },
+              { label: 'Reviewed', value: reviewedTotal, sub: 'Approved or rejected drafts' },
+              {
+                label: 'Queue mode',
+                value: 'Human-in-loop',
+                sub: 'Drafts never auto-approve',
+                small: true,
+              },
+            ].map((k, idx) => (
+              <div
+                key={k.label}
+                className={`px-6 py-5 ${
+                  idx < 2 ? 'border-b border-line sm:border-b-0 sm:border-r' : ''
+                }`}
+              >
+                <div className="text-[12px] font-medium text-ink-muted">{k.label}</div>
+                <div
+                  className={`mt-1.5 font-medium leading-none tracking-[-0.035em] text-ink ${
+                    k.small ? 'pt-1 text-[20px]' : 'text-[28px] tabular-nums'
+                  }`}
+                >
+                  {k.value}
+                </div>
+                <div className="mt-1.5 text-[12px] text-ink-secondary">{k.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                  Drafts awaiting review
+                </h2>
+                <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                  Only consented, non-urgent intakes appear in this queue.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-[240px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="search"
+                  value={filterText}
+                  onChange={(e) => setFilterText(e.target.value)}
+                  placeholder="Filter concerns…"
+                  className="h-9 w-full rounded-lg border border-line bg-surface pl-8 pr-3 text-[13px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
+                />
+              </div>
+            </div>
+
+            {filteredQueue.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
+                      <th className="px-6 py-2.5">Concern preview</th>
+                      <th className="px-6 py-2.5">Age</th>
+                      <th className="px-6 py-2.5">Draft</th>
+                      <th className="px-6 py-2.5">Queued</th>
+                      <th className="px-6 py-2.5" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredQueue.map((row) => (
+                      <tr
+                        key={row.draft_id}
+                        onClick={() => openReview(row.draft_id)}
+                        className="cursor-pointer border-b border-line-subtle transition last:border-none hover:bg-hover"
+                      >
+                        <td className="px-6 py-4">
+                          <div className="max-w-[330px] truncate text-[13.5px] font-medium text-ink">
+                            {row.main_concern_preview}
+                          </div>
+                          <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
+                            Draft · {row.draft_id.slice(0, 8)}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-[13px] tabular-nums text-ink-secondary">
+                          {row.age_years} yrs
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums text-ink-secondary">
+                            v{row.version}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-[13px] text-ink-secondary">
+                          {formatDate(row.queued_at)}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <span className="inline-flex h-8 items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink">
+                            Review
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
+                  <Check className="h-4 w-4" />
+                </div>
+                <h3 className="text-[15px] font-semibold text-ink">
+                  {filterText ? 'No matching drafts' : 'Queue is clear'}
+                </h3>
+                <p className="text-[13px] text-ink-secondary">
+                  {filterText
+                    ? 'Try a different filter keyword.'
+                    : 'Every submitted patient draft has been reviewed.'}
+                </p>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {tab === 'review' && detail && (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.12fr]">
+          {/* Left column: Patient input + Research + History */}
+          <div className="flex flex-col gap-5">
+            <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
+                <div>
+                  <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                    Patient input
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-ink-muted">
+                    Synthetic user: {detail.patient_input.patient} · Rules{' '}
+                    {detail.patient_input.safety_rules_version}
+                  </p>
+                </div>
+                <StatusBadge status={detail.draft.review_status} />
+              </div>
+
+              <dl className="grid grid-cols-[112px_1fr] gap-x-4 gap-y-2.5 p-6 text-[13px]">
+                <dt className="font-medium text-ink-muted">Age</dt>
+                <dd className="tabular-nums text-ink">{detail.patient_input.age_years} years</dd>
+                <dt className="font-medium text-ink-muted">Duration</dt>
+                <dd className="tabular-nums text-ink">
+                  {detail.patient_input.duration_days} day(s)
+                </dd>
+                <dt className="font-medium text-ink-muted">Main concern</dt>
+                <dd className="leading-relaxed text-ink">{detail.patient_input.main_concern}</dd>
+                <dt className="font-medium text-ink-muted">Warning signs</dt>
+                <dd className="flex flex-wrap gap-1.5">
+                  {detail.patient_input.safety_flags?.length ? (
+                    detail.patient_input.safety_flags.map((f) => (
+                      <span
+                        key={f}
+                        className="rounded-full border border-danger-line bg-danger-soft px-2.5 py-0.5 text-[11.5px] font-medium text-danger"
+                      >
+                        {WARNING_LABEL[f] || f}
+                      </span>
+                    ))
+                  ) : (
+                    <StatusBadge status="approved" />
+                  )}
+                </dd>
+                <dt className="font-medium text-ink-muted">Submitted</dt>
+                <dd className="text-ink">{formatDate(detail.patient_input.submitted_at)}</dd>
+              </dl>
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+              <div className="border-b border-line px-6 py-4">
+                <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                  Supporting passages
+                </h2>
+                <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                  Retrieved from approved knowledge sources only.
+                </p>
+              </div>
+              <div className="p-6">
+                {detail.research?.results?.length ? (
+                  <div className="flex flex-col gap-3">
+                    {detail.research.results.map((r) => (
+                      <article
+                        key={r.chunk_id}
+                        className="rounded-xl border border-line bg-canvas p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-[13.5px] font-semibold text-ink">
+                            {r.section || r.source.title}
+                          </h3>
+                          <span className="rounded-full border border-line bg-elevated px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink-secondary">
+                            Rank {r.rank}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                          {r.passage}
+                        </p>
+                        <div className="mt-2 text-[11.5px] text-ink-muted">{r.source.title}</div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-ink-secondary">
+                    No supporting passages attached to this intake.
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* Right column: Editable AI Summary Draft */}
+          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                  AI summary draft · v{detail.draft.version}
+                </h2>
+                <p className="mt-0.5 text-[12px] text-ink-muted">{detail.draft.model_id}</p>
+              </div>
+              <span className="rounded-full border border-warn-line bg-warn-soft px-2.5 py-0.5 text-[11.5px] font-medium text-warn">
+                AI draft
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-4 p-6">
+              <div className="flex items-start gap-2.5 rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-[12.5px] text-ink-secondary">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
+                <span>{detail.draft.notice}</span>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="draft-summary" className="text-[12.5px] font-medium text-ink">
+                  Summary
+                </label>
+                <textarea
+                  id="draft-summary"
+                  value={editedSummary}
+                  disabled={detail.draft.review_status !== 'pending_review'}
+                  onChange={(e) => setEditedSummary(e.target.value)}
+                  className="min-h-[92px] resize-y rounded-lg border border-line bg-surface p-3 text-[13.5px] leading-relaxed text-ink outline-none transition focus:border-ink disabled:opacity-60"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12.5px] font-medium text-ink">Source-linked points</span>
+                  {detail.draft.review_status === 'pending_review' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editedPoints.length >= 8) {
+                          showToast('Maximum of 8 summary points allowed.', 'danger');
+                          return;
+                        }
+                        setEditedPoints((p) => [...p, { statement: '', source: 'main_concern' }]);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-ink-secondary transition hover:bg-hover hover:text-ink"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add point
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {editedPoints.map((pt, idx) => (
+                    <div key={idx} className="grid grid-cols-[1fr_126px_32px] items-center gap-2">
+                      <input
+                        type="text"
+                        value={pt.statement}
+                        disabled={detail.draft.review_status !== 'pending_review'}
+                        onChange={(e) =>
+                          setEditedPoints((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, statement: e.target.value } : row,
+                            ),
+                          )
+                        }
+                        className="h-9 rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink outline-none transition focus:border-ink disabled:opacity-60"
+                      />
+                      <select
+                        value={pt.source}
+                        disabled={detail.draft.review_status !== 'pending_review'}
+                        onChange={(e) =>
+                          setEditedPoints((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, source: e.target.value } : row,
+                            ),
+                          )
+                        }
+                        className="h-9 rounded-lg border border-line bg-surface px-2 text-[12px] text-ink outline-none focus:border-ink disabled:opacity-60"
+                      >
+                        {SOURCES_ENUM.map((src) => (
+                          <option key={src} value={src}>
+                            {src}
+                          </option>
+                        ))}
+                      </select>
+                      {detail.draft.review_status === 'pending_review' ? (
+                        <button
+                          type="button"
+                          aria-label="Remove point"
+                          onClick={() => {
+                            if (editedPoints.length <= 1) {
+                              showToast('At least one summary point is required.', 'danger');
+                              return;
+                            }
+                            setEditedPoints((prev) => prev.filter((_, i) => i !== idx));
+                          }}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-ink-muted transition hover:bg-hover hover:text-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="draft-uncertainties" className="text-[12.5px] font-medium text-ink">
+                  Uncertainties (one per line)
+                </label>
+                <textarea
+                  id="draft-uncertainties"
+                  value={editedUncertainties}
+                  disabled={detail.draft.review_status !== 'pending_review'}
+                  onChange={(e) => setEditedUncertainties(e.target.value)}
+                  className="min-h-[76px] resize-y rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed text-ink outline-none transition focus:border-ink disabled:opacity-60"
+                />
+              </div>
+
+              {detail.draft.review_status === 'pending_review' ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="review-comment" className="text-[12.5px] font-medium text-ink">
+                      Reviewer comment (required to reject)
+                    </label>
+                    <textarea
+                      id="review-comment"
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Add notes for the audit log…"
+                      className="min-h-[68px] resize-y rounded-lg border border-line bg-surface p-3 text-[13px] text-ink outline-none transition placeholder:text-ink-muted focus:border-ink"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={rejectDraft}
+                      className="h-9.5 cursor-pointer rounded-lg border border-danger-line bg-danger-soft px-4 text-[13px] font-medium text-danger transition hover:opacity-90"
+                    >
+                      Reject draft
+                    </button>
+                    <button
+                      type="button"
+                      onClick={approveDraft}
+                      className="h-9.5 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
+                    >
+                      {hasEdits ? 'Approve with edits' : 'Approve draft'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center gap-2 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink-secondary">
+                  {detail.draft.review_status === 'approved' ? (
+                    <Check className="h-4 w-4 text-success" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 text-danger" />
+                  )}
+                  <span>This draft has already been {detail.draft.review_status}.</span>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === 'reports' && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+          <div className="border-b border-line px-6 py-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+              Patient-confirmed prescriptions &amp; reports
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-ink-muted">
+              Patients confirm the AI preview first before documents appear here for clinic review.
+            </p>
+          </div>
+          {reportRows.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
+                    <th className="px-6 py-2.5">Report</th>
+                    <th className="px-6 py-2.5">Patient</th>
+                    <th className="px-6 py-2.5">Status</th>
+                    <th className="px-6 py-2.5">Confirmed</th>
+                    <th className="px-6 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportRows.map((row) => (
+                    <tr
+                      key={row.report_id}
+                      onClick={() => openReportDetail(row)}
+                      className="cursor-pointer border-b border-line-subtle transition last:border-none hover:bg-hover"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="text-[13.5px] font-medium text-ink">{row.title}</div>
+                        <div className="mt-0.5 text-[12px] capitalize text-ink-muted">
+                          {row.document_type.replace('_', ' ')}
+                          {row.safety_escalated ? ' · Safety flag' : ''}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-[13px] text-ink-secondary">{row.patient}</td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={row.status} />
+                      </td>
+                      <td className="px-6 py-4 text-[13px] text-ink-secondary">
+                        {formatDate(row.confirmed_at || row.created_at)}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span className="inline-flex h-8 items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink">
+                          Open
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
+                <FileText className="h-4 w-4" />
+              </div>
+              <h3 className="text-[15px] font-semibold text-ink">No reports sent yet</h3>
+              <p className="text-[13px] text-ink-secondary">
+                Confirmed patient prescriptions and lab reports will appear here.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === 'report_detail' && selectedReport && (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.12fr]">
+          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                  {selectedReport.title}
+                </h2>
+                <p className="mt-0.5 text-[12px] capitalize text-ink-muted">
+                  {selectedReport.document_type.replace('_', ' ')} · {selectedReport.patient}
+                  {selectedReport.report_date ? ` · ${selectedReport.report_date}` : ''}
+                </p>
+              </div>
+              <StatusBadge status={selectedReport.status} />
+            </div>
+            <div className="flex flex-col gap-4 p-6">
+              {selectedReport.patient_note && (
+                <div className="rounded-xl border border-line bg-subtle p-3.5 text-[13px]">
+                  <div className="mb-1 text-[11.5px] font-semibold text-ink-muted">
+                    Patient note
+                  </div>
+                  <p className="text-ink">{selectedReport.patient_note}</p>
+                </div>
+              )}
+
+              {selectedReport.has_file && (
+                <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-canvas p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[12.5px] font-medium text-ink">
+                      Attached file: {selectedReport.filename || 'report'}
+                    </span>
+                    {selectedReportFile && (
+                      <a
+                        href={selectedReportFile.url}
+                        download={selectedReport.filename || 'report'}
+                        className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink transition hover:bg-hover"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download</span>
+                      </a>
+                    )}
+                  </div>
+                  {selectedReportFile && selectedReportFile.contentType.startsWith('image/') && (
+                    <img
+                      src={selectedReportFile.url}
+                      alt={selectedReport.filename || 'Uploaded report'}
+                      className="max-h-72 w-full rounded-lg border border-line object-contain"
+                    />
+                  )}
+                  {selectedReportFile && selectedReportFile.contentType.includes('pdf') && (
+                    <iframe
+                      src={selectedReportFile.url}
+                      title={selectedReport.filename || 'PDF report'}
+                      className="h-72 w-full rounded-lg border border-line bg-white"
+                    />
+                  )}
+                </div>
+              )}
+
+              <div>
+                <div className="mb-1.5 text-[12px] font-medium text-ink-muted">
+                  Extracted document text
+                </div>
+                <pre className="max-h-[380px] overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-canvas p-4 font-sans text-[13px] leading-relaxed text-ink-secondary">
+                  {selectedReport.raw_text}
+                </pre>
+              </div>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+            <div className="border-b border-line px-6 py-4">
+              <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                Clinical investigation summary
+              </h2>
+              <p className="mt-0.5 text-[12px] text-ink-muted">
+                Key points extracted to help identify what needs follow-up.
+              </p>
+            </div>
+            <div className="flex flex-col gap-5 p-6">
+              <ReportSummaryCard report={selectedReport} heading="Summary for clinic" />
+
+              <div className="flex flex-col gap-1.5 border-t border-line pt-4">
+                <label htmlFor="clinic-report-comment" className="text-[12.5px] font-medium text-ink">
+                  Clinician note (shown to patient)
+                </label>
+                <textarea
+                  id="clinic-report-comment"
+                  value={reportComment}
+                  onChange={(e) => setReportComment(e.target.value)}
+                  placeholder="Next steps or clarification needed…"
+                  className="min-h-[76px] resize-y rounded-lg border border-line bg-surface p-3 text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleDecideReport('needs_clarification')}
+                  className="h-9.5 cursor-pointer rounded-lg border border-danger-line bg-danger-soft px-4 text-[13px] font-medium text-danger transition hover:opacity-90"
+                >
+                  Request clarification
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDecideReport('reviewed')}
+                  className="h-9.5 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
+                >
+                  Mark reviewed
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === 'escalated' && (
+        <div className="flex flex-col gap-5">
+          <div className="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <strong className="font-semibold">Read-only safety alerts.</strong> Urgent intakes
+              stop automatic AI drafting immediately and show patients emergency instructions (112
+              / Tele-MANAS 14416). Only consented submissions appear here.
+            </div>
+          </div>
+
+          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+            <div className="border-b border-line px-6 py-4">
+              <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                Escalated intakes
+              </h2>
+              <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                Flagged by deterministic red-flag rules before AI processing.
+              </p>
+            </div>
+            {escalatedRows.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
+                      <th className="px-6 py-2.5">Main concern</th>
+                      <th className="px-6 py-2.5">Safety flags</th>
+                      <th className="px-6 py-2.5">Age / Duration</th>
+                      <th className="px-6 py-2.5">Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {escalatedRows.map((row) => (
+                      <tr
+                        key={row.intake_id}
+                        className="border-b border-line-subtle last:border-none"
+                      >
+                        <td className="px-6 py-4">
+                          <div className="max-w-[320px] text-[13.5px] font-medium text-ink">
+                            {row.main_concern}
+                          </div>
+                          <div className="mt-0.5 text-[12px] text-ink-muted">
+                            {row.patient} · Rules {row.safety_rules_version}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-wrap gap-1.5">
+                            {(row.safety_flags || []).map((f) => (
+                              <span
+                                key={f}
+                                className="rounded-full border border-danger-line bg-danger-soft px-2.5 py-0.5 text-[11.5px] font-medium text-danger"
+                              >
+                                {WARNING_LABEL[f] || f}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-[13px] tabular-nums text-ink-secondary">
+                          {row.age_years} yrs · {row.duration_days}d
+                        </td>
+                        <td className="px-6 py-4 text-[13px] text-ink-secondary">
+                          {formatDate(row.submitted_at)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
+                  <Check className="h-4 w-4" />
+                </div>
+                <h3 className="text-[15px] font-semibold text-ink">No escalated intakes</h3>
+                <p className="text-[13px] text-ink-secondary">
+                  Consented urgent red-flag submissions will appear here.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === 'history' && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+          <div className="border-b border-line px-6 py-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+              Completed reviews
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-ink-muted">
+              Auditable log of approved and rejected AI summary drafts.
+            </p>
+          </div>
+          {historyRows.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
+                    <th className="px-6 py-2.5">Concern preview</th>
+                    <th className="px-6 py-2.5">Decision</th>
+                    <th className="px-6 py-2.5">Reviewer</th>
+                    <th className="px-6 py-2.5">Comment</th>
+                    <th className="px-6 py-2.5">Reviewed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyRows.map((row) => (
+                    <tr
+                      key={`${row.draft_id}-${row.reviewed_at}`}
+                      onClick={() => openReview(row.draft_id)}
+                      className="cursor-pointer border-b border-line-subtle transition last:border-none hover:bg-hover"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="max-w-[260px] truncate text-[13.5px] font-medium text-ink">
+                          {row.main_concern_preview}
+                        </div>
+                        <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
+                          v{row.version} · {row.age_years} yrs{row.edited ? ' · Edited' : ''}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={row.review_status} />
+                      </td>
+                      <td className="px-6 py-4 text-[13px] text-ink-secondary">{row.by}</td>
+                      <td className="max-w-[240px] truncate px-6 py-4 text-[13px] text-ink-secondary">
+                        {row.comment || '—'}
+                      </td>
+                      <td className="px-6 py-4 text-[13px] text-ink-secondary">
+                        {formatDate(row.reviewed_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
+                <History className="h-4 w-4" />
+              </div>
+              <h3 className="text-[15px] font-semibold text-ink">No completed reviews yet</h3>
+              <p className="text-[13px] text-ink-secondary">
+                Approved and rejected drafts will appear here for auditing.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === 'knowledge' && (
+        <KnowledgePanel results={kbResults} sourcesData={sourcesData} onSearch={handleSearch} />
+      )}
+    </DashboardShell>
+  );
+}

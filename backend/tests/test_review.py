@@ -120,3 +120,35 @@ def test_unknown_draft_is_not_found():
     assert client.get(f"/review/drafts/{missing}", headers=doctor()).status_code == 404
     assert client.post(f"/review/drafts/{missing}/reject", json={"comment": "none"},
                        headers=doctor()).status_code == 404
+
+
+def test_review_history_lists_completed_decisions():
+    _, _, draft_a = make_draft("patient_a")
+    _, _, draft_b = make_draft("patient_b")
+    client.post(f"/review/drafts/{draft_a}/approve", json={"comment": "OK"}, headers=doctor("doc_a"))
+    client.post(f"/review/drafts/{draft_b}/reject", json={"comment": "Needs detail"}, headers=doctor("doc_b"))
+
+    history = client.get("/review/history", headers=doctor("doc_a")).json()
+    assert len(history) == 2
+    assert {item["draft_id"] for item in history} == {draft_a, draft_b}
+    assert {item["review_status"] for item in history} == {"approved", "rejected"}
+    assert client.get("/review/history", headers=auth("patient_a")).status_code == 403
+
+
+def test_escalated_lists_consented_urgent_intakes_only():
+    headers = auth("patient_urgent")
+    client.post("/consent", json={"granted": True}, headers=headers)
+    client.post(
+        "/intake/check",
+        json={"age_years": 40, "duration_days": 1, "main_concern": "I have chest pain"},
+        headers=headers,
+    )
+    rows = client.get("/review/escalated", headers=doctor()).json()
+    assert len(rows) == 1
+    assert rows[0]["patient"] == "patient_urgent"
+    assert "chest_pain" in rows[0]["safety_flags"]
+    assert client.get("/review/escalated", headers=headers).status_code == 403
+
+    # Withdrawing consent hides it from clinicians
+    client.post("/consent", json={"granted": False}, headers=headers)
+    assert client.get("/review/escalated", headers=doctor()).json() == []
