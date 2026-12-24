@@ -5,6 +5,7 @@ before any real-world use.
 """
 
 import re
+from collections.abc import Iterable
 
 from backend.app.schemas.intake import IntakeSubmission, WarningSign
 
@@ -44,8 +45,13 @@ NO_FLAG_MESSAGE = (
 
 
 def check_safety(intake: IntakeSubmission) -> dict:
-    text = re.sub(r"\s+", " ", intake.main_concern.lower().replace("\u2019", "'"))
-    flags = set(intake.warning_signs)
+    return check_safety_text(intake.main_concern, intake.warning_signs)
+
+
+def check_safety_text(text: str, warning_signs: Iterable[WarningSign] = ()) -> dict:
+    """The same rules for text of any length, such as an uploaded report."""
+    text = re.sub(r"\s+", " ", text.lower().replace("\u2019", "'"))
+    flags = set(warning_signs)
     flags |= {sign for sign, words in PHRASES.items() if any(w in text for w in words)}
     return {
         "escalate": bool(flags),

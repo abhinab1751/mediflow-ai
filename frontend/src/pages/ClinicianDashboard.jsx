@@ -444,7 +444,7 @@ export function ClinicianDashboard() {
                       </span>
                     ))
                   ) : (
-                    <StatusBadge status="approved" />
+                    <span className="text-ink-secondary">None reported</span>
                   )}
                 </dd>
                 <dt className="font-medium text-ink-muted">Submitted</dt>
@@ -462,7 +462,38 @@ export function ClinicianDashboard() {
                 </p>
               </div>
               <div className="p-6">
-                {detail.research?.results?.length ? (
+                {detail.research?.status === 'evidence' ? (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-[12px] text-ink-muted">{detail.research.notice}</p>
+                    <p className="text-[13px] leading-relaxed text-ink">
+                      {detail.research.content.summary}
+                    </p>
+                    {detail.research.content.findings.map((f, i) => (
+                      <article key={i} className="rounded-xl border border-line bg-canvas p-4">
+                        <p className="text-[13px] leading-relaxed text-ink-secondary">
+                          {f.statement}
+                        </p>
+                        {f.citations.map((c) => (
+                          <a
+                            key={c.chunk_id}
+                            href={c.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-2 block text-[11.5px] text-ink-muted underline hover:text-ink"
+                          >
+                            {c.title}
+                            {c.section ? ` · ${c.section}` : ''}
+                          </a>
+                        ))}
+                      </article>
+                    ))}
+                    {detail.research.content.uncertainties.length > 0 && (
+                      <p className="text-[12px] text-ink-muted">
+                        Not covered: {detail.research.content.uncertainties.join(' ')}
+                      </p>
+                    )}
+                  </div>
+                ) : detail.research?.results?.length ? (
                   <div className="flex flex-col gap-3">
                     {detail.research.results.map((r) => (
                       <article
@@ -486,7 +517,9 @@ export function ClinicianDashboard() {
                   </div>
                 ) : (
                   <p className="text-[13px] text-ink-secondary">
-                    No supporting passages attached to this intake.
+                    {detail.research?.message ||
+                      detail.research?.content?.message ||
+                      'No supporting passages attached to this intake.'}
                   </p>
                 )}
               </div>

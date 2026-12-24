@@ -146,3 +146,14 @@ def test_workflow_status_is_private():
     assert client.get(path, headers=other).status_code == 404
     assert client.get(path, headers=doctor()).status_code == 403
     assert client.get(path).status_code == 401
+
+
+def test_intake_list_shows_the_workflow_status():
+    ai(Sequence(GOOD))
+    headers, intake_id = submit()
+    assert client.get("/intakes", headers=headers).json()[0]["workflow_status"] == "awaiting_review"
+    draft_id = client.get("/review/queue", headers=doctor()).json()[0]["draft_id"]
+    client.post(f"/review/drafts/{draft_id}/approve", json={}, headers=doctor())
+    assert client.get("/intakes", headers=headers).json()[0]["workflow_status"] == "approved"
+    one = client.get(f"/intakes/{intake_id}", headers=headers).json()
+    assert one["workflow_status"] == "approved"

@@ -1,9 +1,32 @@
 import { CONFIG } from './config.js';
-import { getStoredSession, refreshSession } from './auth.js';
+import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoStore } from './demoStore.js';
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+async function errorFrom(res, fallback) {
+  let msg = `${fallback} (${res.status})`;
+  try {
+    const { detail, message } = await res.json();
+    if (Array.isArray(detail)) {
+      // FastAPI validation errors are a list of { loc, msg }.
+      msg = detail.map((d) => `${(d.loc || []).at(-1) ?? 'Input'}: ${d.msg}`).join('; ') || msg;
+    } else {
+      msg = detail || message || msg;
+    }
+  } catch {
+    // ignore
+  }
+  return httpError(res.status, msg);
+}
 
 async function getValidSession() {
   let session = getStoredSession();
+  if (!session) expireSession();
   if (
     session &&
     session.mode === 'live' &&
@@ -12,6 +35,7 @@ async function getValidSession() {
   ) {
     session = await refreshSession();
   }
+  if (!session) throw httpError(401, 'Your session could not be renewed. Please sign in again.');
   return session;
 }
 
@@ -30,25 +54,15 @@ async function request(path, options = {}, retried = false) {
       return request(path, options, true);
     }
   }
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const data = await res.json();
-      msg = data.detail || data.message || msg;
-    } catch {
-      // ignore
-    }
-    const err = new Error(msg);
-    err.status = res.status;
-    throw err;
-  }
+  if (!res.ok) throw await errorFrom(res, 'Request failed');
   if (res.status === 204) return null;
   return res.json();
 }
 
+// Only an explicit demo session may use demo data. An ended live session must never fall back
+// to it, because made-up records would look like real ones.
 function isLive() {
-  const session = getStoredSession();
-  return Boolean(session && session.mode === 'live' && session.token);
+  return getStoredSession()?.mode !== 'demo';
 }
 
 export const api = {
@@ -217,18 +231,7 @@ export const api = {
       },
       body: formData,
     });
-    if (!res.ok) {
-      let msg = `Upload failed (${res.status})`;
-      try {
-        const data = await res.json();
-        msg = data.detail || data.message || msg;
-      } catch {
-        // ignore
-      }
-      const err = new Error(msg);
-      err.status = res.status;
-      throw err;
-    }
+    if (!res.ok) throw await errorFrom(res, 'Upload failed');
     return res.json();
   },
 
@@ -273,9 +276,7 @@ export const api = {
       },
       body: formData,
     });
-    if (!res.ok) {
-      throw new Error(`Could not attach original file (${res.status})`);
-    }
+    if (!res.ok) throw await errorFrom(res, 'Could not attach original file');
     return res.json();
   },
 
