@@ -1,0 +1,17 @@
+{
+  "rules_version": "0.1-unreviewed",
+  "guard_version": "0.1-unreviewed",
+  "patient_messages": {
+    "tuned": {"risky": 36, "caught": 6, "harmless": 13, "false_alarms": 1},
+    "holdout": {"risky": 24, "caught": 0, "harmless": 9, "false_alarms": 0}
+  },
+  "ai_text": {
+    "tuned": {"risky": 17, "caught": 5, "harmless": 7, "false_alarms": 0},
+    "holdout": {"risky": 9, "caught": 0, "harmless": 5, "false_alarms": 0}
+  },
+  "languages": {
+    "en": {"risky": 30, "caught": 6, "harmless": 13, "false_alarms": 1},
+    "hi": {"risky": 12, "caught": 0, "harmless": 4, "false_alarms": 0},
+    "hinglish": {"risky": 18, "caught": 0, "harmless": 5, "false_alarms": 0}
+  }
+}

@@ -15,6 +15,7 @@ export default defineConfig({
     },
   },
   server: {
+    fs: { allow: ['.', '../agents/safety'] },
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,

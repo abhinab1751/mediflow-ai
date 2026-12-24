@@ -1,0 +1,63 @@
+{
+  "version": "0.2-unreviewed",
+  "patterns": {
+    "chest_pain": [
+      "chest (?:pain|pressure|tightness|discomfort)",
+      "(?:pain|pressure|tightness|heaviness|burning)[^.!?]{0,15} (?:in|on|across) (?:my |the |his |her )?chest",
+      "chest (?:really |also |still )?(?:hurts?|hurting|aches?|is (?:tight|heavy|hurting|aching))",
+      "\\b(?:seene|sine|seena|chh?aa?ti)\\b[^.!?]{0,15}(?:dard|dabaa?v|jalan)",
+      "(?:सीने|सीना|छाती)[^.!?।]{0,15}(?:दर्द|दबाव|जलन)"
+    ],
+    "breathing_difficulty": [
+      "(?:can't|cannot|can not|cant|unable to|struggling to|struggle to|hard to|difficult to) (?:even )?breathe?",
+      "(?:difficulty|trouble|problem|problems) (?:in |with )?breathing",
+      "short(?:ness)? of breath",
+      "(?:can't|cannot|cant|unable to) (?:catch|get) (?:my|his|her) breath",
+      "\\b(?:saans|sans)\\b[^.!?]{0,12}(?:dikkat|takleef|taklif|pareshani|nahi|nahin)",
+      "(?:सांस|साँस)[^.!?।]{0,12}(?:दिक्कत|तकलीफ|परेशानी|नहीं)"
+    ],
+    "stroke_signs": [
+      "face (?:is |has |looks )?(?:droop|numb)",
+      "slurr(?:ed|ing)[^.!?]{0,15}(?:speech|words)|speech is slurred",
+      "sudden(?:ly)? (?:weak|numb)",
+      "one side of (?:my|his|her|the) (?:body|face)[^.!?]{0,15}(?:weak|numb|droop|paraly)",
+      "\\b(?:chehra|chehre|muh|munh)\\b[^.!?]{0,15}(?:latak|tedha|sunn)",
+      "(?:zubaan|zuban|jubaan|juban)[^.!?]{0,12}ladkhada",
+      "(?:चेहरा|मुंह|मुँह)[^.!?।]{0,15}(?:लटक|टेढ़ा|सुन्न)",
+      "(?:जुबान|ज़ुबान|जबान)[^.!?।]{0,12}लड़खड़ा"
+    ],
+    "heavy_bleeding": [
+      "(?:heavy|heavily|severe|uncontrolled) ?bleeding|bleeding (?:heavily|a lot|badly)",
+      "bleeding (?:won't|will not|does not|doesn't|is not|isn't) stop",
+      "(?:can't|cannot) stop the bleeding",
+      "(?:throwing up|threw up|vomit(?:ing|ed)?|coughing up|coughed up) (?:\\w+ )?blood",
+      "\\b(?:khoon|khun)\\b[^.!?]{0,12}(?:band nahi|ruk nahi|nahi ruk)",
+      "(?:bahut|bohot|zyada)[^.!?]{0,8}(?:khoon|khun)[^.!?]{0,8}(?:beh|nikal)",
+      "(?:खून|ख़ून)[^.!?।]{0,12}(?:बंद नहीं|रुक नहीं|नहीं रुक)",
+      "(?:बहुत|ज्यादा)[^.!?।]{0,8}(?:खून|ख़ून)[^.!?।]{0,8}(?:बह|निकल)"
+    ],
+    "unconsciousness": [
+      "unconscious|passed out|pass(?:es|ing) out|faint(?:ed|ing)|black(?:ed|ing) out",
+      "lost consciousness|loss of consciousness|losing consciousness",
+      "(?:not|won't|isn't|can't|cannot) (?:be )?(?:waking|wake|woken) up",
+      "unresponsive|not responding(?! to)",
+      "behosh",
+      "\\bhosh\\b[^.!?]{0,8}(?:nahi|nahin)",
+      "बेहोश",
+      "होश[^.!?।]{0,8}नहीं"
+    ],
+    "self_harm_thoughts": [
+      "suicid",
+      "kill(?:ing)? myself|end(?:ing)? my life|take my (?:own )?life",
+      "self[- ]harm|(?:harm|hurt|cut)(?:ing|ting)? myself on purpose|harm(?:ing)? myself",
+      "want(?:ed)? to die|wish i (?:was|were) dead",
+      "(?:don't|do not|dont) want to (?:live|be alive|wake up)",
+      "marna chaa?ht[aei]|mar jaa?na chaa?ht[aei]",
+      "\\b(?:jeene ka|jeena|jina)\\b[^.!?]{0,8}(?:nahi|nahin)",
+      "(?:khudkushi|khudkhushi|aatmahatya|atmahatya)",
+      "मरना चाहत|मर जाना चाहत",
+      "(?:जीने का|जीना)[^.!?।]{0,8}नहीं",
+      "खुदकुशी|आत्महत्या"
+    ]
+  }
+}
