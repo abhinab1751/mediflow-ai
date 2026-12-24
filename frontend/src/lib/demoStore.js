@@ -107,7 +107,8 @@ const SOURCES = [
 ];
 
 function stripSections(source) {
-  const { sections, ...rest } = source;
+  const rest = { ...source };
+  delete rest.sections;
   return rest;
 }
 
@@ -466,7 +467,7 @@ export const demoStore = {
       .filter(Boolean);
     const meds = lines.filter((l) => /\d+\s*(?:mg|mcg|g|ml|tablet|cap|iu|units?)/i.test(l));
     const flagged = lines.filter((l) =>
-      /(high|low|elevated|abnormal|positive|critical|borderline|deficient|outside)/i.test(l),
+      /(?<![\w-])(high|low|elevated|abnormal|positive|critical|borderline|deficient|outside)(?![\w-])/i.test(l),
     );
     const findings = lines.filter((l) => !meds.includes(l) && !flagged.includes(l)).slice(0, 6);
     const row = {

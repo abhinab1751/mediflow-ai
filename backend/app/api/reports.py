@@ -1,17 +1,20 @@
 import io
 import uuid
+from pathlib import PurePath
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
+from pypdf import PdfReader
 from sqlalchemy.orm import Session, sessionmaker
 
 from agents.report_summary.schemas import DocumentType
 from backend.app.api.deps import current_clinician, current_patient, current_user
-from backend.app.core.config import get_settings
+from backend.app.api.drafts import get_gateway
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
-from backend.app.services.llm_gateway import LLMGateway
+from backend.app.services.llm_gateway import GatewayError, LLMGateway
 from backend.app.services.report_service import (
     analyze_report,
     attach_report_file,
@@ -48,30 +51,47 @@ class DecideReportRequest(BaseModel):
     comment: str | None = Field(default=None, max_length=1000)
 
 
-def _optional_gateway():
-    settings = get_settings()
-    if not settings.openrouter_api_key.get_secret_value() or not settings.openrouter_model:
-        return None
+def optional_gateway() -> LLMGateway | None:
+    """The shared gateway, so reports count towards the daily limit. None if not configured."""
     try:
-        return LLMGateway(settings)
-    except Exception:
+        return get_gateway()
+    except GatewayError:
         return None
 
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB cap for synthetic demo uploads
-ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".md", ".csv", ".json"}
+# The type is decided here, never by the uploader: a file sent as text/html could run scripts.
+CONTENT_TYPES = {
+    ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".webp": "image/webp", ".txt": "text/plain", ".md": "text/plain", ".csv": "text/plain",
+    ".json": "text/plain",
+}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _read_upload(file: UploadFile, default_name: str) -> tuple[str, str, bytes]:
+    """Returns (file name, extension, content), or refuses the file."""
+    filename = (file.filename or default_name).strip()
+    ext = PurePath(filename).suffix.lower()
+    if ext not in CONTENT_TYPES:
+        raise HTTPException(
+            400,
+            "Unsupported file type. Upload a PDF, PNG, JPG, WEBP, TXT, MD, CSV, or JSON file.",
+        )
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File is too large (max 5 MB).")
+    return filename, ext, data
 
 
 def _extract_pdf_text(data: bytes) -> str:
     try:
-        from pypdf import PdfReader
-    except ImportError as exc:
+        reader = PdfReader(io.BytesIO(data))
+        pages = [(page.extract_text() or "").strip() for page in reader.pages[:20]]
+    except Exception as exc:  # pypdf raises many types for damaged or locked files
         raise HTTPException(
-            501, "PDF text extraction requires pypdf (pip install pypdf)."
+            422, "This PDF could not be read. It may be damaged or password-protected."
         ) from exc
-    reader = PdfReader(io.BytesIO(data))
-    pages = [(page.extract_text() or "").strip() for page in reader.pages[:20]]
     return "\n\n".join(p for p in pages if p).strip()
 
 
@@ -89,23 +109,12 @@ def _extract_image_text(data: bytes) -> str:
 
 
 @router.post("/reports/extract")
-async def extract_upload(
+def extract_upload(
     file: UploadFile = File(...),
     user: User = Depends(current_patient),
 ) -> dict:
     """Extracts text from an uploaded PDF, image, or text report for patient review."""
-    filename = (file.filename or "upload").strip()
-    lower = filename.lower()
-    ext = "." + lower.rsplit(".", 1)[-1] if "." in lower else ""
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(
-            400,
-            "Unsupported file type. Upload a PDF, PNG, JPG, WEBP, TXT, MD, CSV, or JSON file.",
-        )
-
-    data = await file.read()
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "File is too large (max 5 MB).")
+    filename, ext, data = _read_upload(file, "upload")
 
     extracted = ""
     notice = None
@@ -128,16 +137,13 @@ async def extract_upload(
                 "please type or paste the key lines from the prescription/report below before analyzing."
             )
     else:
-        try:
-            extracted = data.decode("utf-8", errors="replace").strip()
-        except Exception as exc:
-            raise HTTPException(400, "Could not read text file.") from exc
+        extracted = data.decode("utf-8", errors="replace").strip()
 
     return {
         "filename": filename,
         "kind": kind,
         "size_bytes": len(data),
-        "extracted_text": extracted[:12000],
+        "extracted_text": extracted.replace("\x00", "")[:12000],
         "notice": notice,
     }
 
@@ -147,10 +153,11 @@ def analyze(
     body: AnalyzeReportRequest,
     user: User = Depends(current_patient),
     factory: sessionmaker[Session] = Depends(get_session_factory),
+    gateway: LLMGateway | None = Depends(optional_gateway),
 ) -> dict:
     return analyze_report(
         factory,
-        _optional_gateway(),
+        gateway,
         user,
         document_type=body.document_type,
         title=body.title,
@@ -197,26 +204,19 @@ def clinic_decide_report(
 
 
 @router.post("/reports/{report_id}/file")
-async def upload_report_file(
+def upload_report_file(
     report_id: uuid.UUID,
     file: UploadFile = File(...),
     user: User = Depends(current_patient),
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
-    filename = (file.filename or "report").strip()
-    lower = filename.lower()
-    ext = "." + lower.rsplit(".", 1)[-1] if "." in lower else ""
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(400, "Unsupported file type.")
-    data = await file.read()
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "File is too large (max 5 MB).")
+    filename, ext, data = _read_upload(file, "report")
     return attach_report_file(
         factory,
         user,
         report_id,
         filename=filename,
-        content_type=file.content_type or "application/octet-stream",
+        content_type=CONTENT_TYPES[ext],
         data=data,
     )
 
@@ -228,9 +228,12 @@ def download_report_file(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> Response:
     data, content_type, filename = get_report_file(factory, user, report_id)
-    safe_name = filename.replace('"', "").replace("\n", "").replace("\r", "")
     return Response(
         content=data,
         media_type=content_type,
-        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+        headers={
+            # RFC 5987 encoding: headers cannot carry names such as "रिपोर्ट.pdf" directly.
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(filename, safe='')}",
+            "X-Content-Type-Options": "nosniff",
+        },
     )

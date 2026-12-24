@@ -4,7 +4,6 @@ import { LogOut, Menu } from 'lucide-react';
 import { BrandMark } from './BrandMark.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { api } from '../lib/api.js';
 import { initials } from '../lib/utils.js';
 
 export function DashboardShell({
@@ -19,7 +18,7 @@ export function DashboardShell({
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const live = api.isLive();
+  const live = session?.mode === 'live';
 
   const handleSignOut = () => {
     signOut();

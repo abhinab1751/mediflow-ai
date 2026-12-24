@@ -9,7 +9,7 @@ from backend.app.api.deps import current_patient
 from backend.app.api.workflow import get_workflow_service
 from backend.app.core.security import bearer
 from backend.app.db.session import get_session_factory
-from backend.app.models import IntakeRecord, User
+from backend.app.models import IntakeRecord, User, WorkflowRun
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit
 from backend.app.services.intake_store import save_and_start, save_intake
@@ -45,13 +45,22 @@ def check_intake(
     return result
 
 
-def view(record: IntakeRecord) -> dict:
+def view(record: IntakeRecord, workflow_status: str | None = None) -> dict:
     return {
         "id": str(record.id),
         "main_concern": record.main_concern,
         "escalated": record.escalated,
         "submitted_at": record.submitted_at,
+        "workflow_status": workflow_status,
     }
+
+
+def latest_statuses(session: Session, intake_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The status of the newest workflow run of each intake."""
+    runs = session.execute(
+        select(WorkflowRun.intake_id, WorkflowRun.status)
+        .where(WorkflowRun.intake_id.in_(intake_ids)).order_by(WorkflowRun.started_at))
+    return {intake_id: status for intake_id, status in runs}  # later runs replace earlier ones
 
 
 @router.get("/intakes")
@@ -62,9 +71,11 @@ def my_intakes(
     with factory.begin() as session:
         records = session.scalars(
             select(IntakeRecord).where(IntakeRecord.patient_id == user.id)
+            .order_by(IntakeRecord.submitted_at.desc())
         ).all()
+        statuses = latest_statuses(session, [record.id for record in records])
         audit(session, user.id, "intake.list")
-        return [view(record) for record in records]
+        return [view(record, statuses.get(record.id)) for record in records]
 
 
 @router.get("/intakes/{intake_id}")
@@ -77,7 +88,8 @@ def one_intake(
         record = session.get(IntakeRecord, intake_id)
         found = record is not None and record.patient_id == user.id
         audit(session, user.id, "intake.read", intake_id, "ok" if found else "denied")
-        data = view(record) if found else None
+        data = (view(record, latest_statuses(session, [record.id]).get(record.id))
+                if found else None)
     if data is None:
         raise HTTPException(404, "Not found.")
     return data

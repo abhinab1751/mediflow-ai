@@ -28,6 +28,8 @@ FLAG_TERMS = (
     "deficient", "increased", "decreased", "reactive", "flagged", "outside range",
     "above", "below",
 )
+# Whole words only: "follow" is not "low", and "non-reactive" is not "reactive".
+FLAG_RE = re.compile(r"(?<![\w-])(?:" + "|".join(FLAG_TERMS) + r")(?![\w-])", re.IGNORECASE)
 
 
 def build_report_prompt(document_type: str, title: str, raw_text: str) -> list[dict[str, str]]:
@@ -62,10 +64,9 @@ def extract_deterministic_summary(document_type: str, title: str, raw_text: str)
     findings: list[str] = []
 
     for ln in lines:
-        low = ln.lower()
         if MED_RE.search(ln) and ln not in meds:
             meds.append(ln[:180])
-        if any(term in low for term in FLAG_TERMS) and ln not in flagged:
+        if FLAG_RE.search(ln) and ln not in flagged:
             flagged.append(ln[:180])
         elif len(ln) >= 6 and ln not in meds and len(findings) < 6:
             findings.append(ln[:180])

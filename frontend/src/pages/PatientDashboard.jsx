@@ -207,9 +207,12 @@ export function PatientDashboard() {
         raw_text: reportText.trim(),
       });
       if (reportFile) {
-        await api.uploadReportFile(preview.report_id, reportFile).catch(() => {});
-        preview.has_file = true;
-        preview.file_content_type = reportFile.type || null;
+        try {
+          const saved = await api.uploadReportFile(preview.report_id, reportFile);
+          if (saved) preview.has_file = saved.has_file;
+        } catch (err) {
+          showToast(`${err.message} The clinic will only see the text.`, 'danger');
+        }
       }
       setReportPreview(preview);
       setPatientNote('');
@@ -261,6 +264,8 @@ export function PatientDashboard() {
     guides: 'Health guides',
     privacy: 'Privacy & consent',
   };
+
+  const workflowFailed = workflow?.status === 'failed' || workflow?.status === 'error';
 
   const reviewedCount = intakes.filter(
     (i) => i.workflow_status === 'approved' || i.workflow_status === 'rejected',
@@ -681,12 +686,16 @@ export function PatientDashboard() {
                         dot:
                           workflow?.status === 'approved' || workflow?.status === 'rejected'
                             ? 'bg-success'
-                            : 'bg-ink ring-4 ring-line',
+                            : workflowFailed
+                              ? 'bg-danger'
+                              : 'bg-ink ring-4 ring-line',
                         title: 'Clinician review',
                         meta:
                           workflow?.status === 'approved' || workflow?.status === 'rejected'
                             ? `Completed (${workflow.status}).`
-                            : 'Waiting for a clinician in the review queue.',
+                            : workflowFailed
+                              ? 'Not sent: the summary could not be prepared.'
+                              : 'Waiting for a clinician in the review queue.',
                       },
                     ]
                   : []),
