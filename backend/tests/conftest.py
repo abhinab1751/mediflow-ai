@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from backend.app.api.reports import optional_gateway
 from backend.app.core import security
 from backend.app.db.session import get_session_factory
 from backend.app.main import app
@@ -32,6 +33,7 @@ def db(monkeypatch):
     app.dependency_overrides[get_session_factory] = lambda: factory
     app.dependency_overrides[get_saver_provider] = lambda: (lambda: saver)
     app.dependency_overrides[get_gateway_provider] = lambda: no_ai
+    app.dependency_overrides[optional_gateway] = lambda: None
     yield factory
     app.dependency_overrides.clear()
     engine.dispose()

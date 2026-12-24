@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from fastapi import HTTPException
@@ -9,15 +10,26 @@ from agents.report_summary.agent import (
     extract_deterministic_summary,
     parse_report_summary,
 )
-from agents.safety.rules import check_safety
+from agents.clinical_summary.guard import check_text
+from agents.safety.rules import check_safety_text
 from backend.app.models import PatientReport, User
-from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit, has_consent
+
+logger = logging.getLogger(__name__)
 
 NOTICE = (
     "AI-extracted preview. Please confirm this matches your document before sending to the clinic. "
     "Not medical advice or a diagnosis."
 )
+NO_CONSENT_UPLOAD = (403, "Consent is required before uploading reports.")
+
+
+def _deny(session: Session, actor: uuid.UUID, action: str, report_id: uuid.UUID,
+          status: int, message: str) -> HTTPException:
+    """Saves the audit record now, because raising the error rolls back anything unsaved."""
+    audit(session, actor, action, report_id, "denied")
+    session.commit()
+    return HTTPException(status, message)
 
 
 def report_view(row: PatientReport, *, patient_name: str | None = None,
@@ -54,9 +66,17 @@ def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
         try:
             raw = gateway.complete(build_report_prompt(document_type, title, raw_text))
             parsed = parse_report_summary(raw)
-            return parsed, "llm", getattr(gateway, "model", None)
-        except Exception:
-            pass
+            # Same backstop as intake drafts: no diagnosis, treatment advice or reassurance.
+            output = " ".join([parsed.overview, *parsed.key_findings, *parsed.medications,
+                               *parsed.flagged_values, *parsed.questions_for_clinic,
+                               *parsed.uncertainties])
+            if not check_text(output, f"{title} {raw_text}"):
+                return parsed, "llm", getattr(gateway, "model", None)
+            logger.warning("report summary blocked by the guard, using the local extractor")
+        except Exception as exc:
+            # Log the error type only: the details can contain patient text.
+            logger.warning("report summary fell back to the local extractor: %s",
+                           type(exc).__name__)
     fallback = extract_deterministic_summary(document_type, title, raw_text)
     return fallback, "deterministic_fallback", "local/rule-extractor-v0.1"
 
@@ -72,16 +92,21 @@ def analyze_report(
     report_date: str | None,
     raw_text: str,
 ) -> dict:
-    # Check deterministic safety phrases on the uploaded report text too
-    safety = check_safety(
-        IntakeSubmission(age_years=0, duration_days=0, main_concern=raw_text[:1000])
-    )
+    # Consent comes first: without it the text must not be sent to the AI service.
+    with factory.begin() as session:
+        allowed = has_consent(session, user.id)
+        if not allowed:
+            audit(session, user.id, "report.analyze", outcome="denied")
+    if not allowed:
+        raise HTTPException(*NO_CONSENT_UPLOAD)
+
+    # Check deterministic safety phrases on the whole uploaded report text too
+    safety = check_safety_text(raw_text)
     summary, source, model_id = _generate_summary(gateway, document_type, title, raw_text)
 
     with factory.begin() as session:
-        if not has_consent(session, user.id):
-            audit(session, user.id, "report.analyze", outcome="denied")
-            raise HTTPException(403, "Consent is required before uploading reports.")
+        if not has_consent(session, user.id):  # withdrawn during the slow AI call
+            raise HTTPException(*NO_CONSENT_UPLOAD)
         row = PatientReport(
             id=uuid.uuid4(),
             patient_id=user.id,
@@ -115,8 +140,7 @@ def confirm_report(
     with factory.begin() as session:
         row = session.get(PatientReport, report_id)
         if row is None or row.patient_id != user.id:
-            audit(session, user.id, "report.confirm", report_id, "denied")
-            raise HTTPException(404, "Not found.")
+            raise _deny(session, user.id, "report.confirm", report_id, 404, "Not found.")
         if not has_consent(session, user.id):
             raise HTTPException(403, "Consent is required.")
         if row.status != "pending_confirmation":
@@ -179,8 +203,7 @@ def decide_report(
     with factory.begin() as session:
         row = session.get(PatientReport, report_id)
         if row is None or row.status == "pending_confirmation":
-            audit(session, clinician.id, "report.clinic.decide", report_id, "denied")
-            raise HTTPException(404, "Not found.")
+            raise _deny(session, clinician.id, "report.clinic.decide", report_id, 404, "Not found.")
         if not has_consent(session, row.patient_id):
             raise HTTPException(409, "The patient has withdrawn consent.")
         row.status = status
@@ -207,8 +230,9 @@ def attach_report_file(
     with factory.begin() as session:
         row = session.get(PatientReport, report_id)
         if row is None or row.patient_id != user.id:
-            audit(session, user.id, "report.file.upload", report_id, "denied")
-            raise HTTPException(404, "Not found.")
+            raise _deny(session, user.id, "report.file.upload", report_id, 404, "Not found.")
+        if row.status != "pending_confirmation":
+            raise HTTPException(409, "This report was already sent, so its file cannot be changed.")
         row.filename = filename[:200]
         row.file_content_type = content_type[:120]
         row.file_bytes = data
@@ -229,12 +253,10 @@ def get_report_file(
             raise HTTPException(404, "File not found.")
         if user.role == "patient":
             if row.patient_id != user.id:
-                audit(session, user.id, "report.file.download", report_id, "denied")
-                raise HTTPException(404, "File not found.")
+                raise _deny(session, user.id, "report.file.download", report_id, 404, "File not found.")
         elif user.role == "clinician":
             if row.status == "pending_confirmation" or not has_consent(session, row.patient_id):
-                audit(session, user.id, "report.file.download", report_id, "denied")
-                raise HTTPException(404, "File not found.")
+                raise _deny(session, user.id, "report.file.download", report_id, 404, "File not found.")
         else:
             raise HTTPException(403, "Forbidden.")
         audit(session, user.id, "report.file.download", row.id)

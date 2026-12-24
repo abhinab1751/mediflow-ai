@@ -1,6 +1,14 @@
 import { CONFIG, oidcEndpoint } from './config.js';
 
 const SESSION_KEY = 'mediflow_session_v1';
+// Sent when a live session can no longer be renewed, so the app returns to the sign-in page.
+export const SESSION_EXPIRED_EVENT = 'mediflow:session-expired';
+
+export function expireSession() {
+  clearStoredSession();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
 const PKCE_KEY = 'mediflow_pkce_v1';
 
 function parseJwt(token) {
@@ -78,7 +86,7 @@ export async function refreshSession() {
         body,
       });
       if (!res.ok) {
-        clearStoredSession();
+        expireSession();
         return null;
       }
       const tokens = await res.json();
@@ -188,7 +196,16 @@ export async function startKeycloakSSO() {
   window.location.assign(`${oidcEndpoint('auth')}?${params.toString()}`);
 }
 
-export async function handleOidcCallbackIfPresent() {
+let callbackInFlight = null;
+
+// The sign-in code works only once, but React StrictMode runs effects twice in development.
+// Both runs share one exchange so neither loses the result.
+export function handleOidcCallbackIfPresent() {
+  callbackInFlight ??= handleOidcCallback();
+  return callbackInFlight;
+}
+
+async function handleOidcCallback() {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');

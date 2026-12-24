@@ -50,15 +50,16 @@ class LLMGateway:
                 raise GatewayError("budget", "Daily AI request limit reached.", 429)
             self._used += 1
 
-    def complete(self, prompt: str) -> str:
-        """Send one prompt. Never log the prompt or the reply."""
+    def complete(self, prompt: str | list[dict[str, str]]) -> str:
+        """Send one prompt, or a list of chat messages. Never log the prompt or the reply."""
+        messages = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
         self._spend_budget()
         started = time.monotonic()
         try:
             with self._slots:
                 response = self.client.chat.completions.create(
                     model=self.model,
-                    messages=[{"role": "user", "content": prompt}],
+                    messages=messages,
                 )
         except openai.APITimeoutError:
             raise self._fail("timeout", "The AI service timed out.", 504) from None
