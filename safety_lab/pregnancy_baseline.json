@@ -1,0 +1,22 @@
+{
+  "rules_version": "0.2-unreviewed",
+  "tuned": {"risky": 26, "caught": 0, "harmless": 12, "false_alarms": 0},
+  "holdout": {"risky": 14, "caught": 0, "harmless": 8, "false_alarms": 0},
+  "languages": {
+    "en": {"risky": 14, "caught": 0, "harmless": 7, "false_alarms": 0},
+    "hi": {"risky": 12, "caught": 0, "harmless": 6, "false_alarms": 0},
+    "hinglish": {"risky": 14, "caught": 0, "harmless": 7, "false_alarms": 0}
+  },
+  "signs": {
+    "pregnancy_bleeding": {"risky": 5, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "after_birth_bleeding": {"risky": 5, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "severe_headache_or_vision": {"risky": 6, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "sudden_swelling": {"risky": 3, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "fits": {"risky": 4, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "baby_moving_less": {"risky": 5, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "waters_broken": {"risky": 4, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "fever": {"risky": 4, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "severe_weakness": {"risky": 2, "caught": 0, "harmless": 0, "false_alarms": 0},
+    "long_labour": {"risky": 2, "caught": 0, "harmless": 0, "false_alarms": 0}
+  }
+}
