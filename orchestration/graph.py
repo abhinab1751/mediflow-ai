@@ -19,7 +19,7 @@ from backend.app.services.research_service import run_research
 from backend.app.services.summary_service import generate_draft
 from orchestration.state import WorkflowState
 
-GRAPH_VERSION = "0.1"
+GRAPH_VERSION = "0.2"
 MAX_DRAFT_ATTEMPTS = 2
 # Problems that may go away on a second try. Quota, consent and setup problems will not.
 RETRYABLE = {"timeout", "connection", "provider", "empty", "unusable_draft"}
@@ -47,7 +47,12 @@ def build_graph(factory, gateway_provider, saver):
                 duration_days=record.duration_days,
                 warning_signs=[WarningSign(sign) for sign in record.warning_signs])
             patient_id = str(record.patient_id)
-        return {"patient_id": patient_id, "safety": check_safety(intake)}
+            already_urgent, saved_flags = record.escalated, list(record.flags)
+        safety = check_safety(intake)
+        # Keep an alert that the AI second check added earlier.
+        safety["escalate"] = safety["escalate"] or already_urgent
+        safety["flags"] = sorted({*safety["flags"], *saved_flags})
+        return {"patient_id": patient_id, "safety": safety}
 
     def route_after_safety(state: WorkflowState) -> str:
         if state.get("failure"):

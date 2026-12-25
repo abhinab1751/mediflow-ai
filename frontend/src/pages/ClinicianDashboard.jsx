@@ -447,6 +447,18 @@ export function ClinicianDashboard() {
                     <span className="text-ink-secondary">None reported</span>
                   )}
                 </dd>
+                {detail.patient_input.ai_safety && (
+                  <>
+                    <dt className="font-medium text-ink-muted">AI second check</dt>
+                    <dd className="text-ink">
+                      {detail.patient_input.ai_safety.status === 'clear'
+                        ? 'No extra warning signs found'
+                        : detail.patient_input.ai_safety.status === 'alert'
+                          ? 'Added an alert'
+                          : 'Did not run. Only the fixed rules checked this message.'}
+                    </dd>
+                  </>
+                )}
                 <dt className="font-medium text-ink-muted">Submitted</dt>
                 <dd className="text-ink">{formatDate(detail.patient_input.submitted_at)}</dd>
               </dl>
@@ -897,7 +909,7 @@ export function ClinicianDashboard() {
                 Escalated intakes
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                Flagged by deterministic red-flag rules before AI processing.
+                Flagged by the red-flag rules or by the AI second check.
               </p>
             </div>
             {escalatedRows.length ? (
@@ -936,6 +948,15 @@ export function ClinicianDashboard() {
                               </span>
                             ))}
                           </div>
+                          {row.ai_safety?.status === 'alert' && (
+                            <div className="mt-1.5 max-w-[260px] text-[12px] text-ink-secondary">
+                              Found by the AI second check
+                              {row.ai_safety.signs
+                                .filter((s) => s.quote)
+                                .map((s) => ` · “${s.quote}”`)
+                                .join('')}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-[13px] tabular-nums text-ink-secondary">
                           {row.age_years} yrs · {row.duration_days}d

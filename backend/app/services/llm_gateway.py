@@ -23,12 +23,14 @@ class GatewayError(Exception):
 
 
 class LLMGateway:
-    def __init__(self, settings: Settings, client=None, max_concurrency: int = 2):
+    def __init__(self, settings: Settings, client=None, max_concurrency: int = 2,
+                 request_options: dict | None = None):
         key = settings.openrouter_api_key.get_secret_value()
         if not key or not settings.openrouter_model:
             raise GatewayError("config", "The AI service is not configured.", 503)
         self.model = settings.openrouter_model
         self.budget = settings.llm_daily_request_budget
+        self.request_options = request_options or {}  # extra settings sent with every request
         self.client = client or openai.OpenAI(
             api_key=key,
             base_url=settings.openrouter_base_url,
@@ -60,6 +62,7 @@ class LLMGateway:
                 response = self.client.chat.completions.create(
                     model=self.model,
                     messages=messages,
+                    **self.request_options,
                 )
         except openai.APITimeoutError:
             raise self._fail("timeout", "The AI service timed out.", 504) from None

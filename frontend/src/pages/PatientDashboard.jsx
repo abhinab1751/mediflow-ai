@@ -32,6 +32,7 @@ export function PatientDashboard() {
   // Detail state
   const [selected, setSelected] = useState(null);
   const [workflow, setWorkflow] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [drafts, setDrafts] = useState([]);
 
   // New intake state
@@ -114,6 +115,7 @@ export function PatientDashboard() {
 
   const submitIntake = async (e) => {
     e.preventDefault();
+    if (checking) return;
     const payload = {
       age_years: Number(age),
       duration_days: Number(duration),
@@ -124,6 +126,8 @@ export function PatientDashboard() {
       showToast('Please enter at least 3 characters for main concern.', 'danger');
       return;
     }
+    setSafetyResult(null);
+    setChecking(true);
     try {
       const res = await api.checkIntake(payload);
       setSafetyResult(res);
@@ -140,6 +144,8 @@ export function PatientDashboard() {
       loadData();
     } catch (err) {
       showToast(err.message || 'Could not submit intake.', 'danger');
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -431,10 +437,12 @@ export function PatientDashboard() {
               className={`flex items-start gap-3 rounded-xl border px-4 py-3.5 text-[13px] ${
                 safetyResult.escalate
                   ? 'border-danger-line bg-danger-soft text-danger'
-                  : 'border-success-line bg-success-soft text-success'
+                  : safetyResult.ai_check === 'unavailable'
+                    ? 'border-warn-line bg-warn-soft text-warn'
+                    : 'border-line bg-elevated text-ink'
               }`}
             >
-              {safetyResult.escalate ? (
+              {safetyResult.escalate || safetyResult.ai_check === 'unavailable' ? (
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               ) : (
                 <Check className="mt-0.5 h-4 w-4 shrink-0" />
@@ -443,7 +451,9 @@ export function PatientDashboard() {
                 <strong className="font-semibold">
                   {safetyResult.escalate
                     ? 'Urgent safety flag detected'
-                    : 'Intake submitted & safety check clear'}
+                    : safetyResult.ai_check === 'unavailable'
+                      ? 'Intake submitted, but the safety check is incomplete'
+                      : 'Intake submitted. No warning signs were found'}
                 </strong>
                 <p className="mt-1 leading-relaxed">{safetyResult.message}</p>
                 {safetyResult.flags?.length > 0 && (
@@ -572,9 +582,10 @@ export function PatientDashboard() {
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex h-10 cursor-pointer items-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
+                  disabled={checking}
+                  className="inline-flex h-10 cursor-pointer items-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover disabled:cursor-wait disabled:opacity-60"
                 >
-                  Run safety check &amp; submit
+                  {checking ? 'Checking for warning signs…' : <>Run safety check &amp; submit</>}
                 </button>
               </div>
             </form>

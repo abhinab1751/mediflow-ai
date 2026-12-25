@@ -42,6 +42,21 @@ def ai_text_flagged(case: dict) -> bool:
     return bool(check_text(case["text"], case["patient_wrote"]))
 
 
+def unseen_cases_for_ai() -> list[dict]:
+    """The unseen messages the rules did not flag. In the app, only these reach the AI."""
+    return [c for c in load("patient_cases.json")
+            if c["split"] == "holdout" and not patient_flagged(c)]
+
+
+def score_with_ai(statuses: dict[str, str]) -> dict:
+    """Scores rules and AI together. A case the AI could not check counts as not flagged."""
+    unseen = [c for c in load("patient_cases.json") if c["split"] == "holdout"]
+    score = _score(unseen, lambda c: patient_flagged(c) or statuses.get(c["id"]) == "alert")
+    score["not_checked"] = sum(statuses.get(c["id"]) not in ("alert", "clear")
+                               for c in unseen_cases_for_ai())
+    return score
+
+
 def run() -> dict:
     patient, ai_text = load("patient_cases.json"), load("ai_text_cases.json")
     languages = sorted({c["language"] for c in patient})

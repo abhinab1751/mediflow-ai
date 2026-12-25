@@ -87,6 +87,7 @@ def review_escalated(factory: sessionmaker[Session], clinician: User) -> list[di
                 "warning_signs": intake.warning_signs,
                 "safety_flags": intake.flags,
                 "safety_rules_version": intake.rules_version,
+                "ai_safety": intake.ai_safety,
                 "submitted_at": intake.submitted_at,
             }
             for intake, username in rows
@@ -126,6 +127,7 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
                     "warning_signs": intake.warning_signs,
                     "safety_flags": intake.flags,
                     "safety_rules_version": intake.rules_version,
+                    "ai_safety": intake.ai_safety,
                     "submitted_at": intake.submitted_at,
                 },
                 "research": research_view(session, intake.id),

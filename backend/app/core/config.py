@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
     llm_daily_request_budget: int = Field(default=40, ge=0)
+    safety_ai_model: str = ""  # empty means: use openrouter_model
+    safety_ai_timeout_seconds: float = Field(default=8, gt=0, le=20)
 
 
 @lru_cache

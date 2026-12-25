@@ -32,6 +32,14 @@ def test_success():
     assert make_gateway(client).complete("synthetic prompt") == "hello"
 
 
+def test_request_options_are_sent_with_every_request():
+    client = MagicMock()
+    client.chat.completions.create.return_value = reply("hello")
+    settings = Settings(_env_file=None, openrouter_api_key="fake", openrouter_model="fake/model")
+    LLMGateway(settings, client=client, request_options={"max_tokens": 5}).complete("hi")
+    assert client.chat.completions.create.call_args.kwargs["max_tokens"] == 5
+
+
 @pytest.mark.parametrize(
     "error, category",
     [
