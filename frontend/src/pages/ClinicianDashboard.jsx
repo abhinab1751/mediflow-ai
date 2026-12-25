@@ -19,7 +19,7 @@ import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { WARNING_LABEL } from '../lib/safety.js';
+import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
 
 const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_signs'];
@@ -433,6 +433,10 @@ export function ClinicianDashboard() {
                 <dt className="font-medium text-ink-muted">Duration</dt>
                 <dd className="tabular-nums text-ink">
                   {detail.patient_input.duration_days} day(s)
+                </dd>
+                <dt className="font-medium text-ink-muted">Pregnancy</dt>
+                <dd className="text-ink">
+                  {PREGNANCY_LABEL[detail.patient_input.pregnancy_status] || 'Not answered'}
                 </dd>
                 <dt className="font-medium text-ink-muted">Main concern</dt>
                 <dd className="leading-relaxed text-ink">{detail.patient_input.main_concern}</dd>
@@ -999,6 +1003,11 @@ export function ClinicianDashboard() {
                         </td>
                         <td className="px-6 py-4 text-[13px] tabular-nums text-ink-secondary">
                           {row.age_years} yrs · {row.duration_days}d
+                          {['pregnant', 'after_birth'].includes(row.pregnancy_status) && (
+                            <div className="mt-0.5 text-[12px]">
+                              {PREGNANCY_LABEL[row.pregnancy_status]}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-[13px] text-ink-secondary">
                           {formatDate(row.submitted_at)}

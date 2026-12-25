@@ -38,7 +38,8 @@ def get_safety_gateway_provider() -> Callable:
     return _safety_gateway  # looked up late, so a missing AI key can never block a request
 
 
-def ask_ai(gateway_provider: Callable, concern: str, timeout: float) -> dict:
+def ask_ai(gateway_provider: Callable, concern: str, timeout: float,
+           pregnancy_status: str | None = None) -> dict:
     """Never raises. The status is alert, clear or unavailable.
 
     "unavailable" is recorded and shown to clinicians. It is never treated as "clear".
@@ -48,7 +49,7 @@ def ask_ai(gateway_provider: Callable, concern: str, timeout: float) -> dict:
     try:
         gateway = gateway_provider()
         outcome["model_id"] = gateway.model
-        future = _pool.submit(gateway.complete, build_prompt(concern))
+        future = _pool.submit(gateway.complete, build_prompt(concern, pregnancy_status))
         try:
             raw = future.result(timeout=timeout)
         except FutureTimeout:
@@ -67,9 +68,10 @@ def ask_ai(gateway_provider: Callable, concern: str, timeout: float) -> dict:
 
 
 def second_check(factory: sessionmaker[Session], gateway_provider: Callable, timeout: float,
-                 intake_id: uuid.UUID, concern: str, rules: dict) -> tuple[dict, bool]:
+                 intake_id: uuid.UUID, concern: str, rules: dict,
+                 pregnancy_status: str | None = None) -> tuple[dict, bool]:
     """Returns the joined result, and whether it was saved."""
-    outcome = ask_ai(gateway_provider, concern, timeout)
+    outcome = ask_ai(gateway_provider, concern, timeout, pregnancy_status)
     result = {**merge(rules, outcome["signs"]), "ai_check": outcome["status"]}
     if outcome["status"] == "unavailable":
         logger.warning("ai safety check did not run: %s", outcome["reason"])

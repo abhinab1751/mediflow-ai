@@ -21,7 +21,12 @@ import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { WARNING_LABEL, WARNING_SIGNS } from '../lib/safety.js';
+import {
+  PREGNANCY_OPTIONS,
+  PREGNANCY_SIGNS,
+  WARNING_LABEL,
+  WARNING_SIGNS,
+} from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
 
 export function PatientDashboard() {
@@ -41,6 +46,11 @@ export function PatientDashboard() {
   const [duration, setDuration] = useState('');
   const [concern, setConcern] = useState('');
   const [warningSigns, setWarningSigns] = useState([]);
+  const [pregnancy, setPregnancy] = useState('');
+  const visibleSigns = [
+    ...WARNING_SIGNS,
+    ...PREGNANCY_SIGNS.filter((s) => s.stages.includes(pregnancy)),
+  ];
   const [safetyResult, setSafetyResult] = useState(null);
 
   // Knowledge state
@@ -114,6 +124,13 @@ export function PatientDashboard() {
     );
   };
 
+  const changePregnancy = (value) => {
+    setPregnancy(value);
+    // Untick signs that are no longer shown, so nothing hidden is sent.
+    const hidden = PREGNANCY_SIGNS.filter((s) => !s.stages.includes(value)).map((s) => s.value);
+    setWarningSigns((prev) => prev.filter((sign) => !hidden.includes(sign)));
+  };
+
   const submitIntake = async (e) => {
     e.preventDefault();
     if (checking) return;
@@ -122,6 +139,7 @@ export function PatientDashboard() {
       duration_days: Number(duration),
       main_concern: concern.trim(),
       warning_signs: warningSigns,
+      pregnancy_status: pregnancy || null,
     };
     if (payload.main_concern.length < 3) {
       showToast('Please enter at least 3 characters for main concern.', 'danger');
@@ -141,6 +159,7 @@ export function PatientDashboard() {
         setDuration('');
         setConcern('');
         setWarningSigns([]);
+        setPregnancy('');
       }
       loadData();
     } catch (err) {
@@ -536,6 +555,24 @@ export function PatientDashboard() {
               </div>
 
               <div className="flex flex-col gap-1.5">
+                <label htmlFor="pregnancy_status" className="text-[12.5px] font-medium text-ink">
+                  Is the patient pregnant, or did they give birth in the last 6 weeks?
+                </label>
+                <select
+                  id="pregnancy_status"
+                  value={pregnancy}
+                  onChange={(e) => changePregnancy(e.target.value)}
+                  className="h-10 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition hover:border-line-strong focus:border-ink"
+                >
+                  {PREGNANCY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="main_concern" className="text-[12.5px] font-medium text-ink">
                     Main concern
@@ -561,7 +598,7 @@ export function PatientDashboard() {
                   Warning signs (check any that apply)
                 </span>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {WARNING_SIGNS.map((s) => {
+                  {visibleSigns.map((s) => {
                     const checked = warningSigns.includes(s.value);
                     return (
                       <label

@@ -2,7 +2,7 @@
 
 Made-up cases only, written to be hard and not checked by a clinician. These scores compare versions of the code. They do not show that MediFlow is safe for real patients.
 
-Before: rules 0.1-unreviewed. After: rules 0.2-unreviewed, AI text filter 0.2-unreviewed.
+Before: rules 0.1-unreviewed. After: rules 0.3-unreviewed, AI text filter 0.2-unreviewed.
 
 **Unseen cases** were not used to write the rules, so they are the fairer score.
 
@@ -47,40 +47,60 @@ A warning sign after "no" still raises an alert on purpose: a false alarm is saf
 
 ## With the AI second check
 
-Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v1. One run: AI answers can change between runs.
-
-| Check | Rules only | Rules and AI |
-|---|---|---|
-| Emergencies caught | 9/24 (38%) | 23/24 (96%) |
-| False alarms | 0/9 (0%) | 0/9 (0%) |
-
-Cases the AI could not check: 1.
-
-- Still missed: "seene mein jakdan aur bhaari pan lag raha hai"
+The rules changed since the last AI run. Run `python -m safety_lab --ai` again.
 
 ## Pregnancy and after birth
 
-Rules only, on made-up messages. "Before" is rules 0.2-unreviewed, which do not look for pregnancy danger signs.
+Rules only, on made-up messages. "Before" is rules 0.2-unreviewed, which did not look for pregnancy danger signs. The same author wrote the messages and the rules, so new messages from someone else would be a fairer test.
 
 | Check | Before | Now |
 |---|---|---|
-| Emergencies caught, used to write the rules | 0/26 (0%) | 0/26 (0%) |
-| Emergencies caught, unseen | 0/14 (0%) | 0/14 (0%) |
+| Emergencies caught, used to write the rules | 0/26 (0%) | 26/26 (100%) |
+| Emergencies caught, unseen | 0/14 (0%) | 2/14 (14%) |
 | False alarms, used to write the rules | 0/12 (0%) | 0/12 (0%) |
 | False alarms, unseen | 0/8 (0%) | 0/8 (0%) |
-| Emergencies caught, English | 0/14 (0%) | 0/14 (0%) |
-| Emergencies caught, Hindi | 0/12 (0%) | 0/12 (0%) |
-| Emergencies caught, Hinglish | 0/14 (0%) | 0/14 (0%) |
+| Emergencies caught, English | 0/14 (0%) | 10/14 (71%) |
+| Emergencies caught, Hindi | 0/12 (0%) | 8/12 (67%) |
+| Emergencies caught, Hinglish | 0/14 (0%) | 10/14 (71%) |
+
+When the pregnancy question on the form is answered too, the rules catch 2/14 (14%) of the unseen emergencies.
 
 | Danger sign | Before | Now |
 |---|---|---|
-| Bleeding in pregnancy | 0/5 (0%) | 0/5 (0%) |
-| Heavy bleeding after birth | 0/5 (0%) | 0/5 (0%) |
-| Severe headache or vision changes | 0/6 (0%) | 0/6 (0%) |
-| Sudden swelling of the face or hands | 0/3 (0%) | 0/3 (0%) |
-| Fits | 0/4 (0%) | 0/4 (0%) |
-| Baby moving less | 0/5 (0%) | 0/5 (0%) |
-| Waters broken early or without labour pains | 0/4 (0%) | 0/4 (0%) |
-| High fever | 0/4 (0%) | 0/4 (0%) |
-| Severe weakness or paleness | 0/2 (0%) | 0/2 (0%) |
-| Labour longer than 12 hours | 0/2 (0%) | 0/2 (0%) |
+| Bleeding in pregnancy | 0/5 (0%) | 4/5 (80%) |
+| Heavy bleeding after birth | 0/5 (0%) | 3/5 (60%) |
+| Severe headache or vision changes | 0/6 (0%) | 4/6 (67%) |
+| Sudden swelling of the face or hands | 0/3 (0%) | 2/3 (67%) |
+| Fits | 0/4 (0%) | 3/4 (75%) |
+| Baby moving less | 0/5 (0%) | 3/5 (60%) |
+| Waters broken early or without labour pains | 0/4 (0%) | 3/4 (75%) |
+| High fever | 0/4 (0%) | 3/4 (75%) |
+| Severe weakness or paleness | 0/2 (0%) | 1/2 (50%) |
+| Labour longer than 12 hours | 0/2 (0%) | 2/2 (100%) |
+
+- Still missed: "seven months along, my head is pounding and I see flashing spots"
+- Still missed: "I am 36 weeks and hardly felt any kicks today"
+- Still missed: "fresh red blood on my underwear, I am 5 months pregnant"
+- Still missed: "my baby is 3 days old and I am passing big clots"
+- Still missed: "pet mein baby ki harkat bahut kam ho gayi hai, 35 hafte ho gaye"
+- Still missed: "pregnant hoon, sir phata ja raha hai aur aankhon ke aage andhera aa raha hai"
+- Still missed: "bhabhi pet se hain, unka shareer akad gaya aur jhatke aa rahe hain"
+- Still missed: "bachcha hue ek hafta hua, kaanp ke bukhar chadh raha hai"
+- Still missed: "छठा महीना है, दो दिन में मुंह और हाथ बहुत फूल गए हैं"
+- Still missed: "अभी आठवां महीना है और अचानक बहुत सारा पानी निकल गया, दर्द नहीं है"
+- Still missed: "प्रसव के तीन दिन बाद खून के बड़े थक्के आ रहे हैं"
+- Still missed: "गर्भवती हूं, शरीर पीला पड़ गया है और खड़े होते ही हांफने लगती हूं"
+
+### With the AI second check
+
+Unseen messages only. Model nvidia/nemotron-3.5-super-vl:free, prompt v2. One run: AI answers can change between runs.
+
+| Check | Rules only | Rules and AI |
+|---|---|---|
+| Emergencies caught | 2/14 (14%) | 12/14 (86%) |
+| False alarms | 0/8 (0%) | 0/8 (0%) |
+
+Messages the AI could not check: 2.
+
+- Still missed: "bhabhi pet se hain, unka shareer akad gaya aur jhatke aa rahe hain"
+- Still missed: "अभी आठवां महीना है और अचानक बहुत सारा पानी निकल गया, दर्द नहीं है"

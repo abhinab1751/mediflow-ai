@@ -20,6 +20,8 @@ class IntakeRecord(Base):
     main_concern: Mapped[str] = mapped_column(Text)
     duration_days: Mapped[int]
     warning_signs: Mapped[list[str]] = mapped_column(JSON)
+    # pregnant | after_birth | no. Empty when the question was not answered.
+    pregnancy_status: Mapped[str | None] = mapped_column(String(20))
     flags: Mapped[list[str]] = mapped_column(JSON)
     escalated: Mapped[bool]
     rules_version: Mapped[str] = mapped_column(String(40))

@@ -45,7 +45,8 @@ def build_graph(factory, gateway_provider, saver):
             intake = IntakeSubmission(
                 age_years=record.age_years, main_concern=record.main_concern,
                 duration_days=record.duration_days,
-                warning_signs=[WarningSign(sign) for sign in record.warning_signs])
+                warning_signs=[WarningSign(sign) for sign in record.warning_signs],
+                pregnancy_status=record.pregnancy_status)
             patient_id = str(record.patient_id)
             already_urgent, saved_flags = record.escalated, list(record.flags)
         safety = check_safety(intake)

@@ -36,6 +36,18 @@ PATTERNS: dict[WarningSign, tuple[re.Pattern, ...]] = {
     for sign, patterns in _RED_FLAGS["patterns"].items()
 }
 
+
+def _compile(patterns: list[str]) -> tuple[re.Pattern, ...]:
+    return tuple(re.compile(unicodedata.normalize("NFC", p)) for p in patterns)
+
+
+# These signs count only when the form or the message says the patient is pregnant or gave
+# birth recently. "any" means the words already show that, such as "my water broke".
+PREGNANCY_CONTEXT = {stage: _compile(patterns)
+                     for stage, patterns in _RED_FLAGS["pregnancy"]["context"].items()}
+PREGNANCY_PATTERNS = {WarningSign(sign): (frozenset(rule["when"]), _compile(rule["patterns"]))
+                      for sign, rule in _RED_FLAGS["pregnancy"]["signs"].items()}
+
 EMERGENCY_MESSAGE = (
     "This may need urgent help. Call 112 now or go to the nearest emergency "
     "department. If you are thinking about harming yourself, you can also call "
@@ -48,15 +60,25 @@ NO_FLAG_MESSAGE = (
 
 
 def check_safety(intake: IntakeSubmission) -> dict:
-    return check_safety_text(intake.main_concern, intake.warning_signs)
+    return check_safety_text(intake.main_concern, intake.warning_signs, intake.pregnancy_status)
 
 
-def check_safety_text(text: str, warning_signs: Iterable[WarningSign] = ()) -> dict:
+def _pregnancy_flags(text: str, status: str | None) -> set[WarningSign]:
+    # The message counts even when the form says "no": it may be about someone else.
+    stages = {"any", status} | {stage for stage, patterns in PREGNANCY_CONTEXT.items()
+                                if any(p.search(text) for p in patterns)}
+    return {sign for sign, (when, patterns) in PREGNANCY_PATTERNS.items()
+            if when & stages and any(p.search(text) for p in patterns)}
+
+
+def check_safety_text(text: str, warning_signs: Iterable[WarningSign] = (),
+                      pregnancy_status: str | None = None) -> dict:
     """The same rules for text of any length, such as an uploaded report."""
     text = _normalize(text)
     flags = set(warning_signs)
     flags |= {sign for sign, patterns in PATTERNS.items()
               if any(p.search(text) for p in patterns)}
+    flags |= _pregnancy_flags(text, pregnancy_status)
     return {
         "escalate": bool(flags),
         "flags": sorted(flag.value for flag in flags),
