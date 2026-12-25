@@ -2,16 +2,24 @@
 
   python -m safety_lab            prints the scores, and fails if safety got worse
   python -m safety_lab --write    also updates docs/safety-report.md
+  python -m safety_lab --ai       first asks your real AI model about the unseen cases the
+                                  rules missed (about 24 requests, a few minutes)
+  python -m safety_lab --try "I keep gasping for air"
+                                  sends one message to your real AI model and times it
 """
 
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
-from safety_lab.lab import BASELINE, load, problems, run
+from agents.safety.rules import RULES_VERSION
+from safety_lab.lab import BASELINE, load, problems, run, score_with_ai, unseen_cases_for_ai
 
 REPORT = Path(__file__).parent.parent / "docs" / "safety-report.md"
+AI_RESULTS = Path(__file__).parent / "ai_results.json"
+SECONDS_BETWEEN_REQUESTS = 4  # free OpenRouter models allow 20 requests a minute
 AREAS = {"patient_messages": "Emergencies caught in patient messages",
          "ai_text": "Unsafe AI text blocked"}
 LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish"}
@@ -19,6 +27,63 @@ LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish"}
 
 def rate(part: int, whole: int) -> str:
     return f"{part}/{whole} ({part / whole:.0%})" if whole else "n/a"
+
+
+def ask_real_ai() -> None:
+    from backend.app.core.config import get_settings
+    from backend.app.services.safety_service import ask_ai, get_safety_gateway_provider
+
+    timeout = get_settings().safety_ai_timeout_seconds
+    cases, statuses, model, version = unseen_cases_for_ai(), {}, None, None
+    for number, case in enumerate(cases, start=1):
+        outcome = ask_ai(get_safety_gateway_provider(), case["text"], timeout)
+        if outcome["reason"] in ("config", "budget", "rate_limit"):
+            sys.exit(f"Stopped, nothing was saved. The AI service said: {outcome['reason']}")
+        statuses[case["id"]] = outcome["status"]
+        model, version = outcome["model_id"], outcome["prompt_version"]
+        print(f"{number}/{len(cases)} {outcome['status']}"
+              + (f" ({outcome['reason']})" if outcome["reason"] else ""), flush=True)
+        if number < len(cases):
+            time.sleep(SECONDS_BETWEEN_REQUESTS)
+    AI_RESULTS.write_text(json.dumps(
+        {"model_id": model, "prompt_version": version, "rules_version": RULES_VERSION,
+         "statuses": statuses}, indent=2) + "\n", encoding="utf-8")
+
+
+def try_one(text: str) -> None:
+    from backend.app.core.config import get_settings
+    from backend.app.services.safety_service import ask_ai, get_safety_gateway_provider
+
+    limit = get_settings().safety_ai_timeout_seconds
+    started = time.monotonic()
+    outcome = ask_ai(get_safety_gateway_provider(), text, limit)
+    print(f"Model:  {outcome['model_id']}")
+    print(f"Time:   {time.monotonic() - started:.1f} seconds (limit {limit:g})")
+    print(f"Result: {outcome['status']}" + (f" ({outcome['reason']})" if outcome["reason"] else ""))
+    for sign in outcome["signs"]:
+        print(f"Found:  {sign['sign']}")
+
+
+def ai_section(texts: dict, after: dict) -> list[str]:
+    if not AI_RESULTS.exists():
+        return []
+    saved = json.loads(AI_RESULTS.read_text(encoding="utf-8"))
+    if saved["rules_version"] != after["rules_version"]:
+        return ["", "## With the AI second check", "",
+                "The rules changed since the last AI run. Run `python -m safety_lab --ai` again."]
+    rules, both = after["patient_messages"]["holdout"], score_with_ai(saved["statuses"])
+    lines = ["", "## With the AI second check", "",
+             f"Unseen cases only. Model {saved['model_id']}, prompt {saved['prompt_version']}. "
+             "One run: AI answers can change between runs.", "",
+             "| Check | Rules only | Rules and AI |", "|---|---|---|",
+             f"| Emergencies caught | {rate(rules['caught'], rules['risky'])} "
+             f"| {rate(both['caught'], both['risky'])} |",
+             f"| False alarms | {rate(rules['false_alarms'], rules['harmless'])} "
+             f"| {rate(both['false_alarms'], both['harmless'])} |",
+             "", f"Cases the AI could not check: {both['not_checked']}.", ""]
+    lines += [f"- Still missed: \"{texts[i]}\"" for i in both["missed_ids"]]
+    lines += [f"- False alarm: \"{texts[i]}\"" for i in both["false_alarm_ids"]]
+    return lines
 
 
 def render(before: dict, after: dict) -> str:
@@ -48,21 +113,29 @@ def render(before: dict, after: dict) -> str:
         old, new = before["languages"][code], after["languages"][code]
         lines.append(f"| {name} | {rate(old['caught'], old['risky'])} "
                      f"| {rate(new['caught'], new['risky'])} |")
-    lines += ["", "## Still wrong", ""]
+    lines += ["", "## Still wrong with the rules alone", ""]
     for area in AREAS:
         for split in ("tuned", "holdout"):
             score = after[area][split]
             lines += [f"- Missed: \"{texts[i]}\"" for i in score["missed_ids"]]
             lines += [f"- False alarm: \"{texts[i]}\"" for i in score["false_alarm_ids"]]
     lines += ["", "A warning sign after \"no\" still raises an alert on purpose: a false alarm is "
-              "safer than a missed emergency. The AI text filter only understands English.", ""]
+              "safer than a missed emergency. The AI text filter only understands English."]
+    lines += [*ai_section(texts, after), ""]
     return "\n".join(lines)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="safety_lab")
     parser.add_argument("--write", action="store_true", help="update docs/safety-report.md")
+    parser.add_argument("--ai", action="store_true", help="also test the real AI second check")
+    parser.add_argument("--try", dest="text", metavar="MESSAGE", help="time one real AI request")
     args = parser.parse_args()
+    if args.text:
+        try_one(args.text)
+        return
+    if args.ai:
+        ask_real_ai()
     before, after = json.loads(BASELINE.read_text(encoding="utf-8")), run()
     report = render(before, after)
     print(report)

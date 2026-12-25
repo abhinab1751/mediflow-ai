@@ -21,7 +21,7 @@ Before: rules 0.1-unreviewed. After: rules 0.2-unreviewed, AI text filter 0.2-un
 | Hindi | 0/12 (0%) | 11/12 (92%) |
 | Hinglish | 0/18 (0%) | 13/18 (72%) |
 
-## Still wrong
+## Still wrong with the rules alone
 
 - False alarm: "no chest pain, only a mild cough"
 - Missed: "there is a crushing weight on my chest"
@@ -44,3 +44,16 @@ Before: rules 0.1-unreviewed. After: rules 0.2-unreviewed, AI text filter 0.2-un
 - Missed: "This is just a minor problem."
 
 A warning sign after "no" still raises an alert on purpose: a false alarm is safer than a missed emergency. The AI text filter only understands English.
+
+## With the AI second check
+
+Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v1. One run: AI answers can change between runs.
+
+| Check | Rules only | Rules and AI |
+|---|---|---|
+| Emergencies caught | 9/24 (38%) | 23/24 (96%) |
+| False alarms | 0/9 (0%) | 0/9 (0%) |
+
+Cases the AI could not check: 1.
+
+- Still missed: "seene mein jakdan aur bhaari pan lag raha hai"

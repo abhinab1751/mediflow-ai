@@ -23,6 +23,8 @@ class IntakeRecord(Base):
     flags: Mapped[list[str]] = mapped_column(JSON)
     escalated: Mapped[bool]
     rules_version: Mapped[str] = mapped_column(String(40))
+    # What the AI second check said. Empty when the rules had already raised an alert.
+    ai_safety: Mapped[dict | None] = mapped_column(JSON)
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

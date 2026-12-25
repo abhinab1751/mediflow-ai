@@ -40,9 +40,6 @@ export function checkSafetyLocal(intake) {
   for (const [sign, patterns] of Object.entries(PATTERNS)) {
     if (patterns.some((p) => p.test(text))) flags.add(sign);
   }
-  for (const [sign, words] of Object.entries(PHRASES)) {
-    if (words.some((w) => text.includes(w))) flags.add(sign);
-  }
   const sorted = [...flags].sort();
   return {
     escalate: sorted.length > 0,

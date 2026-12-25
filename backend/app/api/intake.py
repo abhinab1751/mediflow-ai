@@ -7,12 +7,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from agents.safety.rules import check_safety
 from backend.app.api.deps import current_patient
 from backend.app.api.workflow import get_workflow_service
+from backend.app.core.config import get_settings
 from backend.app.core.security import bearer
 from backend.app.db.session import get_session_factory
 from backend.app.models import IntakeRecord, User, WorkflowRun
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit
 from backend.app.services.intake_store import save_and_start, save_intake
+from backend.app.services.safety_service import get_safety_gateway_provider, second_check
 from backend.app.services.workflow_service import WorkflowService
 
 router = APIRouter(tags=["intake"])
@@ -31,6 +33,7 @@ def check_intake(
     token: str | None = Depends(bearer),
     factory: sessionmaker[Session] = Depends(get_session_factory),
     workflow: WorkflowService = Depends(get_workflow_service),
+    safety_ai=Depends(get_safety_gateway_provider),
 ) -> dict:
     result = check_safety(intake)
     if result["escalate"]:
@@ -41,7 +44,11 @@ def check_intake(
     if outcome != "saved":
         status, message = PROBLEMS[outcome]
         raise HTTPException(status, f"{message} If you feel very unwell, call 112.")
-    tasks.add_task(workflow.start, intake_id)  # the AI draft runs after the reply
+    # The rules found nothing, so ask the AI too. It can add an alert but never cancel one.
+    result, saved = second_check(factory, safety_ai, get_settings().safety_ai_timeout_seconds,
+                                 intake_id, intake.main_concern, result)
+    if saved or not result["escalate"]:  # never draft an urgent case that could not be marked
+        tasks.add_task(workflow.start, intake_id)  # the AI draft runs after the reply
     return result
 
 
