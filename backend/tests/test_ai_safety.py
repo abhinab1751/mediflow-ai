@@ -89,8 +89,10 @@ def test_joining_the_checks_never_removes_an_alert(found):
 @pytest.mark.parametrize("reply, reason", [
     (GatewayError("timeout", "Timed out.", 504), "timeout"),
     (RuntimeError("boom"), "error"),
-    ("I think this is fine.", "unusable_answer"),
-    ({"signs": [{"sign": "made_up", "quote": "x"}]}, "unusable_answer"),
+    ("I think this is fine.", "unusable_answer:no_json"),
+    ({"signs": [{"sign": "made_up", "quote": "x"}]}, "unusable_answer:unknown_sign"),
+    ({"answer": "clear"}, "unusable_answer:wrong_shape"),
+    ('{"signs": [', "unusable_answer:bad_json"),
 ])
 def test_ai_problems_are_recorded_and_never_count_as_clear(reply, reason, db):
     safety_ai(reply)
@@ -132,6 +134,46 @@ def test_the_patient_sees_the_alert_even_when_it_cannot_be_saved(monkeypatch):
 def test_an_invented_quote_is_dropped_but_the_alert_stays():
     raw = json.dumps({"signs": [{"sign": "chest_pain", "quote": "words nobody wrote"}]})
     assert parse_answer(raw, "it feels heavy here") == [{"sign": "chest_pain", "quote": None}]
+
+
+def test_a_second_try_can_still_find_the_emergency():
+    gateway = Sequence("Sorry, here is my answer.", FOUND)
+    outcome = ask_ai(lambda: gateway, MISSED, timeout=5)
+    assert outcome["status"] == "alert" and outcome["reason"] is None
+    assert outcome["attempts"] == gateway.calls == 2
+
+
+@pytest.mark.parametrize("reply, calls", [
+    ("no json", 2), (GatewayError("empty", "No answer.", 502), 2),
+    (GatewayError("rate_limit", "Busy.", 429), 1), (NOTHING, 1)])
+def test_only_unusable_answers_are_asked_for_again_and_only_once(reply, calls):
+    gateway = Sequence(reply)
+    outcome = ask_ai(lambda: gateway, MISSED, timeout=5)
+    assert gateway.calls == calls
+    assert outcome["status"] == ("clear" if reply == NOTHING else "unavailable")
+
+
+def test_both_tries_share_one_time_limit():
+    class SlowAndUnusable:
+        model = "fake/slow"
+
+        def complete(self, prompt):
+            time.sleep(0.2)
+            return "no json"
+
+    started = time.monotonic()
+    outcome = ask_ai(lambda: SlowAndUnusable(), "mild cough", timeout=0.3)
+    assert outcome["status"] == "unavailable" and time.monotonic() - started < 0.39
+
+
+@pytest.mark.parametrize("raw", [
+    '{"signs": [{"sign": "chest_pain", "quote": "x"}, {"sign": "made_up", "quote": "y"}]}',
+    '{"signs": [{"sign": "chest_pain", "quote": "it "really" hurts"}]}',
+    '{"signs": [{"sign": "chest_pain", "quote": "it hurts',
+    '{"signs": [{"sign": "Chest pain", "quote": null, "note": "sure"}]} Stay safe {friend}!',
+])
+def test_a_damaged_answer_still_raises_the_alert_it_named(raw):
+    assert [s["sign"] for s in parse_answer(raw, "something hurts")] == ["chest_pain"]
 
 
 def test_patient_text_cannot_close_the_data_block():

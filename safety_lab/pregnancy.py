@@ -8,6 +8,7 @@ Never write a rule to fix a "holdout" message. Move it to "tuned" first and add 
 
 import json
 
+from agents.safety.ai_check import PROMPT_VERSION
 from agents.safety.rules import RULES_VERSION, check_safety_text
 from safety_lab.lab import HERE, SPLITS, _score, load, patient_flagged
 
@@ -106,8 +107,8 @@ def _ai_lines(texts: dict, rules: dict) -> list[str]:
     if not AI_RESULTS.exists():
         return []
     saved = json.loads(AI_RESULTS.read_text(encoding="utf-8"))
-    if saved["rules_version"] != RULES_VERSION:
-        return ["", "The rules changed since the last pregnancy AI run. "
+    if (saved["rules_version"], saved["prompt_version"]) != (RULES_VERSION, PROMPT_VERSION):
+        return ["", "The checks changed since the last pregnancy AI run. "
                 "Run `python -m safety_lab --ai-pregnancy` again."]
     statuses = saved["statuses"]
     unseen = [c for c in load(CASES) if c["split"] == "holdout"]

@@ -4,14 +4,13 @@ It can only ADD an alert. Whatever the AI answers, an alert from the rules stays
 This module builds the prompt, reads the answer and joins the results. It never calls the AI.
 """
 
+import json
 import re
-
-from pydantic import BaseModel, ConfigDict, Field
 
 from agents.safety.rules import EMERGENCY_MESSAGE
 from backend.app.schemas.intake import WarningSign
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 NOT_RUN_MESSAGE = (
     "Your message was sent, but one of our two safety checks could not run. We cannot say "
     "whether this is urgent. If you feel very unwell or are worried, call 112 or see a doctor now."
@@ -44,22 +43,18 @@ Rules:
 - Report a sign when the message reasonably suggests it, also when it is about another person. If you are unsure, report it.
 - Do not report signs for clearly mild, everyday problems, or for figures of speech.
 - Do not diagnose or give advice.
+- Use only the exact names listed above, even when another word fits better. Copy each quote exactly and keep it under 15 words.
 - Reply with JSON only, with no other text, in exactly this shape. Use an empty list when there are none:
 {"signs": [{"sign": "<one name from the list>", "quote": "<the patient's exact words>"}]}
 """
 
 
-class FoundSign(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    sign: WarningSign
-    quote: str = Field(max_length=1000)
+KNOWN_SIGNS = {sign.value for sign in WarningSign}
+NAMED_SIGN = re.compile(r'"sign"\s*:\s*"([a-z_]+)"')
 
 
-class AiSafetyAnswer(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    signs: list[FoundSign] = Field(max_length=12)
+class UnusableAnswer(ValueError):
+    """Its text says what was wrong, without any words from the patient."""
 
 
 FORM_ANSWERS = {"pregnant": "pregnant", "after_birth": "gave birth in the last 6 weeks",
@@ -77,19 +72,44 @@ def _squash(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def _read_json(raw: str) -> dict:
+    start = raw.find("{")
+    if start == -1:
+        raise UnusableAnswer("no_json")
+    try:
+        # Reads the first JSON object and ignores any text after it.
+        data, _ = json.JSONDecoder(strict=False).raw_decode(raw[start:])
+    except ValueError:
+        # Cut off or badly quoted. A sign that was clearly named must still raise the alert.
+        names = NAMED_SIGN.findall(raw)
+        if not any(name in KNOWN_SIGNS for name in names):
+            raise UnusableAnswer("bad_json") from None
+        data = {"signs": [{"sign": name} for name in names]}
+    if not isinstance(data, dict) or not isinstance(data.get("signs"), list):
+        raise UnusableAnswer("wrong_shape")
+    return data
+
+
 def parse_answer(raw: str, concern: str) -> list[dict]:
-    """Returns the signs found. Raises ValueError when the answer cannot be used."""
-    start, end = raw.find("{"), raw.rfind("}")
-    if start == -1 or end <= start:
-        raise ValueError("no JSON found")
-    answer = AiSafetyAnswer.model_validate_json(raw[start:end + 1])
+    """Returns the signs found. Raises UnusableAnswer when the answer cannot be used.
+
+    One damaged entry does not throw away the others. Only an answer whose list is really
+    empty counts as "no signs": a list with nothing readable in it is unusable, never clear.
+    """
+    entries = _read_json(raw)["signs"]
     found = {}
-    for item in answer.signs:
+    for item in entries:
+        name = item.get("sign") if isinstance(item, dict) else item
+        name = str(name).strip().lower().replace(" ", "_")
+        if name not in KNOWN_SIGNS:
+            continue
         # Clinicians only ever see a quote the patient really wrote. The alert is kept either way.
-        quote = item.quote.strip()
+        quote = item.get("quote") if isinstance(item, dict) else None
+        quote = quote.strip() if isinstance(quote, str) else ""
         real = bool(quote) and _squash(quote) in _squash(concern)
-        found.setdefault(item.sign.value, {"sign": item.sign.value,
-                                           "quote": quote if real else None})
+        found.setdefault(name, {"sign": name, "quote": quote if real else None})
+    if entries and not found:
+        raise UnusableAnswer("unknown_sign")
     return list(found.values())
 
 
