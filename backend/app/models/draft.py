@@ -41,7 +41,8 @@ class ReviewAction(Base):
     draft_version: Mapped[int]
     clinician_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
-    comment: Mapped[str | None] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text)  # internal: only clinicians see it
+    patient_note: Mapped[str | None] = mapped_column(Text)  # shown to the patient
     edited_content: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

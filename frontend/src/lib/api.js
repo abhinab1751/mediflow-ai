@@ -140,7 +140,7 @@ export const api = {
     return request(`/review/drafts/${encodeURIComponent(draftId)}`);
   },
 
-  async approveDraft(draftId, comment, editedContent) {
+  async approveDraft(draftId, comment, editedContent, patientNote) {
     if (!isLive()) {
       const s = getStoredSession();
       return demoStore.decideDraft(
@@ -149,18 +149,20 @@ export const api = {
         comment,
         editedContent,
         s ? s.username : 'clinician_demo',
+        patientNote,
       );
     }
     const payload = {};
     if (comment && comment.trim()) payload.comment = comment.trim();
     if (editedContent) payload.edited_content = editedContent;
+    if (patientNote && patientNote.trim()) payload.patient_note = patientNote.trim();
     return request(`/review/drafts/${encodeURIComponent(draftId)}/approve`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
 
-  async rejectDraft(draftId, comment) {
+  async rejectDraft(draftId, comment, patientNote) {
     if (!isLive()) {
       const s = getStoredSession();
       return demoStore.decideDraft(
@@ -169,11 +171,14 @@ export const api = {
         comment,
         null,
         s ? s.username : 'clinician_demo',
+        patientNote,
       );
     }
+    const payload = { comment: comment.trim() };
+    if (patientNote && patientNote.trim()) payload.patient_note = patientNote.trim();
     return request(`/review/drafts/${encodeURIComponent(draftId)}/reject`, {
       method: 'POST',
-      body: JSON.stringify({ comment: comment.trim() }),
+      body: JSON.stringify(payload),
     });
   },
 
