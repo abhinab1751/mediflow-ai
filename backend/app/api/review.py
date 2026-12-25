@@ -19,14 +19,16 @@ router = APIRouter(prefix="/review", tags=["review"])
 class Approve(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    comment: str | None = Field(default=None, max_length=1000)
+    comment: str | None = Field(default=None, max_length=1000)  # internal, never shown to patients
+    patient_note: str | None = Field(default=None, max_length=1000)  # shown to the patient
     edited_content: SummaryDraft | None = None  # send this to approve an edited version
 
 
 class Reject(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    comment: str = Field(min_length=3, max_length=1000)
+    comment: str = Field(min_length=3, max_length=1000)  # internal, never shown to patients
+    patient_note: str | None = Field(default=None, max_length=1000)  # shown to the patient
 
 
 @router.get("/queue")
@@ -71,7 +73,8 @@ def approve(
     factory: sessionmaker[Session] = Depends(get_session_factory),
     workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
-    result = decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content)
+    result = decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content,
+                    body.patient_note)
     tasks.add_task(workflow.resume, draft_id, "approve")
     return result
 
@@ -85,6 +88,6 @@ def reject(
     factory: sessionmaker[Session] = Depends(get_session_factory),
     workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
-    result = decide(factory, clinician, draft_id, "reject", body.comment, None)
+    result = decide(factory, clinician, draft_id, "reject", body.comment, None, body.patient_note)
     tasks.add_task(workflow.resume, draft_id, "reject")
     return result

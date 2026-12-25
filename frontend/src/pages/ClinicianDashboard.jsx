@@ -42,7 +42,8 @@ export function ClinicianDashboard() {
   const [editedSummary, setEditedSummary] = useState('');
   const [editedPoints, setEditedPoints] = useState([]);
   const [editedUncertainties, setEditedUncertainties] = useState('');
-  const [reviewComment, setReviewComment] = useState('');
+  const [reviewComment, setReviewComment] = useState(''); // internal, only clinicians see it
+  const [patientNote, setPatientNote] = useState(''); // shown to the patient
 
   // Knowledge state
   const [kbResults, setKbResults] = useState(null);
@@ -84,6 +85,7 @@ export function ClinicianDashboard() {
       setEditedPoints((base.points || []).map((p) => ({ statement: p.statement, source: p.source })));
       setEditedUncertainties((base.uncertainties || []).join('\n'));
       setReviewComment('');
+      setPatientNote('');
       setTab('review');
     } catch (err) {
       showToast(err.message || 'Could not open draft.', 'danger');
@@ -144,6 +146,8 @@ export function ClinicianDashboard() {
     }
   };
 
+  const lastReview = detail?.history?.at(-1);
+
   const hasEdits = useMemo(() => {
     const orig = detail?.draft?.content;
     if (!orig) return false;
@@ -192,7 +196,7 @@ export function ClinicianDashboard() {
     }
 
     try {
-      await api.approveDraft(detail.draft.draft_id, reviewComment, edited);
+      await api.approveDraft(detail.draft.draft_id, reviewComment, edited, patientNote);
       showToast(edited ? 'Draft approved with edits.' : 'Draft approved.');
       setTab('queue');
       loadQueue();
@@ -204,11 +208,11 @@ export function ClinicianDashboard() {
   const rejectDraft = async () => {
     if (!detail) return;
     if (reviewComment.trim().length < 3) {
-      showToast('Please enter a brief rejection reason (at least 3 characters).', 'danger');
+      showToast('Please enter the reason in the internal comment (at least 3 characters).', 'danger');
       return;
     }
     try {
-      await api.rejectDraft(detail.draft.draft_id, reviewComment);
+      await api.rejectDraft(detail.draft.draft_id, reviewComment, patientNote);
       showToast('Draft rejected.');
       setTab('queue');
       loadQueue();
@@ -665,12 +669,27 @@ export function ClinicianDashboard() {
               {detail.draft.review_status === 'pending_review' ? (
                 <>
                   <div className="flex flex-col gap-1.5">
+                    <label htmlFor="patient-visible-note" className="text-[12.5px] font-medium text-ink">
+                      Note to patient (optional, the patient will see this)
+                    </label>
+                    <textarea
+                      id="patient-visible-note"
+                      value={patientNote}
+                      maxLength={1000}
+                      onChange={(e) => setPatientNote(e.target.value)}
+                      placeholder="Next steps or advice for the patient…"
+                      className="min-h-[76px] resize-y rounded-lg border border-line bg-surface p-3 text-[13px] text-ink outline-none transition placeholder:text-ink-muted focus:border-ink"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
                     <label htmlFor="review-comment" className="text-[12.5px] font-medium text-ink">
-                      Reviewer comment (required to reject)
+                      Internal comment (only clinicians see this, required to reject)
                     </label>
                     <textarea
                       id="review-comment"
                       value={reviewComment}
+                      maxLength={1000}
                       onChange={(e) => setReviewComment(e.target.value)}
                       placeholder="Add notes for the audit log…"
                       className="min-h-[68px] resize-y rounded-lg border border-line bg-surface p-3 text-[13px] text-ink outline-none transition placeholder:text-ink-muted focus:border-ink"
@@ -695,14 +714,34 @@ export function ClinicianDashboard() {
                   </div>
                 </>
               ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink-secondary">
-                  {detail.draft.review_status === 'approved' ? (
-                    <Check className="h-4 w-4 text-success" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 text-danger" />
+                <>
+                  <div className="flex items-center gap-2 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink-secondary">
+                    {detail.draft.review_status === 'approved' ? (
+                      <Check className="h-4 w-4 text-success" />
+                    ) : (
+                      <AlertTriangle className="h-4 w-4 text-danger" />
+                    )}
+                    <span>This draft has already been {detail.draft.review_status}.</span>
+                  </div>
+                  {lastReview && (
+                    <dl className="flex flex-col gap-3 text-[13px]">
+                      <div>
+                        <dt className="font-medium text-ink-muted">Note to patient</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap break-words text-ink">
+                          {lastReview.patient_note || 'None'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-medium text-ink-muted">
+                          Internal comment (not shown to the patient)
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap break-words text-ink">
+                          {lastReview.comment || 'None'}
+                        </dd>
+                      </div>
+                    </dl>
                   )}
-                  <span>This draft has already been {detail.draft.review_status}.</span>
-                </div>
+                </>
               )}
             </div>
           </section>
@@ -1002,7 +1041,8 @@ export function ClinicianDashboard() {
                     <th className="px-6 py-2.5">Concern preview</th>
                     <th className="px-6 py-2.5">Decision</th>
                     <th className="px-6 py-2.5">Reviewer</th>
-                    <th className="px-6 py-2.5">Comment</th>
+                    <th className="px-6 py-2.5">Internal comment</th>
+                    <th className="px-6 py-2.5">Note to patient</th>
                     <th className="px-6 py-2.5">Reviewed</th>
                   </tr>
                 </thead>
@@ -1027,6 +1067,9 @@ export function ClinicianDashboard() {
                       <td className="px-6 py-4 text-[13px] text-ink-secondary">{row.by}</td>
                       <td className="max-w-[240px] truncate px-6 py-4 text-[13px] text-ink-secondary">
                         {row.comment || '—'}
+                      </td>
+                      <td className="max-w-[240px] truncate px-6 py-4 text-[13px] text-ink-secondary">
+                        {row.patient_note || '—'}
                       </td>
                       <td className="px-6 py-4 text-[13px] text-ink-secondary">
                         {formatDate(row.reviewed_at)}

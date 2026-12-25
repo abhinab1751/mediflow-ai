@@ -10,7 +10,7 @@ from backend.app.api.workflow import get_workflow_service
 from backend.app.core.config import get_settings
 from backend.app.core.security import bearer
 from backend.app.db.session import get_session_factory
-from backend.app.models import IntakeRecord, User, WorkflowRun
+from backend.app.models import DraftSummary, IntakeRecord, ReviewAction, User, WorkflowRun
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit
 from backend.app.services.intake_store import save_and_start, save_intake
@@ -52,13 +52,15 @@ def check_intake(
     return result
 
 
-def view(record: IntakeRecord, workflow_status: str | None = None) -> dict:
+def view(record: IntakeRecord, workflow_status: str | None = None,
+         clinician_note: dict | None = None) -> dict:
     return {
         "id": str(record.id),
         "main_concern": record.main_concern,
         "escalated": record.escalated,
         "submitted_at": record.submitted_at,
         "workflow_status": workflow_status,
+        "clinician_note": clinician_note,
     }
 
 
@@ -68,6 +70,19 @@ def latest_statuses(session: Session, intake_ids: list[uuid.UUID]) -> dict[uuid.
         select(WorkflowRun.intake_id, WorkflowRun.status)
         .where(WorkflowRun.intake_id.in_(intake_ids)).order_by(WorkflowRun.started_at))
     return {intake_id: status for intake_id, status in runs}  # later runs replace earlier ones
+
+
+def latest_notes(session: Session, intake_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
+    """The newest note that a clinician wrote for the patient, for each intake.
+
+    The internal review comment is not read here, so it can never reach a patient.
+    """
+    rows = session.execute(
+        select(DraftSummary.intake_id, ReviewAction.patient_note, ReviewAction.created_at)
+        .join(ReviewAction, ReviewAction.draft_id == DraftSummary.id)
+        .where(DraftSummary.intake_id.in_(intake_ids), ReviewAction.patient_note.is_not(None))
+        .order_by(ReviewAction.id))
+    return {intake_id: {"text": text, "written_at": at} for intake_id, text, at in rows}
 
 
 @router.get("/intakes")
@@ -80,9 +95,10 @@ def my_intakes(
             select(IntakeRecord).where(IntakeRecord.patient_id == user.id)
             .order_by(IntakeRecord.submitted_at.desc())
         ).all()
-        statuses = latest_statuses(session, [record.id for record in records])
+        ids = [record.id for record in records]
+        statuses, notes = latest_statuses(session, ids), latest_notes(session, ids)
         audit(session, user.id, "intake.list")
-        return [view(record, statuses.get(record.id)) for record in records]
+        return [view(record, statuses.get(record.id), notes.get(record.id)) for record in records]
 
 
 @router.get("/intakes/{intake_id}")
@@ -95,7 +111,8 @@ def one_intake(
         record = session.get(IntakeRecord, intake_id)
         found = record is not None and record.patient_id == user.id
         audit(session, user.id, "intake.read", intake_id, "ok" if found else "denied")
-        data = (view(record, latest_statuses(session, [record.id]).get(record.id))
+        data = (view(record, latest_statuses(session, [record.id]).get(record.id),
+                     latest_notes(session, [record.id]).get(record.id))
                 if found else None)
     if data is None:
         raise HTTPException(404, "Not found.")

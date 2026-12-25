@@ -10,6 +10,7 @@ import {
   Home,
   Info,
   Lock,
+  MessageSquare,
   Plus,
   ShieldCheck,
   Upload,
@@ -273,6 +274,8 @@ export function PatientDashboard() {
 
   const workflowFailed = workflow?.status === 'failed' || workflow?.status === 'error';
 
+  const reviewDone = workflow?.status === 'approved' || workflow?.status === 'rejected';
+
   const reviewedCount = intakes.filter(
     (i) => i.workflow_status === 'approved' || i.workflow_status === 'rejected',
   ).length;
@@ -387,6 +390,12 @@ export function PatientDashboard() {
                           <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
                             ID · {item.id.slice(0, 8)}
                           </div>
+                          {item.clinician_note && (
+                            <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink">
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              Note from your clinician
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-4">
                           <StatusBadge
@@ -596,6 +605,38 @@ export function PatientDashboard() {
       {tab === 'detail' && selected && (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.05fr]">
           <div className="flex flex-col gap-5">
+            {(selected.clinician_note || reviewDone) && (
+              <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+                <div className="border-b border-line px-6 py-4">
+                  <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                    Note from your clinician
+                  </h2>
+                  {selected.clinician_note && (
+                    <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                      {formatDate(selected.clinician_note.written_at)}
+                    </p>
+                  )}
+                </div>
+                <div className="p-6 text-[13.5px] leading-relaxed">
+                  {selected.clinician_note ? (
+                    <>
+                      <p className="whitespace-pre-wrap break-words text-ink">
+                        {selected.clinician_note.text}
+                      </p>
+                      <p className="mt-3 text-[12px] text-ink-muted">
+                        If you feel worse or are worried, do not wait for a reply here. Call 112 or
+                        see a doctor.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-ink-secondary">
+                      A clinician reviewed this intake and did not add a note.
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+
             <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
               <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
                 <div>

@@ -253,6 +253,8 @@ function initialState() {
             action: 'approve',
             by: 'clinician_demo',
             comment: 'Accurate summary grounded in intake details.',
+            patient_note:
+              'Thank you for the details. Please note when you go to bed and wake up for one week, and bring that to your next visit.',
             draft_version: 1,
             edited: false,
             at: nowMinusHours(22),
@@ -288,6 +290,16 @@ function makeId(prefix = 'id') {
   return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
+// The newest note a clinician wrote for the patient. The internal comment is never included.
+function clinicianNote(state, intakeId) {
+  const notes = state.drafts
+    .filter((d) => d.intake_id === intakeId)
+    .flatMap((d) => d.history || [])
+    .filter((h) => h.patient_note)
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
+  return notes.length ? { text: notes[0].patient_note, written_at: notes[0].at } : null;
+}
+
 export const demoStore = {
   getConsent: () => load().consent,
 
@@ -299,19 +311,22 @@ export const demoStore = {
   },
 
   listIntakes() {
-    return load().intakes.map((r) => ({
+    const state = load();
+    return state.intakes.map((r) => ({
       id: r.id,
       main_concern: r.main_concern,
       escalated: r.escalated,
       submitted_at: r.submitted_at,
       workflow_status: r.workflow_status,
+      clinician_note: clinicianNote(state, r.id),
     }));
   },
 
   getIntake(intakeId) {
-    const r = load().intakes.find((x) => x.id === intakeId);
+    const state = load();
+    const r = state.intakes.find((x) => x.id === intakeId);
     if (!r) throw new Error('Intake not found.');
-    return { ...r };
+    return { ...r, clinician_note: clinicianNote(state, intakeId) };
   },
 
   submitIntake(intake, username = 'patient_demo') {
@@ -439,6 +454,7 @@ export const demoStore = {
           review_status: draft.review_status,
           by: h.by,
           comment: h.comment,
+          patient_note: h.patient_note || null,
           edited: Boolean(h.edited),
           reviewed_at: h.at,
           age_years: intake ? intake.age_years : 0,
@@ -599,7 +615,14 @@ export const demoStore = {
     };
   },
 
-  decideDraft(draftId, action, comment, editedContent, clinician = 'clinician_demo') {
+  decideDraft(
+    draftId,
+    action,
+    comment,
+    editedContent,
+    clinician = 'clinician_demo',
+    patientNote = '',
+  ) {
     const state = load();
     const draft = state.drafts.find((d) => d.draft_id === draftId);
     if (!draft) throw new Error('Draft not found.');
@@ -615,6 +638,7 @@ export const demoStore = {
       action,
       by: clinician,
       comment: comment || null,
+      patient_note: (patientNote || '').trim() || null,
       draft_version: draft.version,
       edited: Boolean(editedContent),
       at: new Date().toISOString(),

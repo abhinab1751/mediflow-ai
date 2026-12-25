@@ -58,6 +58,7 @@ def review_history(factory: sessionmaker[Session], clinician: User) -> list[dict
                 "review_status": draft.review_status,
                 "by": name,
                 "comment": action.comment,
+                "patient_note": action.patient_note,
                 "edited": action.edited_content is not None,
                 "reviewed_at": action.created_at,
                 "age_years": intake.age_years,
@@ -133,6 +134,7 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
                 "research": research_view(session, intake.id),
                 "history": [
                     {"action": a.action, "by": name, "comment": a.comment,
+                     "patient_note": a.patient_note,
                      "draft_version": a.draft_version, "edited": a.edited_content is not None,
                      "at": a.created_at}
                     for a, name in history
@@ -144,7 +146,8 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
 
 
 def decide(factory: sessionmaker[Session], clinician: User, draft_id: uuid.UUID,
-           action: str, comment: str | None, edited: SummaryDraft | None) -> dict:
+           action: str, comment: str | None, edited: SummaryDraft | None,
+           patient_note: str | None = None) -> dict:
     status = "approved" if action == "approve" else "rejected"
     problem, version = None, None
     with factory.begin() as session:
@@ -172,6 +175,7 @@ def decide(factory: sessionmaker[Session], clinician: User, draft_id: uuid.UUID,
             session.add(ReviewAction(
                 draft_id=draft_id, draft_version=version, clinician_id=clinician.id,
                 action=action, comment=comment,
+                patient_note=(patient_note or "").strip() or None,
                 edited_content=edited.model_dump() if edited else None))
             audit(session, clinician.id, f"draft.{action}", draft_id)
     if problem:
