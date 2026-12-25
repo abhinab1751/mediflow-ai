@@ -13,6 +13,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from safety_lab.pregnancy import pregnancy_section
 
 from agents.safety.rules import RULES_VERSION
 from safety_lab.lab import BASELINE, load, problems, run, score_with_ai, unseen_cases_for_ai
@@ -121,7 +122,7 @@ def render(before: dict, after: dict) -> str:
             lines += [f"- False alarm: \"{texts[i]}\"" for i in score["false_alarm_ids"]]
     lines += ["", "A warning sign after \"no\" still raises an alert on purpose: a false alarm is "
               "safer than a missed emergency. The AI text filter only understands English."]
-    lines += [*ai_section(texts, after), ""]
+    lines += [*ai_section(texts, after), *pregnancy_section(), ""]
     return "\n".join(lines)
 
 

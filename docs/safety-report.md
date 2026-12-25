@@ -57,3 +57,30 @@ Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v1. One run: 
 Cases the AI could not check: 1.
 
 - Still missed: "seene mein jakdan aur bhaari pan lag raha hai"
+
+## Pregnancy and after birth
+
+Rules only, on made-up messages. "Before" is rules 0.2-unreviewed, which do not look for pregnancy danger signs.
+
+| Check | Before | Now |
+|---|---|---|
+| Emergencies caught, used to write the rules | 0/26 (0%) | 0/26 (0%) |
+| Emergencies caught, unseen | 0/14 (0%) | 0/14 (0%) |
+| False alarms, used to write the rules | 0/12 (0%) | 0/12 (0%) |
+| False alarms, unseen | 0/8 (0%) | 0/8 (0%) |
+| Emergencies caught, English | 0/14 (0%) | 0/14 (0%) |
+| Emergencies caught, Hindi | 0/12 (0%) | 0/12 (0%) |
+| Emergencies caught, Hinglish | 0/14 (0%) | 0/14 (0%) |
+
+| Danger sign | Before | Now |
+|---|---|---|
+| Bleeding in pregnancy | 0/5 (0%) | 0/5 (0%) |
+| Heavy bleeding after birth | 0/5 (0%) | 0/5 (0%) |
+| Severe headache or vision changes | 0/6 (0%) | 0/6 (0%) |
+| Sudden swelling of the face or hands | 0/3 (0%) | 0/3 (0%) |
+| Fits | 0/4 (0%) | 0/4 (0%) |
+| Baby moving less | 0/5 (0%) | 0/5 (0%) |
+| Waters broken early or without labour pains | 0/4 (0%) | 0/4 (0%) |
+| High fever | 0/4 (0%) | 0/4 (0%) |
+| Severe weakness or paleness | 0/2 (0%) | 0/2 (0%) |
+| Labour longer than 12 hours | 0/2 (0%) | 0/2 (0%) |
