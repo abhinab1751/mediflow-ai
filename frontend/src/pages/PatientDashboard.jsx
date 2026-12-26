@@ -12,6 +12,7 @@ import {
   Info,
   Lock,
   MessageSquare,
+  Pill,
   Plus,
   ShieldCheck,
   Upload,
@@ -19,6 +20,7 @@ import {
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
+import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -290,6 +292,7 @@ export function PatientDashboard() {
     { key: 'overview', label: 'Overview', icon: Home },
     { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
     { key: 'intake', label: 'New intake', icon: Plus },
+    { key: 'prescriptions', label: 'Prescriptions', icon: Pill },
     { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
     { key: 'guides', label: 'Health guides', icon: BookOpen },
     { key: 'privacy', label: 'Privacy & consent', icon: ShieldCheck },
@@ -300,7 +303,8 @@ export function PatientDashboard() {
     appointments: 'Appointments',
     intake: 'New intake',
     detail: 'Intake details',
-    reports: 'Reports & prescriptions',
+    prescriptions: 'Prescriptions',
+    reports: 'Reports & old prescriptions',
     guides: 'Health guides',
     privacy: 'Privacy & consent',
   };
@@ -474,6 +478,8 @@ export function PatientDashboard() {
           }}
         />
       )}
+
+      {tab === 'prescriptions' && <MyPrescriptions />}
 
       {tab === 'intake' && (
         <div className="flex flex-col gap-5">
