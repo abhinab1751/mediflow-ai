@@ -23,6 +23,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
+import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
 import { SchedulePanel } from '../components/SchedulePanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
@@ -34,7 +35,7 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('today'); // today | schedule | brief | queue | escalated | reports | report_detail | review | history | knowledge
+  const [tab, setTab] = useState('today'); // today | schedule | brief | prescription | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
   const [reportRows, setReportRows] = useState([]);
@@ -255,7 +256,7 @@ export function ClinicianDashboard() {
 
   // Someone else than the patient whose brief is open.
   const urgentWaiting = today.patients.filter(
-    (p) => p.urgent && p.status === 'waiting' && !(tab === 'brief' && p.intake_id === briefId),
+    (p) => p.urgent && p.status === 'waiting' && !(['brief', 'prescription'].includes(tab) && p.intake_id === briefId),
   ).length;
 
   const navItems = [
@@ -277,6 +278,7 @@ export function ClinicianDashboard() {
     today: "Today's patients",
     schedule: 'Your appointments',
     brief: 'Patient brief',
+    prescription: 'Prescription',
     queue: 'AI summaries',
     reports: 'Patient reports',
     report_detail: 'Report summary',
@@ -291,14 +293,23 @@ export function ClinicianDashboard() {
       roleLabel="Clinician"
       navItems={navItems}
       activeKey={
-        tab === 'brief' || (tab === 'review' && reviewFrom === 'brief')
+        tab === 'brief' || tab === 'prescription' || (tab === 'review' && reviewFrom === 'brief')
           ? briefFrom
           : tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
       }
       onNav={handleNav}
       title={titles[tab]}
       topbarAction={
-        tab === 'review' ? (
+        tab === 'prescription' ? (
+          <button
+            type="button"
+            onClick={() => setTab('brief')}
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to brief</span>
+          </button>
+        ) : tab === 'review' ? (
           <button
             type="button"
             onClick={() => handleNav(reviewFrom)}
@@ -375,8 +386,11 @@ export function ClinicianDashboard() {
           intakeId={briefId}
           onMoved={today.reload}
           onOpenSummary={(draftId) => openReview(draftId, 'brief')}
+          onPrescribe={() => setTab('prescription')}
         />
       )}
+
+      {tab === 'prescription' && <PrescriptionPanel key={briefId} intakeId={briefId} />}
 
       {tab === 'queue' && (
         <>

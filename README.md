@@ -2,7 +2,8 @@
 
 Human-supervised, multi-agent healthcare workflow platform.
 
-**Status:** Phase 1 (Foundation). Not a medical device; no diagnosis or prescribing.
+**Status:** Phase 1 (Foundation). Not a medical device. The AI never diagnoses or
+prescribes: only a signed-in clinician can write and sign a prescription.
 **Data rule:** synthetic data only. Never commit secrets or real patient data.
 
 ## Setup (macOS)

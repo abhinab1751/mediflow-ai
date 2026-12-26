@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAppointments } from './demoAppointments.js';
+import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoStore } from './demoStore.js';
 
 function httpError(status, message) {
@@ -208,6 +209,45 @@ export const api = {
     return request(`/review/schedule/${encodeURIComponent(id)}/${step}`, {
       method: 'POST',
       body: JSON.stringify({ reason: reason || null }),
+    });
+  },
+
+  async myPrescriptions() {
+    if (!isLive()) return demoPrescriptions.mine();
+    return request('/prescriptions');
+  },
+
+  async startPrescription(intakeId) {
+    if (!isLive()) return demoPrescriptions.start(demoStore.getBrief(intakeId));
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/prescription`);
+  },
+
+  async savePrescriber(details) {
+    if (!isLive()) return demoPrescriptions.savePrescriber(details);
+    return request('/review/prescriber', { method: 'PUT', body: JSON.stringify(details) });
+  },
+
+  async checkPrescription(intakeId, data) {
+    if (!isLive()) return demoPrescriptions.check(demoStore.getBrief(intakeId), data);
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/prescription/check`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async signPrescription(intakeId, data) {
+    if (!isLive()) return demoPrescriptions.sign(demoStore.getBrief(intakeId), data);
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/prescription/sign`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async cancelPrescription(id, reason) {
+    if (!isLive()) return demoPrescriptions.cancel(id, reason);
+    return request(`/review/prescriptions/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
     });
   },
 

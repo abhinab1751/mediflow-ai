@@ -1,0 +1,48 @@
+{
+  "version": "0.1-unreviewed",
+  "groups": {
+    "penicillins": ["penicillin", "amoxicillin", "amoxycillin", "ampicillin", "cloxacillin", "flucloxacillin", "piperacillin", "co-amoxiclav", "augmentin"],
+    "sulfa": ["sulfa", "sulpha", "sulfamethoxazole", "sulphamethoxazole", "co-trimoxazole", "cotrimoxazole", "sulfasalazine", "sulfadiazine", "septran", "bactrim"],
+    "nsaids": ["ibuprofen", "diclofenac", "naproxen", "aceclofenac", "ketorolac", "indomethacin", "mefenamic acid", "piroxicam", "etoricoxib", "nimesulide", "brufen"],
+    "aspirin": ["aspirin", "acetylsalicylic acid", "ecosprin"],
+    "paracetamol": ["paracetamol", "acetaminophen", "crocin", "dolo"],
+    "warfarin": ["warfarin", "acenocoumarol"],
+    "nitrates": ["glyceryl trinitrate", "nitroglycerin", "isosorbide mononitrate", "isosorbide dinitrate"],
+    "pde5": ["sildenafil", "tadalafil", "vardenafil"],
+    "ace_arb": ["enalapril", "ramipril", "lisinopril", "captopril", "perindopril", "telmisartan", "losartan", "olmesartan", "valsartan", "candesartan"],
+    "potassium_sparing": ["spironolactone", "eplerenone", "amiloride", "triamterene"],
+    "tetracyclines": ["tetracycline", "doxycycline", "minocycline"],
+    "methotrexate": ["methotrexate"],
+    "isotretinoin": ["isotretinoin", "acitretin"],
+    "valproate": ["valproate", "valproic acid", "divalproex"],
+    "codeine": ["codeine", "tramadol"],
+    "controlled": ["ketamine", "methylphenidate", "amphetamine", "dexamphetamine", "methamphetamine", "pentobarbital", "secobarbital", "amobarbital", "meprobamate", "morphine", "fentanyl", "methadone", "oxycodone", "hydrocodone", "pethidine"]
+  },
+  "paper_only": {
+    "group": "controlled",
+    "message": "is a controlled medicine. MediFlow does not write prescriptions for it. Use the clinic's paper process."
+  },
+  "allergy": ["penicillins", "sulfa", "nsaids", "aspirin", "paracetamol", "tetracyclines", "codeine"],
+  "pregnancy": {
+    "groups": ["nsaids", "ace_arb", "warfarin", "tetracyclines", "methotrexate", "isotretinoin", "valproate"],
+    "message": "can harm the baby in pregnancy, or is usually avoided in part of it."
+  },
+  "age": [
+    {"group": "aspirin", "under": 16, "message": "is usually avoided under 16 years because of Reye's syndrome."},
+    {"group": "tetracyclines", "under": 12, "message": "is usually avoided under 12 years because it can stain the teeth."},
+    {"group": "codeine", "under": 12, "message": "is usually avoided under 12 years because it can slow breathing."}
+  ],
+  "together": [
+    {"a": "nsaids", "b": "nsaids", "message": "are the same kind of painkiller. Together they raise the risk of bleeding and kidney harm."},
+    {"a": "nsaids", "b": "aspirin", "message": "together raise the risk of bleeding."},
+    {"a": "paracetamol", "b": "paracetamol", "message": "both contain paracetamol. Check the total for the day."},
+    {"a": "warfarin", "b": "nsaids", "message": "together can cause serious bleeding."},
+    {"a": "warfarin", "b": "aspirin", "message": "together can cause serious bleeding."},
+    {"a": "nitrates", "b": "pde5", "message": "together can cause a dangerous fall in blood pressure."},
+    {"a": "ace_arb", "b": "potassium_sparing", "message": "together can raise potassium to a dangerous level."}
+  ],
+  "weekly": {
+    "group": "methotrexate",
+    "message": "is once a WEEK for most uses. Daily use by mistake can be fatal. Check how often it is taken."
+  }
+}
