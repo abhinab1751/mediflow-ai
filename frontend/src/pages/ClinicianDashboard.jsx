@@ -19,6 +19,7 @@ import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
+import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
 
@@ -940,11 +941,13 @@ export function ClinicianDashboard() {
           <div className="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <strong className="font-semibold">Read-only safety alerts.</strong> Urgent intakes
+              <strong className="font-semibold">Urgent cases.</strong> Urgent intakes
               stop automatic AI drafting immediately and show patients emergency instructions (112
               / Tele-MANAS 14416). Only consented submissions appear here.
             </div>
           </div>
+
+          <HandoverPanel />
 
           <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
             <div className="border-b border-line px-6 py-4">

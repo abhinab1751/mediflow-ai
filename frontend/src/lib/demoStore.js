@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { buildNote } from './handover.js';
 import { RULES_VERSION, checkSafetyLocal } from './safety.js';
 
 const STORE_KEY = 'mediflow_demo_state_v1';
@@ -265,6 +266,27 @@ function initialState() {
   };
 }
 
+function noHandover() {
+  const err = new Error('No handover note was sent for this intake.');
+  err.status = 404;
+  return err;
+}
+
+function handoverView(intake) {
+  const h = intake.handover;
+  return {
+    handover_id: h.id,
+    intake_id: intake.id,
+    status: h.arrived_at ? 'arrived' : h.seen_at ? 'seen' : 'waiting',
+    sent_at: h.sent_at,
+    seen_at: h.seen_at || null,
+    arrived_at: h.arrived_at || null,
+    facts_added_at: h.facts_added_at || null,
+    facts_added_after_seen: Boolean(h.seen_at && h.facts_added_at > h.seen_at),
+    note: buildNote(intake, h.facts),
+  };
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -353,6 +375,11 @@ export const demoStore = {
       submitted_at: submittedAt,
       workflow_status: safety.escalate ? 'urgent_stopped' : 'awaiting_review',
       completed_at: safety.escalate ? submittedAt : null,
+      // Like the live API: no note is sent without consent.
+      handover:
+        safety.escalate && state.consent.granted
+          ? { id: makeId('hnd'), sent_at: submittedAt, facts: {} }
+          : null,
     };
     state.intakes.unshift(record);
 
@@ -557,6 +584,45 @@ export const demoStore = {
     row.reviewed_at = new Date().toISOString();
     save(state);
     return { ...row };
+  },
+
+  getHandover(intakeId) {
+    const intake = load().intakes.find((i) => i.id === intakeId);
+    if (!intake?.handover) throw noHandover();
+    return handoverView(intake);
+  },
+
+  addHandoverFacts(intakeId, facts) {
+    const state = load();
+    const intake = state.intakes.find((i) => i.id === intakeId);
+    if (!intake?.handover) throw noHandover();
+    Object.assign(intake.handover.facts, facts);
+    intake.handover.facts_added_at = new Date().toISOString();
+    save(state);
+    return handoverView(intake);
+  },
+
+  listHandovers() {
+    const state = load();
+    if (!state.consent.granted) return [];
+    const order = { waiting: 0, seen: 1, arrived: 2 };
+    return state.intakes
+      .filter((i) => i.handover)
+      .map((i) => ({ ...handoverView(i), patient: i.patient }))
+      .sort(
+        (a, b) => order[a.status] - order[b.status] || a.sent_at.localeCompare(b.sent_at),
+      );
+  },
+
+  markHandover(handoverId, step) {
+    const state = load();
+    const intake = state.intakes.find((i) => i.handover?.id === handoverId);
+    if (!intake) throw noHandover();
+    const now = new Date().toISOString();
+    intake.handover.seen_at ||= now;
+    if (step === 'arrived') intake.handover.arrived_at ||= now;
+    save(state);
+    return handoverView(intake);
   },
 
   getEscalatedIntakes() {

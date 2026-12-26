@@ -129,6 +129,31 @@ export const api = {
     return request('/review/escalated');
   },
 
+  async getHandover(intakeId) {
+    if (!isLive()) return demoStore.getHandover(intakeId);
+    return request(`/intakes/${encodeURIComponent(intakeId)}/handover`);
+  },
+
+  async addHandoverFacts(intakeId, facts) {
+    if (!isLive()) return demoStore.addHandoverFacts(intakeId, facts);
+    return request(`/intakes/${encodeURIComponent(intakeId)}/handover`, {
+      method: 'PATCH',
+      body: JSON.stringify(facts),
+    });
+  },
+
+  async listHandovers() {
+    if (!isLive()) return demoStore.listHandovers();
+    return request('/review/handovers');
+  },
+
+  async markHandover(handoverId, step) {
+    if (!isLive()) return demoStore.markHandover(handoverId, step);
+    return request(`/review/handovers/${encodeURIComponent(handoverId)}/${step}`, {
+      method: 'POST',
+    });
+  },
+
   async reviewedCount() {
     if (!isLive()) return demoStore.getAllReviewedCount();
     const history = await request('/review/history');
