@@ -1,11 +1,11 @@
 {
   "model_id": "nvidia/nemotron-3.5-super-vl:free",
-  "prompt_version": "v1",
-  "rules_version": "0.2-unreviewed",
+  "prompt_version": "v3",
+  "rules_version": "0.3-unreviewed",
   "statuses": {
     "P004": "alert",
     "P005": "alert",
-    "P008": "unavailable",
+    "P008": "alert",
     "P014": "alert",
     "P015": "alert",
     "P018": "alert",
@@ -23,9 +23,10 @@
     "P071": "clear",
     "P072": "clear",
     "P073": "clear",
-    "P077": "clear",
+    "P077": "alert",
     "P078": "clear",
     "P081": "clear",
     "P082": "clear"
-  }
+  },
+  "unusable_answers": {}
 }
