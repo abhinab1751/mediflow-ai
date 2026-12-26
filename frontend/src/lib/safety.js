@@ -10,6 +10,7 @@ export const WARNING_SIGNS = [
   { value: 'heavy_bleeding', label: 'Heavy bleeding' },
   { value: 'unconsciousness', label: 'Passed out or unconscious' },
   { value: 'self_harm_thoughts', label: 'Self-harm thoughts' },
+  { value: 'serious_injury', label: 'Serious injury (broken bone, deep wound, bad burn)' },
 ];
 
 // Shown only when the patient is pregnant or gave birth recently.
@@ -55,6 +56,15 @@ const PREGNANCY_RULES = Object.entries(redFlags.pregnancy.signs).map(([sign, rul
   patterns: compile(rule.patterns),
 }));
 
+const INJURY_IGNORE = redFlags.injury.ignore.map((p) => new RegExp(p.normalize('NFC'), 'g'));
+const INJURY_PATTERNS = compile(redFlags.injury.patterns);
+
+function hasInjury(text) {
+  // Old, treated or ruled-out injuries are taken out first, so a follow-up can be booked.
+  const rest = INJURY_IGNORE.reduce((left, p) => left.replace(p, ' '), text);
+  return INJURY_PATTERNS.some((p) => p.test(rest));
+}
+
 function pregnancyFlags(text, status) {
   // The message counts even when the form says "no": it may be about someone else.
   const stages = new Set(['any', status]);
@@ -71,6 +81,16 @@ export const EMERGENCY_MESSAGE =
   'If you are thinking about harming yourself, you can also call Tele-MANAS on 14416. ' +
   'Do not wait for a reply from this app.';
 
+export const INJURY_MESSAGE =
+  'This may be a serious injury. Do not wait for an appointment. Go to the nearest hospital ' +
+  'emergency department now, and do not drive yourself. Keep the injured part still. Call 112 ' +
+  'instead if a bone is showing, the bleeding is heavy, the burn is large, or the person hurt ' +
+  'their head, neck or back, cannot move, or is confused or very sleepy.';
+
+// An injury on its own has its own advice. Any other sign gets the 112 message.
+export const urgentMessage = (flags) =>
+  flags.length === 1 && flags[0] === 'serious_injury' ? INJURY_MESSAGE : EMERGENCY_MESSAGE;
+
 export const NO_FLAG_MESSAGE =
   'No configured warning sign was detected. This does not mean you are safe. ' +
   'If you feel very unwell or are worried, call 112 or see a doctor.';
@@ -86,11 +106,12 @@ export function checkSafetyLocal(intake) {
     if (patterns.some((p) => p.test(text))) flags.add(sign);
   }
   for (const sign of pregnancyFlags(text, intake.pregnancy_status)) flags.add(sign);
+  if (hasInjury(text)) flags.add('serious_injury');
   const sorted = [...flags].sort();
   return {
     escalate: sorted.length > 0,
     flags: sorted,
-    message: sorted.length > 0 ? EMERGENCY_MESSAGE : NO_FLAG_MESSAGE,
+    message: sorted.length > 0 ? urgentMessage(sorted) : NO_FLAG_MESSAGE,
     rules_version: RULES_VERSION,
   };
 }

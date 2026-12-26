@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from agents.safety.rules import EMERGENCY_MESSAGE
+from agents.safety.rules import urgent_message
 from backend.app.api.deps import current_patient
 from backend.app.db.session import get_session_factory
 from backend.app.models import IntakeRecord, User, WorkflowRun
@@ -21,7 +21,6 @@ MESSAGES = {
     "awaiting_review": "Your information is waiting for a clinician to review it.",
     "approved": "A clinician has reviewed your information.",
     "rejected": "A clinician has reviewed your information.",
-    "urgent_stopped": EMERGENCY_MESSAGE,
     "failed": "We could not prepare your information for review automatically. "
               "If you feel very unwell, call 112.",
     "error": "We could not prepare your information for review automatically. "
@@ -51,7 +50,8 @@ def workflow_status(
             select(WorkflowRun).where(WorkflowRun.intake_id == intake_id)
             .order_by(WorkflowRun.started_at.desc()).limit(1)).first() if found else None
         data = None if run is None else {
-            "status": run.status, "message": MESSAGES.get(run.status, ""),
+            "status": run.status, "message": (urgent_message(record.flags) if run.status == "urgent_stopped"
+                                             else MESSAGES.get(run.status, "")),
             "started_at": run.started_at, "completed_at": run.completed_at}
     if data is None:
         raise HTTPException(404, "Not found.")

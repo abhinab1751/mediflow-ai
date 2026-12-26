@@ -80,7 +80,7 @@ export function HandoverStatus({ intakeId, onArrived }) {
         </h2>
         {handover?.status !== 'arrived' && (
           <p className="mt-0.5 text-[12.5px] font-medium text-danger">
-            Call 112 or go now. Do not wait for a reply here.
+            Get help now. Do not wait for a reply here.
           </p>
         )}
       </div>

@@ -6,6 +6,9 @@
                                   rules missed (about 24 requests, a few minutes)
   python -m safety_lab --ai-pregnancy
                                   the same for the unseen pregnancy messages
+  python -m safety_lab --ai-injuries
+                                  the same for the unseen injury messages (about 18 requests,
+                                  so run it on another day than the two above)
   python -m safety_lab --try "I keep gasping for air"
                                   sends one message to your real AI model and times it
 """
@@ -18,6 +21,8 @@ from pathlib import Path
 
 from agents.safety.ai_check import PROMPT_VERSION
 from agents.safety.rules import RULES_VERSION
+from safety_lab.injuries import (
+    AI_RESULTS as INJURY_AI_RESULTS, injury_problems, injury_section, unseen_injury_cases_for_ai)
 from safety_lab.lab import BASELINE, load, problems, run, score_with_ai, unseen_cases_for_ai
 from safety_lab.pregnancy import (
     AI_RESULTS as PREGNANCY_AI_RESULTS, pregnancy_problems, pregnancy_section,
@@ -135,7 +140,7 @@ def render(before: dict, after: dict) -> str:
             lines += [f"- False alarm: \"{texts[i]}\"" for i in score["false_alarm_ids"]]
     lines += ["", "A warning sign after \"no\" still raises an alert on purpose: a false alarm is "
               "safer than a missed emergency. The AI text filter only understands English."]
-    lines += [*ai_section(texts, after), *pregnancy_section(), ""]
+    lines += [*ai_section(texts, after), *pregnancy_section(), *injury_section(), ""]
     return "\n".join(lines)
 
 
@@ -145,6 +150,8 @@ def main() -> None:
     parser.add_argument("--ai", action="store_true", help="also test the real AI second check")
     parser.add_argument("--ai-pregnancy", action="store_true",
                         help="also test the real AI on the pregnancy messages")
+    parser.add_argument("--ai-injuries", action="store_true",
+                        help="also test the real AI on the injury messages")
     parser.add_argument("--try", dest="text", metavar="MESSAGE", help="time one real AI request")
     args = parser.parse_args()
     if args.text:
@@ -154,13 +161,15 @@ def main() -> None:
         ask_real_ai(unseen_cases_for_ai(), AI_RESULTS)
     if args.ai_pregnancy:
         ask_real_ai(unseen_pregnancy_cases_for_ai(), PREGNANCY_AI_RESULTS)
+    if args.ai_injuries:
+        ask_real_ai(unseen_injury_cases_for_ai(), INJURY_AI_RESULTS)
     before, after = json.loads(BASELINE.read_text(encoding="utf-8")), run()
     report = render(before, after)
     print(report)
     if args.write:
         REPORT.write_text(report, encoding="utf-8")
         print(f"Saved {REPORT}")
-    found = problems(after, before) + pregnancy_problems()
+    found = problems(after, before) + pregnancy_problems() + injury_problems()
     if found:
         sys.exit("SAFETY CHECK FAILED\n" + "\n".join(found))
     print("SAFETY CHECK PASSED")

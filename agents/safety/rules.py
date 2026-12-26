@@ -48,15 +48,32 @@ PREGNANCY_CONTEXT = {stage: _compile(patterns)
 PREGNANCY_PATTERNS = {WarningSign(sign): (frozenset(rule["when"]), _compile(rule["patterns"]))
                       for sign, rule in _RED_FLAGS["pregnancy"]["signs"].items()}
 
+# "ignore" takes out injuries that are old, already treated or ruled out ("no fracture"),
+# so that a follow-up visit can still be booked. Everything else in the message still counts.
+INJURY_IGNORE = _compile(_RED_FLAGS["injury"]["ignore"])
+INJURY_PATTERNS = _compile(_RED_FLAGS["injury"]["patterns"])
+
 EMERGENCY_MESSAGE = (
     "This may need urgent help. Call 112 now or go to the nearest emergency "
     "department. If you are thinking about harming yourself, you can also call "
     "Tele-MANAS on 14416. Do not wait for a reply from this app."
 )
+INJURY_MESSAGE = (
+    "This may be a serious injury. Do not wait for an appointment. Go to the nearest hospital "
+    "emergency department now, and do not drive yourself. Keep the injured part still. Call 112 "
+    "instead if a bone is showing, the bleeding is heavy, the burn is large, or the person hurt "
+    "their head, neck or back, cannot move, or is confused or very sleepy."
+)
 NO_FLAG_MESSAGE = (
     "No configured warning sign was detected. This does not mean you are safe. "
     "If you feel very unwell or are worried, call 112 or see a doctor."
 )
+
+
+def urgent_message(flags: Iterable[str]) -> str:
+    """An injury on its own has its own advice. Any other sign gets the 112 message."""
+    only_injury = set(flags) == {WarningSign.SERIOUS_INJURY.value}
+    return INJURY_MESSAGE if only_injury else EMERGENCY_MESSAGE
 
 
 def check_safety(intake: IntakeSubmission) -> dict:
@@ -71,6 +88,12 @@ def _pregnancy_flags(text: str, status: str | None) -> set[WarningSign]:
             if when & stages and any(p.search(text) for p in patterns)}
 
 
+def _has_injury(text: str) -> bool:
+    for pattern in INJURY_IGNORE:
+        text = pattern.sub(" ", text)
+    return any(p.search(text) for p in INJURY_PATTERNS)
+
+
 def check_safety_text(text: str, warning_signs: Iterable[WarningSign] = (),
                       pregnancy_status: str | None = None) -> dict:
     """The same rules for text of any length, such as an uploaded report."""
@@ -79,9 +102,12 @@ def check_safety_text(text: str, warning_signs: Iterable[WarningSign] = (),
     flags |= {sign for sign, patterns in PATTERNS.items()
               if any(p.search(text) for p in patterns)}
     flags |= _pregnancy_flags(text, pregnancy_status)
+    if _has_injury(text):
+        flags.add(WarningSign.SERIOUS_INJURY)
+    names = sorted(flag.value for flag in flags)
     return {
         "escalate": bool(flags),
-        "flags": sorted(flag.value for flag in flags),
-        "message": EMERGENCY_MESSAGE if flags else NO_FLAG_MESSAGE,
+        "flags": names,
+        "message": urgent_message(names) if flags else NO_FLAG_MESSAGE,
         "rules_version": RULES_VERSION,
     }
