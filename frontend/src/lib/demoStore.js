@@ -546,6 +546,7 @@ export const demoStore = {
     const { medications: meds, flagged_values: flagged, key_findings: findings } = read;
     const row = {
       report_id: makeId('rpt'),
+      order_id: payload.order_id || null,
       patient: username,
       document_type: payload.document_type || 'lab_report',
       title: payload.title,

@@ -39,8 +39,8 @@ function stillTaking(rows) {
     );
 }
 
-const NOT_SEEN =
-  'Press Call in first. A prescription can only be written for a patient you have seen.';
+export const NOT_SEEN =
+  'Press Call in first. You can only do this for a patient you have seen.';
 
 // Demo mode has one patient, so every saved prescription belongs to them.
 export const demoPrescriptions = {

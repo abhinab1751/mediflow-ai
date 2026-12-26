@@ -39,7 +39,7 @@ function More({ shown, total, where }) {
   );
 }
 
-export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe }) {
+export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, onOrderTests }) {
   const { showToast } = useToast();
   const [brief, setBrief] = useState(null);
   const [problem, setProblem] = useState('');
@@ -124,9 +124,14 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe }) 
             </button>
           )}
           {brief.status !== 'waiting' && (
-            <button type="button" className={BUTTON} onClick={onPrescribe}>
-              Prescription
-            </button>
+            <>
+              <button type="button" className={BUTTON} onClick={onPrescribe}>
+                Prescription
+              </button>
+              <button type="button" className={BUTTON} onClick={onOrderTests}>
+                Order tests
+              </button>
+            </>
           )}
           {brief.status === 'with_doctor' && (
             <button

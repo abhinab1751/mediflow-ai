@@ -14,6 +14,7 @@ from agents.clinical_summary.guard import check_text
 from agents.safety.rules import check_safety_text
 from backend.app.models import PatientReport, User
 from backend.app.services.accounts import audit, has_consent
+from backend.app.services.lab_service import open_order_problem
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ def report_view(row: PatientReport, *, patient_name: str | None = None,
                 clinician_name: str | None = None) -> dict:
     return {
         "report_id": str(row.id),
+        "order_id": str(row.order_id) if row.order_id else None,
         "patient": patient_name,
         "document_type": row.document_type,
         "title": row.title,
@@ -104,14 +106,17 @@ def analyze_report(
     filename: str | None,
     report_date: str | None,
     raw_text: str,
+    order_id: uuid.UUID | None = None,
 ) -> dict:
     # Consent comes first: without it the text must not be sent to the AI service.
     with factory.begin() as session:
-        allowed = has_consent(session, user.id)
-        if not allowed:
+        problem = None if has_consent(session, user.id) else NO_CONSENT_UPLOAD
+        if not problem and order_id:
+            problem = open_order_problem(session, user, order_id)
+        if problem:
             audit(session, user.id, "report.analyze", outcome="denied")
-    if not allowed:
-        raise HTTPException(*NO_CONSENT_UPLOAD)
+    if problem:
+        raise HTTPException(*problem)
 
     # Check deterministic safety phrases on the whole uploaded report text too
     safety = check_safety_text(raw_text)
@@ -123,6 +128,7 @@ def analyze_report(
         row = PatientReport(
             id=uuid.uuid4(),
             patient_id=user.id,
+            order_id=order_id,
             document_type=document_type,
             title=title,
             filename=filename,
