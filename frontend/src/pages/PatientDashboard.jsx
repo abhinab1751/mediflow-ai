@@ -823,7 +823,7 @@ export function PatientDashboard() {
                     ? 'Stopped by urgent safety rules'
                     : 'Safety check passed',
                   meta: selected.escalated
-                    ? 'Emergency instructions displayed immediately (112 / 14416).'
+                    ? 'Urgent instructions were shown immediately.'
                     : 'Draft preparation started.',
                 },
                 ...(arrived

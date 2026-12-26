@@ -1,5 +1,5 @@
 {
-  "version": "0.3-unreviewed",
+  "version": "0.4-unreviewed",
   "patterns": {
     "chest_pain": [
       "chest (?:pain|pressure|tightness|discomfort)",
@@ -58,6 +58,54 @@
       "मरना चाहत|मर जाना चाहत",
       "(?:जीने का|जीना)[^.!?।]{0,8}नहीं",
       "खुदकुशी|आत्महत्या"
+    ]
+  },
+  "injury": {
+    "ignore": [
+      "\\bno (?:evidence of |signs? of |obvious |visible |acute |recent |new |displaced |bony )*(?:fractures?|broken bones?|dislocations?)(?: or (?:fractures?|dislocations?))?",
+      "\\bfractures? (?:nahi|nahin)\\b|फ्रैक्चर नहीं",
+      "\\b(?:old|healed|previous|purana|purani) (?:(?:legs?|arms?|hands?|wrists?|ankles?|foot|feet|fingers?|thumb|shoulders?|elbows?|knees?|hips?|ribs?|nose|jaw|neck|back|spine|skull|collar ?bone|thigh|shin|bones?) )?(?:fractures?|injury|chot)\\b|पुरान(?:ा|ी) (?:फ्रैक्चर|चोट)",
+      "[^.!?;,।]{0,40}\\b(?:fractur(?:e|es|ed)|broken|broke|dislocat(?:ed|ion))\\b[^.!?;,।]{0,25}\\b(?:(?:months?|years?) ago|last year|in (?:19|20)[0-9][0-9])\\b",
+      "\\b(?:saal|mahine) (?:pehle|pahle)\\b[^.!?;,।]{0,25}\\b(?:toot|tut|tuta|toota|fracture)\\b[^.!?;,।]{0,12}",
+      "\\b(?:toot|tut|tuta|toota|fracture)\\b[^.!?;,।]{0,20}\\b(?:saal|mahine) (?:pehle|pahle)\\b",
+      "(?:साल|महीने) पहले[^.!?;,।]{0,25}(?:टूट|फ्रैक्चर)[^.!?;,।]{0,12}",
+      "\\bfollow[- ]?up\\b[^.!?;,।]{0,25}\\b(?:fractur(?:e|es|ed)|broken|broke|dislocat(?:ed|ion))\\b(?: (?:legs?|arms?|hands?|wrists?|ankles?|foot|feet|fingers?|thumb|shoulders?|elbows?|knees?|hips?|ribs?|nose|jaw|neck|back|spine|skull|collar ?bone|thigh|shin|bones?)\\b)?",
+      "\\b(?:fractur(?:e|es|ed)|broken|broke|dislocat(?:ed|ion))\\b[^.!?;,।]{0,20}\\bfollow[- ]?up\\b",
+      "\\b(?:plaster|cast|stitches|stitch) (?:removal|removed|check|cut|off)\\b[^.!?;,।]{0,20}\\b(?:fractur(?:e|es|ed)|broken|broke|dislocat(?:ed|ion))\\b(?: (?:legs?|arms?|hands?|wrists?|ankles?|foot|feet|fingers?|thumb|shoulders?|elbows?|knees?|hips?|ribs?|nose|jaw|neck|back|spine|skull|collar ?bone|thigh|shin|bones?)\\b)?"
+    ],
+    "patterns": [
+      "\\b(?:broke|broken|fractured|snapped|shattered) (?:(?:my|his|her|their|the|a|an|left|right|both|own) )*(?:legs?|arms?|hands?|wrists?|ankles?|foot|feet|fingers?|thumb|shoulders?|elbows?|knees?|hips?|ribs?|nose|jaw|neck|back|spine|skull|collar ?bone|thigh|shin|bones?)\\b",
+      "\\b(?:legs?|arms?|hands?|wrists?|ankles?|foot|feet|fingers?|thumb|shoulders?|elbows?|knees?|hips?|ribs?|nose|jaw|neck|back|spine|skull|collar ?bone|thigh|shin|bones?) (?:(?:is|are|was|has|have|got|been|may|might|be|just|probably|completely) )*(?:broke|broken|fractured|snapped|shattered)\\b",
+      "\\bfractur(?:e|es|ed)\\b",
+      "\\bbones? (?:is |are |was )?(?:(?:sticking|poking|coming|came) out|showing|visible|exposed)",
+      "\\bdislocat(?:ed|ion)\\b|\\bpopped out of (?:its |the )?(?:socket|joint|place)\\b",
+      "\\bdeep(?:ly)? (?:cut|wound|gash)|\\b(?:cut|wound) (?:is |looks |was )?(?:(?:very|really|so|quite) )*deep\\b|\\bgash\\b",
+      "\\bstabbed\\b|\\bgun ?shot\\b",
+      "\\b(?:finger|thumb|toe|hand|foot|arm|leg)s? (?:is |was |got |has been |been )?(?:cut|chopped|torn|ripped) off\\b|\\b(?:cut|chopped) off (?:my|his|her) (?:finger|thumb|toe|hand|foot)",
+      "\\b(?:head|skull|neck|spine|spinal|back) injur(?:y|ies)\\b|\\b(?:fell|landed) on (?:my|his|her|the) (?:head|neck)\\b",
+      "\\b(?:hit|banged|hurt) (?:my|his|her|the) head\\b[^.!?]{0,40}\\b(?:hard|badly|vomit(?:ing|ed)?|confused|dizzy|drowsy|sleepy|blurry|blurred)\\b",
+      "\\b(?:hit by|run over by|knocked down by) (?:a |an |the )?(?:car|truck|lorry|bus|bike|motor ?bike|motorcycle|scooter|auto|train|vehicle)\\b",
+      "\\bfell (?:from|off) (?:a |an |the |my |his |her )?(?:roof|balcony|ladder|tree|building|terrace|height)\\b",
+      "\\b(?:severe|severely|bad|badly|serious|large|big|deep|third[- ]degree|second[- ]degree) burn(?:s|t|ed)?\\b|\\bburn(?:t|ed) (?:very |really |so )?badly\\b",
+      "\\b(?:boiling|hot) (?:water|oil|tea|milk|coffee|soup)\\b[^.!?]{0,15}\\b(?:fell|spill(?:ed|t)|splashed|poured) (?:on|over)\\b",
+      "\\belectric(?:al)? (?:shock|burn)|\\belectrocut|\\b(?:acid|chemical) (?:burn|fell|splash|thrown|attack)",
+      "\\b(?:haddi|haddiyan|pair|pairon|paer|per|taang|tang|haath|hath|kalai|kandha|kohni|ghutna|ungli|pasli|takhna|kamar)\\b[^.!?]{0,12}\\b(?:toot|tut|tuut) (?:gay|gai|gya|gyi|gaye|chuk)|\\b(?:haddi|haddiyan|pair|pairon|paer|per|taang|tang|haath|hath|kalai|kandha|kohni|ghutna|ungli|pasli|takhna|kamar) (?:tooti|tuti|toota|tuta)\\b|\\b(?:tooti|tuti) (?:hui )?haddi\\b",
+      "\\bhaddi (?:bahar|baahar)\\b",
+      "\\b(?:gehr[aie]|gahr[aie]) (?:ghaa?v|zakhm|jakhm|chot|cut)\\b|\\b(?:ghaa?v|zakhm|jakhm|cut) (?:bahut |bohot |kaafi )?(?:gehr[aie]|gahr[aie])\\b(?! nahi)",
+      "\\b(?:sar|sir|sirr) (?:me|mein|mai|pe|par) (?:(?:bahut|bohot|kaafi|gehri|gahri|badi|tez|gambhir|zor|se|ki) )*chot\\b",
+      "\\b(?:garam|khaulta|khaulte|ubalta|ubalte) (?:hua |hue )?(?:paani|pani|tel|doodh|chai)\\b[^.!?]{0,20}\\bgir",
+      "\\b(?:bahut|bohot|buri tarah|bura|poora|poori|zyada) (?:se )?jal (?:gay|gai|gya|gyi)",
+      "\\bbijli ka (?:jhatka|current)|\\bcurrent lag (?:gay|gya|gai)",
+      "\\b(?:chh?at|ped|building|unchai|oonchai) se (?:neeche )?gir (?:gay|gai|gya|gyi|pad)",
+      "(?:हड्डी|हड्डियां|हड्डियाँ|पैर|टांग|टाँग|हाथ|कलाई|कंधा|कोहनी|घुटना|उंगली|पसली|टखना|कमर)[^.!?।]{0,12}टूट (?:गय|गई|गए|चुक)|टूटी (?:हुई )?हड्डी|हड्डी टूटी",
+      "फ्रैक्चर|फ्रेक्चर",
+      "हड्डी बाहर",
+      "गहर(?:ा|ी|े) (?:घाव|ज़ख्म|जख्म|ज़ख़्म|चोट|कट)|(?:घाव|ज़ख्म|जख्म) (?:बहुत |काफी )?गहरा(?! नहीं)",
+      "सिर (?:में|पर) (?:(?:बहुत|गहरी|गंभीर|बड़ी|तेज़|तेज|ज़ोर|जोर|से|की) )*चोट",
+      "(?:गरम|गर्म|खौलता|उबलता) (?:हुआ )?(?:पानी|तेल|दूध|चाय)[^.!?।]{0,20}गिर",
+      "(?:बहुत|बुरी तरह|पूरा|पूरी|ज़्यादा|ज्यादा) (?:से )?जल ग",
+      "बिजली का (?:झटका|करंट)|करंट लग",
+      "(?:छत|पेड़|ऊंचाई|ऊँचाई) से (?:नीचे )?गिर"
     ]
   },
   "pregnancy": {

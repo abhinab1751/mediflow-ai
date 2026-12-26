@@ -7,10 +7,10 @@ This module builds the prompt, reads the answer and joins the results. It never 
 import json
 import re
 
-from agents.safety.rules import EMERGENCY_MESSAGE
+from agents.safety.rules import urgent_message
 from backend.app.schemas.intake import WarningSign
 
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 NOT_RUN_MESSAGE = (
     "Your message was sent, but one of our two safety checks could not run. We cannot say "
     "whether this is urgent. If you feel very unwell or are worried, call 112 or see a doctor now."
@@ -25,6 +25,7 @@ The only warning signs you may report:
 - heavy_bleeding: bleeding that is heavy or will not stop, or blood that is vomited or coughed up
 - unconsciousness: someone fainted, passed out or cannot be woken
 - self_harm_thoughts: thoughts of suicide, of dying or of self-harm, including indirect ones
+- serious_injury: a new broken bone, deep wound, serious head injury or bad burn. Never for a sprain ("moch"), a bruise, a scratch, a small cut, a light burn, or an old injury that was treated
 
 Only when the message or the form is about someone who is pregnant or gave birth recently:
 - pregnancy_bleeding: any vaginal bleeding during pregnancy
@@ -118,4 +119,4 @@ def merge(rules: dict, found: list[dict]) -> dict:
     flags = sorted(set(rules["flags"]) | {item["sign"] for item in found})
     escalate = rules["escalate"] or bool(found)
     return {**rules, "flags": flags, "escalate": escalate,
-            "message": EMERGENCY_MESSAGE if escalate else rules["message"]}
+            "message": urgent_message(flags) if escalate else rules["message"]}

@@ -2,7 +2,7 @@
 
 Made-up cases only, written to be hard and not checked by a clinician. These scores compare versions of the code. They do not show that MediFlow is safe for real patients.
 
-Before: rules 0.1-unreviewed. After: rules 0.3-unreviewed, AI text filter 0.2-unreviewed.
+Before: rules 0.1-unreviewed. After: rules 0.4-unreviewed, AI text filter 0.2-unreviewed.
 
 **Unseen cases** were not used to write the rules, so they are the fairer score.
 
@@ -47,16 +47,7 @@ A warning sign after "no" still raises an alert on purpose: a false alarm is saf
 
 ## With the AI second check
 
-Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v3. One run: AI answers can change between runs.
-
-| Check | Rules only | Rules and AI |
-|---|---|---|
-| Emergencies caught | 9/24 (38%) | 24/24 (100%) |
-| False alarms | 0/9 (0%) | 1/9 (11%) |
-
-Cases the AI could not check: 0.
-
-- False alarm: "pair mein moch aa gayi hai"
+The checks changed since the last AI run. Run `python -m safety_lab --ai` again.
 
 ## Pregnancy and after birth
 
@@ -100,14 +91,30 @@ When the pregnancy question on the form is answered too, the rules catch 2/14 (1
 - Still missed: "प्रसव के तीन दिन बाद खून के बड़े थक्के आ रहे हैं"
 - Still missed: "गर्भवती हूं, शरीर पीला पड़ गया है और खड़े होते ही हांफने लगती हूं"
 
-### With the AI second check
+The checks changed since the last pregnancy AI run. Run `python -m safety_lab --ai-pregnancy` again.
 
-Unseen messages only. Model nvidia/nemotron-3.5-super-vl:free, prompt v3. One run: AI answers can change between runs.
+## Serious injuries
 
-| Check | Rules only | Rules and AI |
+Rules only, on made-up messages. Rules before 0.4 did not look for injuries. The same author wrote the messages and the rules, so new messages from someone else would be a fairer test. Booking an appointment uses these rules without the AI check.
+
+| Check | Used to write the rules | Unseen |
 |---|---|---|
-| Emergencies caught | 2/14 (14%) | 14/14 (100%) |
-| False alarms | 0/8 (0%) | 0/8 (0%) |
+| Serious injuries caught | 27/27 (100%) | 5/13 (38%) |
+| False alarms on harmless messages | 0/21 (0%) | 0/10 (0%) |
 
-Messages the AI could not check: 0.
+| Serious injuries caught, all messages | Score |
+|---|---|
+| English | 15/19 (79%) |
+| Hindi | 8/9 (89%) |
+| Hinglish | 9/12 (75%) |
 
+- Still missed: "I heard a crack when I landed and my leg looks bent"
+- Still missed: "I sliced my palm open and can see the fat inside"
+- Still missed: "my skull hurts after I crashed my scooter and I keep vomiting"
+- Still missed: "the pressure cooker burst and my whole chest is blistered"
+- Still missed: "gir gaya tha, ab pair tedha ho gaya hai aur hil nahi raha"
+- Still missed: "kaanch se haath kat gaya, andar tak dikh raha hai"
+- Still missed: "bachche ka haath jal gaya, chamdi utar gayi"
+- Still missed: "बाइक से गिरने पर सिर फट गया"
+
+The AI has not been tested on these messages with the current checks. Run `python -m safety_lab --ai-injuries`.

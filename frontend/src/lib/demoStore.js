@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 import { questionsToAsk } from './brief.js';
 import { buildNote } from './handover.js';
 import { readReport } from './reportText.js';
-import { RULES_VERSION, checkSafetyLocal } from './safety.js';
+import { RULES_VERSION, checkSafetyLocal, urgentMessage } from './safety.js';
 
 const STORE_KEY = 'mediflow_demo_state_v1';
 
@@ -18,8 +18,6 @@ const WORKFLOW_MESSAGES = {
   awaiting_review: 'Your information is waiting for a clinician to review it.',
   approved: 'A clinician has reviewed your information.',
   rejected: 'A clinician has reviewed your information.',
-  urgent_stopped:
-    'This may need urgent help. Call 112 now or go to the nearest emergency department. Do not wait for a reply from this app.',
 };
 
 const SOURCES = [
@@ -461,7 +459,10 @@ export const demoStore = {
     if (!r) throw new Error('Workflow not found.');
     return {
       status: r.workflow_status,
-      message: WORKFLOW_MESSAGES[r.workflow_status] || '',
+      message:
+        r.workflow_status === 'urgent_stopped'
+          ? urgentMessage(r.flags)
+          : WORKFLOW_MESSAGES[r.workflow_status] || '',
       started_at: r.submitted_at,
       completed_at: r.completed_at,
     };

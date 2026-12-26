@@ -11,6 +11,7 @@ class WarningSign(str, Enum):
     HEAVY_BLEEDING = "heavy_bleeding"
     UNCONSCIOUSNESS = "unconsciousness"
     SELF_HARM_THOUGHTS = "self_harm_thoughts"
+    SERIOUS_INJURY = "serious_injury"
     # Pregnancy and the first weeks after birth
     PREGNANCY_BLEEDING = "pregnancy_bleeding"
     AFTER_BIRTH_BLEEDING = "after_birth_bleeding"
