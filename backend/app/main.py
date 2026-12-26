@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from backend.app.api.appointments import router as appointments_router
 from backend.app.api.handover import router as handover_router
 from backend.app.api.health import router as health_router
 from backend.app.api.intake import router as intake_router
@@ -42,6 +43,7 @@ app.include_router(intake_router)
 app.include_router(reports_router)
 app.include_router(handover_router)
 app.include_router(visits_router)
+app.include_router(appointments_router)
 
 
 @app.exception_handler(GatewayError)

@@ -108,7 +108,7 @@ def test_an_unfinished_urgent_patient_stays_after_midnight(db):
         for visit in session.scalars(select(Visit)):
             visit.visit_day -= timedelta(days=1)
         # Just before today's list starts, so this works at any time of day.
-        start = visit_service._day_start(clinic_day())
+        start = visit_service.day_start(clinic_day())
         for intake in session.scalars(select(IntakeRecord)):
             intake.submitted_at = start - timedelta(seconds=1)
     if datetime.now(timezone.utc) - start < timedelta(hours=23, minutes=59):

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
+  CalendarDays,
   Check,
   ClipboardList,
   Download,
@@ -22,7 +23,9 @@ import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
+import { SchedulePanel } from '../components/SchedulePanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
+import { useBookedCounts } from '../lib/bookedCounts.js';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
@@ -31,7 +34,7 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('today'); // today | brief | queue | escalated | reports | report_detail | review | history | knowledge
+  const [tab, setTab] = useState('today'); // today | schedule | brief | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
   const [reportRows, setReportRows] = useState([]);
@@ -42,8 +45,10 @@ export function ClinicianDashboard() {
   const [reviewedTotal, setReviewedTotal] = useState(0);
   const [filterText, setFilterText] = useState('');
   const today = useTodaysPatients();
+  const booked = useBookedCounts();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [briefId, setBriefId] = useState(null); // the intake shown in the brief
+  const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule
 
   // Draft review state
   const [detail, setDetail] = useState(null);
@@ -104,6 +109,7 @@ export function ClinicianDashboard() {
   const handleNav = async (next) => {
     setTab(next);
     if (next === 'today') today.reload();
+    booked.reload();
     if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
@@ -239,6 +245,12 @@ export function ClinicianDashboard() {
     }
   };
 
+  const openBrief = (intakeId, from) => {
+    setBriefId(intakeId);
+    setBriefFrom(from);
+    setTab('brief');
+  };
+
   const pendingReportsCount = reportRows.filter((r) => r.status === 'submitted_for_review').length;
 
   // Someone else than the patient whose brief is open.
@@ -253,6 +265,7 @@ export function ClinicianDashboard() {
       icon: Users,
       count: today.patients.filter((p) => p.status !== 'done').length,
     },
+    { key: 'schedule', label: 'Appointments', icon: CalendarDays, count: booked.today + booked.later + booked.requests },
     { key: 'queue', label: 'AI summaries', icon: ClipboardList, count: queue.length },
     { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
     { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
@@ -262,6 +275,7 @@ export function ClinicianDashboard() {
 
   const titles = {
     today: "Today's patients",
+    schedule: 'Your appointments',
     brief: 'Patient brief',
     queue: 'AI summaries',
     reports: 'Patient reports',
@@ -278,7 +292,7 @@ export function ClinicianDashboard() {
       navItems={navItems}
       activeKey={
         tab === 'brief' || (tab === 'review' && reviewFrom === 'brief')
-          ? 'today'
+          ? briefFrom
           : tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
       }
       onNav={handleNav}
@@ -296,11 +310,11 @@ export function ClinicianDashboard() {
         ) : tab === 'brief' ? (
           <button
             type="button"
-            onClick={() => handleNav('today')}
+            onClick={() => handleNav(briefFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to today&apos;s patients</span>
+            <span>{briefFrom === 'schedule' ? 'Back to appointments' : <>Back to today&apos;s patients</>}</span>
           </button>
         ) : tab === 'report_detail' ? (
           <button
@@ -311,12 +325,13 @@ export function ClinicianDashboard() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to reports</span>
           </button>
-        ) : (
+        ) : tab === 'schedule' ? null : ( // this page refreshes itself
           <button
             type="button"
             onClick={() => {
               loadQueue();
               today.reload();
+              booked.reload();
             }}
             className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
@@ -344,11 +359,14 @@ export function ClinicianDashboard() {
       {tab === 'today' && (
         <TodayPanel
           today={today}
-          onOpenBrief={(intakeId) => {
-            setBriefId(intakeId);
-            setTab('brief');
-          }}
+          booked={booked}
+          onOpenSchedule={() => handleNav('schedule')}
+          onOpenBrief={(intakeId) => openBrief(intakeId, 'today')}
         />
+      )}
+
+      {tab === 'schedule' && (
+        <SchedulePanel onOpenBrief={(intakeId) => openBrief(intakeId, 'schedule')} />
       )}
 
       {tab === 'brief' && (

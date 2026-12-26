@@ -2,32 +2,21 @@
 
 import logging
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.core.config import get_settings
 from backend.app.models import DraftSummary, Handover, IntakeRecord, User, Visit
 from backend.app.services.accounts import audit, has_consent
+from backend.app.services.appointment_links import as_utc, booked_times, clinic_day, day_start
 
 logger = logging.getLogger(__name__)
 TOKEN_ATTEMPTS = 20
 # An urgent patient nobody finished must not disappear when the date changes.
 URGENT_CARRY_OVER = timedelta(hours=24)
-
-
-def clinic_day(at: datetime | None = None) -> date:
-    return (at or datetime.now(timezone.utc)).astimezone(
-        ZoneInfo(get_settings().clinic_timezone)).date()
-
-
-def _day_start(day: date) -> datetime:
-    zone = ZoneInfo(get_settings().clinic_timezone)
-    return datetime.combine(day, time.min, zone).astimezone(timezone.utc)
 
 
 def give_token(factory: sessionmaker[Session], intake_id: uuid.UUID) -> None:
@@ -75,7 +64,7 @@ def _order(row: dict) -> tuple:
         group = 1
     else:
         group = 0 if row["urgent"] else 2
-    return group, row["submitted_at"]
+    return group, row["waiting_since"]
 
 
 def ai_check(intake: IntakeRecord) -> str:
@@ -96,9 +85,13 @@ def _give_missing_tokens(factory: sessionmaker[Session], start: datetime) -> Non
 
 
 def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dict]:
-    """Urgent patients nobody has called come first, then the longest wait."""
+    """Urgent patients nobody has called come first, then the longest wait.
+
+    A patient with an appointment starts waiting at the booked time, or when the form came in
+    if that was later. So booked patients are seen on time and walk-ins fit in between.
+    """
     now, today = datetime.now(timezone.utc), clinic_day()
-    start = _day_start(today)
+    start = day_start(today)
     _give_missing_tokens(factory, start)
     with factory.begin() as session:
         rows = session.execute(
@@ -118,14 +111,19 @@ def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dic
         called_by = [visit.called_by for _, visit, _ in rows if visit and visit.called_by]
         doctors = {user_id: name for user_id, name in session.execute(
             select(User.id, User.username).where(User.id.in_(called_by)))}
+        booked = booked_times(session, [intake for intake, _, _ in rows])
         audit(session, clinician.id, "visit.list")
-        patients = [_view(intake, visit, name, drafts.get(intake.id), doctors, today)
+        patients = [_view(intake, visit, name, drafts.get(intake.id), doctors, today,
+                          booked.get(intake.id))
                     for intake, visit, name in rows]
     return sorted(patients, key=_order)
 
 
 def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSummary | None,
-          doctors: dict, today: date) -> dict:
+          doctors: dict, today: date, booked: dict | None) -> dict:
+    waiting_since = as_utc(intake.submitted_at)
+    if booked and not intake.escalated:  # an urgent patient never waits for a booked time
+        waiting_since = max(waiting_since, booked["starts_at"])
     return {
         "intake_id": str(intake.id),
         "token": visit.token if visit else None,
@@ -140,6 +138,8 @@ def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSumm
         "safety_flags": intake.flags,
         "ai_check": ai_check(intake),
         "submitted_at": intake.submitted_at,
+        "waiting_since": waiting_since,
+        "appointment": booked,
         "called_at": visit.called_at if visit else None,
         "called_by": doctors.get(visit.called_by) if visit else None,
         "done_at": visit.done_at if visit else None,
