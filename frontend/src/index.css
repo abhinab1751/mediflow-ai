@@ -171,3 +171,32 @@ html.dark {
 .animate-float-delayed {
   animation: gentleFloat 7s ease-in-out -2.2s infinite;
 }
+
+/* Paper is white, so a page printed from dark mode needs dark text. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  :root,
+  html[data-theme] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-page: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #ffffff;
+    --text: #000000;
+    --text-secondary: #333333;
+    --text-muted: #555555;
+    --border: #bbbbbb;
+    --border-strong: #888888;
+    --border-subtle: #dddddd;
+    --danger: #b42318;
+    --danger-bg: #ffffff;
+    --danger-border: #b42318;
+    --warn: #8a5a19;
+    --warn-bg: #ffffff;
+    --warn-border: #8a5a19;
+  }
+}

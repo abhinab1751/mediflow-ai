@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.core.config import get_settings
-from backend.app.models import DraftSummary, IntakeRecord, User, Visit
+from backend.app.models import DraftSummary, Handover, IntakeRecord, User, Visit
 from backend.app.services.accounts import audit, has_consent
 
 logger = logging.getLogger(__name__)
@@ -58,10 +58,14 @@ def visit_status(visit: Visit | None) -> str:
 
 
 def patient_visits(session: Session, intake_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
-    """What a patient may see about today's visit: only the number and the status."""
-    rows = session.scalars(select(Visit).where(
-        Visit.intake_id.in_(intake_ids), Visit.visit_day == clinic_day()))
-    return {row.intake_id: {"token": row.token, "status": visit_status(row)} for row in rows}
+    """What a patient may see about today's visit: the number, the status and the arrival."""
+    rows = session.execute(
+        select(Visit, Handover.arrived_at)
+        .outerjoin(Handover, Handover.intake_id == Visit.intake_id)
+        .where(Visit.intake_id.in_(intake_ids), Visit.visit_day == clinic_day()))
+    return {visit.intake_id: {"token": visit.token, "status": visit_status(visit),
+                              "arrived": arrived_at is not None}
+            for visit, arrived_at in rows}
 
 
 def _order(row: dict) -> tuple:
@@ -74,7 +78,7 @@ def _order(row: dict) -> tuple:
     return group, row["submitted_at"]
 
 
-def _ai_check(intake: IntakeRecord) -> str:
+def ai_check(intake: IntakeRecord) -> str:
     """not_needed | clear | alert | unavailable. A missing result is never shown as clear."""
     if intake.ai_safety:
         return intake.ai_safety.get("status", "unavailable")
@@ -134,7 +138,7 @@ def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSumm
         "duration_days": intake.duration_days,
         "pregnancy_status": intake.pregnancy_status,
         "safety_flags": intake.flags,
-        "ai_check": _ai_check(intake),
+        "ai_check": ai_check(intake),
         "submitted_at": intake.submitted_at,
         "called_at": visit.called_at if visit else None,
         "called_by": doctors.get(visit.called_by) if visit else None,

@@ -26,7 +26,7 @@ export function DashboardShell({
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-canvas text-ink md:grid-cols-[244px_1fr]">
+    <div className="grid min-h-screen grid-cols-1 bg-canvas text-ink md:grid-cols-[244px_1fr] print:block print:bg-white">
       {/* Mobile backdrop */}
       {menuOpen && (
         <div
@@ -37,7 +37,7 @@ export function DashboardShell({
 
       {/* Slim minimal sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen w-[244px] flex-col border-r border-line bg-surface px-3.5 py-4 transition-transform md:sticky md:translate-x-0 ${
+        className={`print:hidden fixed left-0 top-0 z-50 flex h-screen w-[244px] flex-col border-r border-line bg-surface px-3.5 py-4 transition-transform md:sticky md:translate-x-0 ${
           menuOpen ? 'translate-x-0 shadow-float' : '-translate-x-full'
         }`}
       >
@@ -112,7 +112,7 @@ export function DashboardShell({
 
       {/* Main area */}
       <div className="flex min-w-0 flex-col">
-        <header className="glass-bar sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-line px-5 md:px-7">
+        <header className="print:hidden glass-bar sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-line px-5 md:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -139,7 +139,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-5 p-5 md:p-7">
+        <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-5 p-5 md:p-7 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

@@ -14,7 +14,7 @@ const STATUS_TEXT = {
   arrived: (h) => `The demo hospital marked you as arrived on ${formatDate(h.arrived_at)}.`,
 };
 
-export function HandoverStatus({ intakeId }) {
+export function HandoverStatus({ intakeId, onArrived }) {
   const { showToast } = useToast();
   const [handover, setHandover] = useState(null);
   const [problem, setProblem] = useState('');
@@ -35,6 +35,7 @@ export function HandoverStatus({ intakeId }) {
         if (!active) return;
         setHandover(next);
         setProblem('');
+        if (next.status === 'arrived') onArrived?.(intakeId);
       } catch (err) {
         if (!active) return;
         if (tries < FIRST_TRIES) wait = 700;
@@ -50,7 +51,7 @@ export function HandoverStatus({ intakeId }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [intakeId]);
+  }, [intakeId, onArrived]);
 
   const status = handover?.note.pregnancy_status;
   const stageField = { pregnant: 'weeks_pregnant', after_birth: 'days_since_birth' }[status];

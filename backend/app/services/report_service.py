@@ -21,6 +21,7 @@ NOTICE = (
     "AI-extracted preview. Please confirm this matches your document before sending to the clinic. "
     "Not medical advice or a diagnosis."
 )
+FIXED_RULES = "deterministic_fallback"
 NO_CONSENT_UPLOAD = (403, "Consent is required before uploading reports.")
 
 
@@ -30,6 +31,17 @@ def _deny(session: Session, actor: uuid.UUID, action: str, report_id: uuid.UUID,
     audit(session, actor, action, report_id, "denied")
     session.commit()
     return HTTPException(status, message)
+
+
+def current_summary(source: str, document_type: str, title: str, raw_text: str,
+                    saved: dict) -> dict:
+    """Reports read by the fixed rules are read again, so a better rule also helps old reports.
+
+    What was saved with the report is not changed. Summaries written by the AI are shown as saved.
+    """
+    if source != FIXED_RULES:
+        return saved
+    return extract_deterministic_summary(document_type, title, raw_text).model_dump()
 
 
 def report_view(row: PatientReport, *, patient_name: str | None = None,
@@ -44,7 +56,8 @@ def report_view(row: PatientReport, *, patient_name: str | None = None,
         "file_content_type": row.file_content_type,
         "report_date": row.report_date,
         "raw_text": row.raw_text,
-        "summary": row.summary,
+        "summary": current_summary(row.summary_source, row.document_type, row.title,
+                                   row.raw_text, row.summary),
         "summary_source": row.summary_source,
         "model_id": row.model_id,
         "ai_generated": True,
@@ -68,7 +81,7 @@ def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
             parsed = parse_report_summary(raw)
             # Same backstop as intake drafts: no diagnosis, treatment advice or reassurance.
             output = " ".join([parsed.overview, *parsed.key_findings, *parsed.medications,
-                               *parsed.flagged_values, *parsed.questions_for_clinic,
+                               *parsed.flagged_values, *parsed.flagged_text, *parsed.questions_for_clinic,
                                *parsed.uncertainties])
             if not check_text(output, f"{title} {raw_text}"):
                 return parsed, "llm", getattr(gateway, "model", None)
@@ -78,7 +91,7 @@ def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
             logger.warning("report summary fell back to the local extractor: %s",
                            type(exc).__name__)
     fallback = extract_deterministic_summary(document_type, title, raw_text)
-    return fallback, "deterministic_fallback", "local/rule-extractor-v0.1"
+    return fallback, FIXED_RULES, "local/rule-extractor-v0.2"
 
 
 def analyze_report(

@@ -1,5 +1,7 @@
 import { CONFIG } from './config.js';
+import { questionsToAsk } from './brief.js';
 import { buildNote } from './handover.js';
+import { readReport } from './reportText.js';
 import { RULES_VERSION, checkSafetyLocal } from './safety.js';
 
 const STORE_KEY = 'mediflow_demo_state_v1';
@@ -341,7 +343,11 @@ function visitStatus(visit) {
 
 function patientVisit(intake) {
   if (intake.visit?.day !== new Date().toDateString()) return null;
-  return { token: intake.visit.token, status: visitStatus(intake.visit) };
+  return {
+    token: intake.visit.token,
+    status: visitStatus(intake.visit),
+    arrived: Boolean(intake.handover?.arrived_at),
+  };
 }
 
 function visitError(message) {
@@ -535,15 +541,8 @@ export const demoStore = {
       throw err;
     }
     const safety = checkSafetyLocal({ main_concern: payload.raw_text, warning_signs: [] });
-    const lines = payload.raw_text
-      .split(/\r?\n/)
-      .map((l) => l.replace(/^[-*•]\s*/, '').trim())
-      .filter(Boolean);
-    const meds = lines.filter((l) => /\d+\s*(?:mg|mcg|g|ml|tablet|cap|iu|units?)/i.test(l));
-    const flagged = lines.filter((l) =>
-      /(?<![\w-])(high|low|elevated|abnormal|positive|critical|borderline|deficient|outside)(?![\w-])/i.test(l),
-    );
-    const findings = lines.filter((l) => !meds.includes(l) && !flagged.includes(l)).slice(0, 6);
+    const read = readReport(payload.raw_text);
+    const { medications: meds, flagged_values: flagged, key_findings: findings } = read;
     const row = {
       report_id: makeId('rpt'),
       patient: username,
@@ -557,6 +556,7 @@ export const demoStore = {
         key_findings: findings,
         medications: meds,
         flagged_values: flagged,
+        flagged_text: read.flagged_text,
         questions_for_clinic: [
           flagged.length
             ? 'Verify flagged values against reference ranges and prior results.'
@@ -656,6 +656,69 @@ export const demoStore = {
         };
       })
       .sort((a, b) => group(a) - group(b) || a.submitted_at.localeCompare(b.submitted_at));
+  },
+
+  getBrief(intakeId) {
+    const state = load();
+    const intake = state.intakes.find((i) => i.id === intakeId);
+    if (!intake) throw new Error('Patient not found.');
+    if (!state.consent.granted) {
+      throw visitError('The patient has withdrawn consent, so this brief cannot be opened.');
+    }
+    const draft = state.drafts.find((d) => d.intake_id === intakeId);
+    const note = buildNote(intake, intake.handover?.facts || {});
+    const reports = (state.reports || [])
+      .filter((r) => r.patient === intake.patient && r.status !== 'pending_confirmation')
+      .sort((a, b) => b.confirmed_at.localeCompare(a.confirmed_at))
+      .map((r) => ({
+        report_id: r.report_id,
+        title: r.title,
+        document_type: r.document_type,
+        report_date: r.report_date,
+        sent_at: r.confirmed_at,
+        status: r.status,
+        patient_note: r.patient_note,
+        safety_flags: r.safety_flags,
+        flagged_values: r.summary.flagged_values,
+        flagged_text: r.summary.flagged_text || [],
+        medications: r.summary.medications,
+      }));
+    const past = state.intakes
+      .filter(
+        (i) =>
+          i.patient === intake.patient &&
+          i.id !== intakeId &&
+          i.submitted_at <= intake.submitted_at,
+      )
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
+      .map((i) => ({
+        intake_id: i.id,
+        submitted_at: i.submitted_at,
+        main_concern: i.main_concern,
+        urgent: i.escalated,
+        clinician_note: clinicianNote(state, i.id)?.text || null,
+      }));
+    return {
+      intake_id: intakeId,
+      patient: intake.patient,
+      token: intake.visit?.token ?? null,
+      status: visitStatus(intake.visit),
+      urgent: intake.escalated,
+      ai_check: intake.escalated ? 'not_needed' : 'demo',
+      submitted_at: intake.submitted_at,
+      note,
+      questions: questionsToAsk(
+        note,
+        reports.some((r) => r.medications.length > 0),
+        past.length > 0,
+      ),
+      reports: reports.slice(0, 5),
+      reports_total: reports.length,
+      past_visits: past.slice(0, 5),
+      past_visits_total: past.length,
+      draft_id: draft?.draft_id || null,
+      draft_status: draft?.review_status || null,
+    };
   },
 
   movePatient(intakeId, step, clinician = 'clinician_demo') {

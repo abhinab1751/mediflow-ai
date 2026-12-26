@@ -34,7 +34,7 @@ function StatusPill({ patient }) {
   );
 }
 
-function PatientRow({ patient, busy, onMove, onOpenSummary }) {
+function PatientRow({ patient, busy, onMove, onOpenBrief }) {
   const { status, urgent } = patient;
   const active = status !== 'done';
   return (
@@ -81,11 +81,9 @@ function PatientRow({ patient, busy, onMove, onOpenSummary }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {patient.draft_id && (
-          <button type="button" className={BUTTON} onClick={() => onOpenSummary(patient.draft_id)}>
-            Open summary
-          </button>
-        )}
+        <button type="button" className={BUTTON} onClick={() => onOpenBrief(patient.intake_id)}>
+          Open brief
+        </button>
         {status !== 'waiting' && (
           <button
             type="button"
@@ -121,7 +119,7 @@ function PatientRow({ patient, busy, onMove, onOpenSummary }) {
   );
 }
 
-export function TodayPanel({ today, onOpenSummary }) {
+export function TodayPanel({ today, onOpenBrief }) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState(null);
   const { patients, loaded, failed, reload } = today;
@@ -149,7 +147,7 @@ export function TodayPanel({ today, onOpenSummary }) {
         patient={patient}
         busy={busyId === patient.intake_id}
         onMove={move}
-        onOpenSummary={onOpenSummary}
+        onOpenBrief={onOpenBrief}
       />
     ));
 
