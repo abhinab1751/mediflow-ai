@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
+import { demoAppointments } from './demoAppointments.js';
 import { demoStore } from './demoStore.js';
 
 function httpError(status, message) {
@@ -130,7 +131,9 @@ export const api = {
   },
 
   async todaysPatients() {
-    if (!isLive()) return demoStore.listToday();
+    if (!isLive()) {
+      return demoAppointments.joinToday(demoStore.listToday(), demoStore.listIntakes());
+    }
     return request('/review/today');
   },
 
@@ -145,6 +148,67 @@ export const api = {
       return demoStore.movePatient(intakeId, step, getStoredSession()?.username);
     }
     return request(`/review/today/${encodeURIComponent(intakeId)}/${step}`, { method: 'POST' });
+  },
+
+  async listDoctors() {
+    if (!isLive()) return demoAppointments.doctors();
+    return request('/doctors');
+  },
+
+  async myAppointments() {
+    if (!isLive()) return demoAppointments.mine(demoStore.listIntakes());
+    return request('/appointments');
+  },
+
+  async bookAppointment(booking) {
+    if (!isLive()) {
+      return demoAppointments.book(
+        booking,
+        getStoredSession()?.username || 'patient_demo',
+        demoStore.getConsent().granted,
+        demoStore.listIntakes(),
+      );
+    }
+    return request('/appointments', { method: 'POST', body: JSON.stringify(booking) });
+  },
+
+  async cancelAppointment(id) {
+    if (!isLive()) return demoAppointments.cancel(id, demoStore.listIntakes());
+    return request(`/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+
+  // Without a day the clinic's own today is used.
+  async schedule(day) {
+    if (!isLive()) {
+      return demoAppointments.schedule(
+        day,
+        demoStore.getConsent().granted,
+        demoStore.listIntakes(),
+      );
+    }
+    return request(`/review/schedule${day ? `?day=${encodeURIComponent(day)}` : ''}`);
+  },
+
+  async saveHours(hours) {
+    if (!isLive()) return demoAppointments.saveHours(hours);
+    return request('/review/schedule/hours', { method: 'PUT', body: JSON.stringify(hours) });
+  },
+
+  async setDayOff(day, off) {
+    if (!isLive()) return demoAppointments.setDayOff(day, off);
+    return request(`/review/schedule/days-off/${encodeURIComponent(day)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ off }),
+    });
+  },
+
+  // step is accept, reject, done, no_show, cancel or booked (undo). The patient sees the reason.
+  async markAppointment(id, step, reason) {
+    if (!isLive()) return demoAppointments.mark(id, step, demoStore.listIntakes(), reason);
+    return request(`/review/schedule/${encodeURIComponent(id)}/${step}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || null }),
+    });
   },
 
   async getHandover(intakeId) {

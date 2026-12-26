@@ -5,12 +5,16 @@ import { useToast } from '../context/ToastContext.jsx';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { minutesBetween, waitText } from '../lib/today.js';
 import { formatDate } from '../lib/utils.js';
+import { timeLabel } from '../lib/appointments.js';
 
 const BUTTON =
   'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
 const MAIN_BUTTON =
   'h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50';
 const PILL = 'rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium';
+
+// Someone who sent the form early is not waiting until the booked time comes.
+const notDueYet = (patient) => new Date(patient.waiting_since).getTime() > Date.now();
 
 function StatusPill({ patient }) {
   if (patient.status === 'done') {
@@ -27,9 +31,12 @@ function StatusPill({ patient }) {
       </span>
     );
   }
+  if (notDueYet(patient)) {
+    return <span className={`${PILL} border-line bg-subtle text-ink-secondary`}>Not due yet</span>;
+  }
   return (
     <span className={`${PILL} border-warn-line bg-warn-soft text-warn`}>
-      Waiting {waitText(minutesBetween(patient.submitted_at))}
+      Waiting {waitText(minutesBetween(patient.waiting_since))}
     </span>
   );
 }
@@ -61,6 +68,11 @@ function PatientRow({ patient, busy, onMove, onOpenBrief }) {
             {patient.patient} · {patient.age_years} years · for {patient.duration_days} day(s)
           </span>
         </div>
+        {patient.appointment && (
+          <p className="mt-1.5 text-[12.5px] font-medium text-ink">
+            Appointment at {timeLabel(patient.appointment.time)} with {patient.appointment.doctor}
+          </p>
+        )}
         <p className="mt-1.5 line-clamp-3 break-words text-[14px] text-ink">
           “{patient.main_concern}”
         </p>
@@ -119,7 +131,7 @@ function PatientRow({ patient, busy, onMove, onOpenBrief }) {
   );
 }
 
-export function TodayPanel({ today, onOpenBrief }) {
+export function TodayPanel({ today, booked, onOpenBrief, onOpenSchedule }) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState(null);
   const { patients, loaded, failed, reload } = today;
@@ -127,7 +139,7 @@ export function TodayPanel({ today, onOpenBrief }) {
   const waiting = patients.filter((p) => p.status === 'waiting');
   const done = patients.filter((p) => p.status === 'done');
   const active = patients.filter((p) => p.status !== 'done');
-  const longest = Math.max(0, ...waiting.map((p) => minutesBetween(p.submitted_at)));
+  const longest = Math.max(0, ...waiting.map((p) => minutesBetween(p.waiting_since)));
 
   const move = async (patient, step) => {
     setBusyId(patient.intake_id);
@@ -178,11 +190,37 @@ export function TodayPanel({ today, onOpenBrief }) {
         </p>
       )}
 
+      {booked.requests > 0 && (
+        <button
+          type="button"
+          onClick={onOpenSchedule}
+          className="w-full cursor-pointer rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-left text-[13px] font-medium text-warn"
+        >
+          {booked.requests === 1
+            ? '1 booking is waiting for your answer.'
+            : `${booked.requests} bookings are waiting for your answer.`}{' '}
+          <span className="underline">Accept or reject</span>
+        </button>
+      )}
+      {booked.today + booked.later > 0 && (
+        <button
+          type="button"
+          onClick={onOpenSchedule}
+          className="w-full cursor-pointer rounded-xl border border-line bg-elevated px-4 py-3 text-left text-[13px] text-ink transition hover:bg-hover"
+        >
+          Your bookings: <strong className="font-semibold">{booked.today} today</strong> without a
+          form yet, and <strong className="font-semibold">{booked.later} on later days</strong>.
+          Patients join this list when they send their form.{' '}
+          <span className="font-medium underline">Show appointments</span>
+        </button>
+      )}
+
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line px-6 py-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Now</h2>
           <p className="mt-0.5 text-[12.5px] text-ink-muted">
-            Urgent patients come first, then the longest wait. Updates every 15 seconds.
+            Urgent patients come first. Then booked times and walk-ins, by who has waited longest.
+            Updates every 15 seconds.
           </p>
         </div>
         {active.length ? (

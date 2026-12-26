@@ -1,0 +1,361 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { api } from '../lib/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { addDays, dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
+import { HoursForm } from './HoursForm.jsx';
+
+const BUTTON =
+  'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
+const REFRESH_MS = 30000;
+
+function RequestRow({ row, busy, onMark, onOpen }) {
+  const [reason, setReason] = useState(null); // null: not rejecting
+  return (
+    <article className="flex flex-wrap items-start gap-x-5 gap-y-3 border-b border-line px-6 py-4 last:border-b-0">
+      <button type="button" onClick={() => onOpen(row.day)} className="w-28 shrink-0 cursor-pointer text-left" title="Open this day">
+        <span className="block text-[12.5px] text-ink-secondary underline">{dayLabel(row.day)}</span>
+        <span className="block text-[18px] font-semibold tabular-nums text-ink">{timeLabel(row.time)}</span>
+      </button>
+      <div className="min-w-[200px] flex-1">
+        <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
+        <p className="mt-1 break-words text-[13px] text-ink-secondary">
+          {row.reason ? `“${row.reason}”` : 'This patient has withdrawn consent.'}
+        </p>
+      </div>
+      {reason === null ? (
+        <div className="flex gap-2">
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => setReason('')}>
+            Reject
+          </button>
+          <button
+            type="button"
+            className="h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+            disabled={busy || !row.patient}
+            onClick={() => onMark(row, 'accept')}
+          >
+            Accept
+          </button>
+        </div>
+      ) : (
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <input
+            aria-label="Reason for the patient (optional)"
+            autoFocus
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Reason for the patient (optional), e.g. please see a skin doctor"
+            className="h-9 min-w-[240px] flex-1 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+          />
+          <button type="button" className={BUTTON} onClick={() => setReason(null)}>
+            Go back
+          </button>
+          <button
+            type="button"
+            className={`${BUTTON} text-danger`}
+            disabled={busy}
+            onClick={() => onMark(row, 'reject', reason.trim())}
+          >
+            Reject booking
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function BookedRow({ row, busy, onMark, onOpenBrief }) {
+  const [asking, setAsking] = useState(false);
+  const status = statusOf(row.status);
+  const open = row.status === 'booked' || row.status === 'past';
+  const marked = row.status === 'no_show' || (row.status === 'done' && !row.intake_id);
+  return (
+    <article className="flex flex-wrap items-start gap-x-5 gap-y-3 border-b border-line px-6 py-4 last:border-b-0">
+      <div className="w-24 shrink-0">
+        <div className="text-[18px] font-semibold tabular-nums text-ink">{timeLabel(row.time)}</div>
+        <div className="text-[12px] text-ink-muted">{row.minutes} min</div>
+      </div>
+      <div className="min-w-[200px] flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
+          <span className={status.className}>{status.label}</span>
+          {row.token && <span className="text-[12.5px] text-ink-secondary">Token {row.token}</span>}
+        </div>
+        <p className="mt-1 break-words text-[13px] text-ink-secondary">
+          {row.reason ? `“${row.reason}”` : 'This patient has withdrawn consent.'}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {row.intake_id && (
+          <button type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
+            Open brief
+          </button>
+        )}
+        {open && !asking && (
+          <>
+            {!row.started && (
+              <button type="button" className={BUTTON} onClick={() => setAsking(true)}>
+                Cancel
+              </button>
+            )}
+            {row.started && (
+              <>
+                <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'no_show')}>
+                  Did not come
+                </button>
+                <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'done')}>
+                  Done
+                </button>
+              </>
+            )}
+          </>
+        )}
+        {open && asking && (
+          <>
+            <button type="button" className={BUTTON} onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+            <button
+              type="button"
+              className={`${BUTTON} text-danger`}
+              disabled={busy}
+              onClick={() => onMark(row, 'cancel')}
+            >
+              Yes, cancel
+            </button>
+          </>
+        )}
+        {marked && (
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'booked')}>
+            Undo
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function ComingUp({ days, onOpen }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+      <div className="border-b border-line px-6 py-4">
+        <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Coming up</h2>
+        <p className="mt-0.5 text-[12.5px] text-ink-muted">
+          Bookings on other days. Select a day to open it.
+        </p>
+      </div>
+      {days.length ? (
+        days.map(({ day, count, first }) => (
+          <button
+            key={day}
+            type="button"
+            onClick={() => onOpen(day)}
+            className="flex w-full cursor-pointer flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-6 py-3.5 text-left transition last:border-b-0 hover:bg-hover"
+          >
+            <span className="w-24 shrink-0 text-[14px] font-semibold text-ink">{dayLabel(day)}</span>
+            <span className="w-20 shrink-0 text-[13px] text-ink">{count} booked</span>
+            <span className="min-w-0 flex-1 break-words text-[13px] text-ink-secondary">
+              {first.map((p) => `${timeLabel(p.time)} ${p.patient || '(details hidden)'}`).join(', ')}
+              {count > first.length && ` and ${count - first.length} more`}
+            </span>
+          </button>
+        ))
+      ) : (
+        <p className="px-6 py-4 text-[13px] text-ink-secondary">No bookings on other days.</p>
+      )}
+    </section>
+  );
+}
+
+/** One doctor's own appointments, day by day. */
+export function SchedulePanel({ onOpenBrief }) {
+  const { showToast } = useToast();
+  const [day, setDay] = useState(null); // null means today
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await api.schedule(day);
+      setData(next);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [day]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const run = async (action, fallback) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      showToast(err.message || fallback, 'danger');
+    }
+    await load();
+    setBusy(false);
+  };
+
+  const mark = (row, step, reason) =>
+    run(() => api.markAppointment(row.id, step, reason), 'Could not update this.');
+
+  if (!data) {
+    return (
+      <p className="text-[13px] text-ink-secondary">
+        {failed ? 'Appointments could not be loaded.' : 'Loading…'}
+      </p>
+    );
+  }
+  if (!data.hours || editing) {
+    return (
+      <HoursForm
+        hours={data.hours}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false);
+          load();
+        }}
+      />
+    );
+  }
+
+  const shown = day || data.today;
+  const current = data.day === shown; // false while another day is loading
+  const rows = current ? data.appointments : [];
+  const count = (...states) => rows.filter((r) => states.includes(r.status)).length;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Previous day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, -1))}>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="min-w-[150px] text-center text-[15px] font-semibold text-ink">
+            {shown === data.today ? 'Today, ' : ''}
+            {dayLabel(shown)}
+          </span>
+          <button type="button" aria-label="Next day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, 1))}>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          {shown !== data.today && (
+            <button type="button" className={BUTTON} onClick={() => setDay(null)}>
+              Today
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2">
+          {shown >= data.today && current && (
+            <button
+              type="button"
+              className={BUTTON}
+              disabled={busy}
+              onClick={() =>
+                run(() => api.setDayOff(shown, !data.day_off), 'Could not change this day.')
+              }
+            >
+              {data.day_off ? 'Open this day again' : 'Take this day off'}
+            </button>
+          )}
+          <button type="button" className={BUTTON} onClick={() => setEditing(true)}>
+            Change hours
+          </button>
+        </div>
+      </div>
+
+      {failed && (
+        <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger">
+          Could not refresh. This list may be out of date.
+        </p>
+      )}
+      {current && data.day_off && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          You are off on this day, so nobody can book it.
+          {count('booked', 'requested') > 0 && ' Patients who booked before are still here. Cancel or reject them so that they are told.'}
+        </p>
+      )}
+      {!api.isLive() && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          Demo mode. You are {data.hours.display_name}, and you only see bookings made for this
+          doctor in demo mode in this same browser. Bookings made with a real account are not shown.
+        </p>
+      )}
+      {!data.hours.accepting && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          Online booking is switched off. You can switch it on under Change hours.
+        </p>
+      )}
+
+      {data.requests.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-warn-line bg-elevated">
+          <div className="border-b border-warn-line bg-warn-soft px-6 py-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-warn">
+              Waiting for your answer ({data.requests.length})
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-warn">
+              New bookings on any day. The time is held until you answer or the time passes.
+            </p>
+          </div>
+          {data.requests.map((row) => (
+            <RequestRow key={row.id} row={row} busy={busy} onMark={mark} onOpen={setDay} />
+          ))}
+        </section>
+      )}
+
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-4">
+        {[
+          ['Booked', rows.length - count('requested', 'expired')],
+          ['Form sent', count('form_sent', 'with_doctor')],
+          ['Did not come', count('no_show')],
+          ['Free times left', data.free],
+        ].map(([label, value]) => (
+          <div key={label} className="px-6 py-5">
+            <div className="text-[12px] font-medium text-ink-muted">{label}</div>
+            <div className="mt-1.5 text-[24px] font-medium leading-none tabular-nums text-ink">
+              {current ? value : '–'}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+        <div className="border-b border-line px-6 py-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+            {data.hours.display_name}
+          </h2>
+          <p className="mt-0.5 text-[12.5px] text-ink-muted">
+            On the day, patients who send their form also appear in Today&apos;s patients.
+          </p>
+        </div>
+        {rows.length ? (
+          rows.map((row) => (
+            <BookedRow
+              key={row.id}
+              row={row}
+              busy={busy}
+              onOpenBrief={onOpenBrief}
+              onMark={mark}
+            />
+          ))
+        ) : (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <CalendarDays className="h-5 w-5 text-ink-muted" />
+            <p className="text-[13px] text-ink-secondary">
+              {current ? 'No appointments on this day.' : 'Loading…'}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <ComingUp days={data.coming_up} onOpen={setDay} />
+    </>
+  );
+}

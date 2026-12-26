@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Check,
   ClipboardList,
   FileText,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
@@ -56,6 +58,12 @@ export function PatientDashboard() {
   ];
   const [safetyResult, setSafetyResult] = useState(null);
 
+  // Appointments that are still to come, for the number in the menu
+  const [bookedCount, setBookedCount] = useState(0);
+  const countBooked = useCallback((rows) => {
+    setBookedCount(rows.filter((r) => ['requested', 'booked', 'form_sent'].includes(r.status)).length);
+  }, []);
+
   // Knowledge state
   const [kbResults, setKbResults] = useState(null);
   const [sourcesData, setSourcesData] = useState(null);
@@ -83,11 +91,12 @@ export function PatientDashboard() {
       ]);
       setIntakes(Array.isArray(list) ? list : []);
       if (cons) setConsent(cons);
+      api.myAppointments().then(countBooked).catch(() => {});
       setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
       showToast(err.message || 'Could not load intakes.', 'danger');
     }
-  }, [showToast]);
+  }, [showToast, countBooked]);
 
   useEffect(() => {
     loadData();
@@ -279,6 +288,7 @@ export function PatientDashboard() {
 
   const navItems = [
     { key: 'overview', label: 'Overview', icon: Home },
+    { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
     { key: 'intake', label: 'New intake', icon: Plus },
     { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
     { key: 'guides', label: 'Health guides', icon: BookOpen },
@@ -287,6 +297,7 @@ export function PatientDashboard() {
 
   const titles = {
     overview: 'Overview',
+    appointments: 'Appointments',
     intake: 'New intake',
     detail: 'Intake details',
     reports: 'Reports & prescriptions',
@@ -451,6 +462,17 @@ export function PatientDashboard() {
             )}
           </section>
         </>
+      )}
+
+      {tab === 'appointments' && (
+        <AppointmentsPanel
+          consentGranted={consent.granted}
+          onChanged={countBooked}
+          onSendForm={(reason) => {
+            setConcern(reason);
+            handleNav('intake');
+          }}
+        />
       )}
 
       {tab === 'intake' && (
