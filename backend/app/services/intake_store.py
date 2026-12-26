@@ -7,6 +7,7 @@ from backend.app.models import IntakeRecord
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit, authenticate, has_consent
 from backend.app.services.handover_service import open_handover
+from backend.app.services.visit_service import give_token
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,9 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
             if record.escalated:
                 session.flush()
                 open_handover(session, record.id)
-            return "saved", record.id
+        # A separate step, so a token problem can never lose the intake.
+        give_token(factory, intake_id)
+        return "saved", intake_id
     except Exception as exc:
         # Log the error type only: the details can contain patient text.
         logger.error("intake save failed: %s", type(exc).__name__)

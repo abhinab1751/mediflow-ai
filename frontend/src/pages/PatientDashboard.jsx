@@ -18,6 +18,7 @@ import {
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
+import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
@@ -347,7 +348,7 @@ export function PatientDashboard() {
 
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
             {[
-              { label: 'Total intakes', value: intakes.length, sub: 'Submitted in workspace' },
+              { label: 'Total intakes', value: intakes.length, sub: 'Sent to the clinic' },
               { label: 'Reviewed by clinician', value: reviewedCount, sub: 'Approved or returned' },
               { label: 'Urgent escalations', value: escalatedCount, sub: 'Stopped by safety rules' },
             ].map((k, idx) => (
@@ -373,7 +374,7 @@ export function PatientDashboard() {
                   Your intakes
                 </h2>
                 <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                  Select any record to inspect workflow status and drafts.
+                  Select one to see its progress and the clinic's reply.
                 </p>
               </div>
               <button
@@ -410,6 +411,7 @@ export function PatientDashboard() {
                           <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
                             ID · {item.id.slice(0, 8)}
                           </div>
+                          <VisitLine visit={item.visit} urgent={item.escalated} className="mt-1.5" />
                           {item.clinician_note && (
                             <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink">
                               <MessageSquare className="h-3.5 w-3.5" />
@@ -441,7 +443,7 @@ export function PatientDashboard() {
                 </div>
                 <h3 className="text-[15px] font-semibold text-ink">No intakes yet</h3>
                 <p className="max-w-sm text-[13px] text-ink-secondary">
-                  Submit your first structured intake to run the safety check and prepare a draft for clinician review.
+                  Tell the clinic what is wrong. We check for urgent warning signs first, then send it to a doctor.
                 </p>
               </div>
             )}
@@ -454,7 +456,7 @@ export function PatientDashboard() {
           <div className="flex items-start gap-3 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink-secondary">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
             <div>
-              <strong className="font-semibold text-ink">Synthetic data only.</strong> Do not enter
+              <strong className="font-semibold text-ink">Test version: use made-up details only.</strong> Do not enter
               names, phone numbers, email addresses, or home addresses. For emergencies, call{' '}
               <strong className="font-semibold text-ink">112</strong> immediately.
             </div>
@@ -520,7 +522,7 @@ export function PatientDashboard() {
                 Submit structured intake
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                Matches the backend safety check and IntakeSubmission schema.
+                Your answers are checked for urgent warning signs, then sent to the clinic.
               </p>
             </div>
             <form onSubmit={submitIntake} className="flex flex-col gap-5 p-6">
@@ -629,7 +631,7 @@ export function PatientDashboard() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-[12px] text-ink-muted">
-                  Deterministic red-flag rules run before any AI draft is created.
+                  Urgent warning signs are checked before any AI summary is written.
                 </span>
                 <button
                   type="submit"
@@ -698,6 +700,14 @@ export function PatientDashboard() {
               <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 p-6 text-[13px]">
                 <dt className="font-medium text-ink-muted">Main concern</dt>
                 <dd className="text-ink">{selected.main_concern}</dd>
+                {selected.visit && (
+                  <>
+                    <dt className="font-medium text-ink-muted">Today&apos;s visit</dt>
+                    <dd>
+                      <VisitLine visit={selected.visit} urgent={selected.escalated} />
+                    </dd>
+                  </>
+                )}
                 <dt className="font-medium text-ink-muted">Submitted</dt>
                 <dd className="text-ink">{formatDate(selected.submitted_at)}</dd>
                 {selected.age_years !== undefined && (
@@ -880,7 +890,7 @@ export function PatientDashboard() {
                 </h2>
                 <p className="mt-0.5 text-[12.5px] text-ink-muted">
                   AI prepares a confirmation summary for you first. Nothing is sent to the clinic
-                  until you confirm. (Synthetic data only.)
+                  until you confirm. Use made-up details only.
                 </p>
               </div>
               <form onSubmit={handleAnalyzeReport} className="flex flex-col gap-4 p-6">
@@ -978,7 +988,7 @@ export function PatientDashboard() {
                     maxLength={12000}
                     value={reportText}
                     onChange={(e) => setReportText(e.target.value)}
-                    placeholder={`Paste synthetic findings or prescription lines, e.g.:\nHemoglobin: 10.8 g/dL (Low)\nVitamin D: 18 ng/mL (Low)\nParacetamol 500 mg twice daily for 3 days`}
+                    placeholder={`Paste made-up findings or prescription lines, e.g.:\nHemoglobin: 10.8 g/dL (Low)\nVitamin D: 18 ng/mL (Low)\nParacetamol 500 mg twice daily for 3 days`}
                     className="min-h-[132px] resize-y rounded-lg border border-line bg-surface p-3 text-[13.5px] leading-relaxed text-ink outline-none placeholder:text-ink-muted focus:border-ink"
                   />
                 </div>
@@ -1107,7 +1117,7 @@ export function PatientDashboard() {
               </li>
               <li className="flex items-center gap-2.5">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-ink" />
-                Emergency red-flag checks run deterministically without waiting for AI or database access.
+                Urgent warning signs are checked first, so an alert never has to wait for a doctor or for consent.
               </li>
             </ul>
           </section>

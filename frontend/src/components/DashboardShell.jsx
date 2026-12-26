@@ -129,11 +129,11 @@ export function DashboardShell({
 
           <div className="flex items-center gap-2.5">
             <span
-              title={live ? 'Connected to FastAPI backend' : 'Running with synthetic demo data'}
+              title={live ? 'Connected to the clinic server' : 'Using made-up data saved in this browser'}
               className="hidden h-7 items-center gap-1.5 rounded-full border border-line bg-elevated px-2.5 text-[11.5px] font-medium text-ink-secondary sm:inline-flex"
             >
               <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-success' : 'bg-warn'}`} />
-              {live ? 'Live API' : 'Demo mode'}
+              {live ? 'Online' : 'Demo mode'}
             </span>
             {topbarAction}
           </div>

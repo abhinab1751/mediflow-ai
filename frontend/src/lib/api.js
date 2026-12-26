@@ -129,6 +129,19 @@ export const api = {
     return request('/review/escalated');
   },
 
+  async todaysPatients() {
+    if (!isLive()) return demoStore.listToday();
+    return request('/review/today');
+  },
+
+  // step is call, done or waiting
+  async movePatient(intakeId, step) {
+    if (!isLive()) {
+      return demoStore.movePatient(intakeId, step, getStoredSession()?.username);
+    }
+    return request(`/review/today/${encodeURIComponent(intakeId)}/${step}`, { method: 'POST' });
+  },
+
   async getHandover(intakeId) {
     if (!isLive()) return demoStore.getHandover(intakeId);
     return request(`/intakes/${encodeURIComponent(intakeId)}/handover`);
@@ -247,7 +260,7 @@ export const api = {
         kind: ext === 'pdf' ? 'pdf' : 'image',
         extracted_text: '',
         notice:
-          'File attached in demo mode. Switch to Live API for automatic PDF text extraction, or paste key lines below.',
+          'File attached in demo mode. Sign in with a real account for automatic PDF text extraction, or paste key lines below.',
       };
     }
 

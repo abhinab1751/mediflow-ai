@@ -163,12 +163,12 @@ function initialState() {
         created_at: nowMinusHours(2.8),
         content: {
           summary:
-            '32-year-old synthetic patient reports a mild sore throat and fatigue for 4 days. No configured warning signs were selected or detected.',
+            '32-year-old patient reports a mild sore throat and fatigue for 4 days. No warning signs were selected or detected.',
           points: [
             { statement: 'Patient age reported as 32 years.', source: 'age_years' },
             { statement: 'Symptoms have lasted 4 days.', source: 'duration_days' },
             { statement: 'Reports mild sore throat and feeling tired; water provides brief relief.', source: 'main_concern' },
-            { statement: 'No configured red-flag warning signs were reported.', source: 'warning_signs' },
+            { statement: 'No warning signs were reported.', source: 'warning_signs' },
           ],
           uncertainties: [
             'Temperature and presence of fever were not reported.',
@@ -215,7 +215,7 @@ function initialState() {
         created_at: nowMinusHours(27.5),
         content: {
           summary:
-            '29-year-old synthetic patient reports trouble falling asleep on weeknights for 10 days with non-restorative sleep. No warning signs reported.',
+            '29-year-old patient reports trouble falling asleep on weeknights for 10 days with non-restorative sleep. No warning signs reported.',
           points: [
             { statement: 'Patient age reported as 29 years.', source: 'age_years' },
             { statement: 'Duration reported as 10 days.', source: 'duration_days' },
@@ -225,7 +225,7 @@ function initialState() {
         },
         final_content: {
           summary:
-            '29-year-old synthetic patient reports trouble falling asleep on weeknights for 10 days with non-restorative sleep. No warning signs reported.',
+            '29-year-old patient reports trouble falling asleep on weeknights for 10 days with non-restorative sleep. No warning signs reported.',
           points: [
             { statement: 'Patient age reported as 29 years.', source: 'age_years' },
             { statement: 'Duration reported as 10 days.', source: 'duration_days' },
@@ -322,6 +322,34 @@ function clinicianNote(state, intakeId) {
   return notes.length ? { text: notes[0].patient_note, written_at: notes[0].at } : null;
 }
 
+// Like the server: numbers start again every day, and an intake keeps the number it got.
+function giveTokens(state) {
+  const today = new Date().toDateString();
+  const missing = state.intakes
+    .filter((i) => !i.visit && new Date(i.submitted_at).toDateString() === today)
+    .sort((a, b) => a.submitted_at.localeCompare(b.submitted_at));
+  for (const intake of missing) {
+    const used = state.intakes.filter((i) => i.visit?.day === today).map((i) => i.visit.token);
+    intake.visit = { day: today, token: Math.max(0, ...used) + 1 };
+  }
+}
+
+function visitStatus(visit) {
+  if (visit?.done_at) return 'done';
+  return visit?.called_at ? 'with_doctor' : 'waiting';
+}
+
+function patientVisit(intake) {
+  if (intake.visit?.day !== new Date().toDateString()) return null;
+  return { token: intake.visit.token, status: visitStatus(intake.visit) };
+}
+
+function visitError(message) {
+  const err = new Error(message);
+  err.status = 409;
+  return err;
+}
+
 export const demoStore = {
   getConsent: () => load().consent,
 
@@ -341,6 +369,7 @@ export const demoStore = {
       submitted_at: r.submitted_at,
       workflow_status: r.workflow_status,
       clinician_note: clinicianNote(state, r.id),
+      visit: patientVisit(r),
     }));
   },
 
@@ -348,7 +377,7 @@ export const demoStore = {
     const state = load();
     const r = state.intakes.find((x) => x.id === intakeId);
     if (!r) throw new Error('Intake not found.');
-    return { ...r, clinician_note: clinicianNote(state, intakeId) };
+    return { ...r, clinician_note: clinicianNote(state, intakeId), visit: patientVisit(r) };
   },
 
   submitIntake(intake, username = 'patient_demo') {
@@ -382,6 +411,7 @@ export const demoStore = {
           : null,
     };
     state.intakes.unshift(record);
+    giveTokens(state);
 
     if (!safety.escalate) {
       const draftId = makeId('drf');
@@ -397,12 +427,12 @@ export const demoStore = {
         prompt_version: '1.0',
         created_at: submittedAt,
         content: {
-          summary: `${record.age_years}-year-old synthetic patient reports concern lasting ${record.duration_days} day(s): "${record.main_concern.slice(0, 140)}". No configured warning signs detected.`,
+          summary: `${record.age_years}-year-old patient reports a concern lasting ${record.duration_days} day(s): "${record.main_concern.slice(0, 140)}". No warning signs detected.`,
           points: [
             { statement: `Patient age reported as ${record.age_years} years.`, source: 'age_years' },
             { statement: `Reported duration: ${record.duration_days} day(s).`, source: 'duration_days' },
             { statement: record.main_concern.slice(0, 220), source: 'main_concern' },
-            { statement: 'No configured warning signs reported.', source: 'warning_signs' },
+            { statement: 'No warning signs reported.', source: 'warning_signs' },
           ],
           uncertainties: ['Additional clinical context must be gathered by a qualified clinician.'],
         },
@@ -584,6 +614,68 @@ export const demoStore = {
     row.reviewed_at = new Date().toISOString();
     save(state);
     return { ...row };
+  },
+
+  listToday() {
+    const state = load();
+    giveTokens(state);
+    save(state);
+    if (!state.consent.granted) return [];
+    const today = new Date().toDateString();
+    const dayAgo = Date.now() - 24 * 3600 * 1000;
+    const group = (p) =>
+      ({ done: 3, with_doctor: 1, waiting: p.urgent ? 0 : 2 })[p.status];
+    return state.intakes
+      .filter(
+        (i) =>
+          new Date(i.submitted_at).toDateString() === today ||
+          (i.escalated && !i.visit?.done_at && new Date(i.submitted_at).getTime() >= dayAgo),
+      )
+      .map((i) => {
+        const draft = state.drafts.find((d) => d.intake_id === i.id);
+        return {
+          intake_id: i.id,
+          token: i.visit?.token ?? null,
+          from_earlier_day: Boolean(i.visit && i.visit.day !== today),
+          status: visitStatus(i.visit),
+          urgent: i.escalated,
+          patient: i.patient,
+          age_years: i.age_years,
+          main_concern: i.main_concern,
+          duration_days: i.duration_days,
+          pregnancy_status: i.pregnancy_status || null,
+          safety_flags: i.flags,
+          // Demo mode has no AI check, so it must not look like one said "clear".
+          ai_check: i.escalated ? 'not_needed' : 'demo',
+          submitted_at: i.submitted_at,
+          called_at: i.visit?.called_at || null,
+          called_by: i.visit?.called_by || null,
+          done_at: i.visit?.done_at || null,
+          draft_id: draft?.draft_id || null,
+          draft_status: draft?.review_status || null,
+        };
+      })
+      .sort((a, b) => group(a) - group(b) || a.submitted_at.localeCompare(b.submitted_at));
+  },
+
+  movePatient(intakeId, step, clinician = 'clinician_demo') {
+    const state = load();
+    const visit = state.intakes.find((i) => i.id === intakeId)?.visit;
+    if (!visit) throw new Error('Patient not found.');
+    const now = new Date().toISOString();
+    if (step === 'call') {
+      if (visit.done_at || (visit.called_at && visit.called_by !== clinician)) {
+        throw visitError('Another doctor has already called or finished this patient.');
+      }
+      visit.called_at ||= now;
+      visit.called_by = clinician;
+    } else if (step === 'done') {
+      visit.done_at ||= now;
+    } else {
+      visit.called_at = visit.called_by = visit.done_at = null;
+    }
+    save(state);
+    return { intake_id: intakeId, status: visitStatus(visit) };
   },
 
   getHandover(intakeId) {

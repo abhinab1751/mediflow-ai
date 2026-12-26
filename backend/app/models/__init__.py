@@ -6,10 +6,11 @@ from backend.app.models.intake import IntakeRecord
 from backend.app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from backend.app.models.report import PatientReport
 from backend.app.models.research import ResearchNote
+from backend.app.models.visit import Visit
 from backend.app.models.workflow import WorkflowRun
 
 __all__ = [
     "AuditEvent", "Base", "ConsentRecord", "DraftSummary", "Handover", "IntakeRecord",
     "KnowledgeChunk", "KnowledgeSource", "PatientReport", "ResearchNote", "ReviewAction", "User",
-    "WorkflowRun",
+    "Visit", "WorkflowRun",
 ]

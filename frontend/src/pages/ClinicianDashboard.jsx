@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
@@ -20,6 +21,8 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
+import { TodayPanel } from '../components/TodayPanel.jsx';
+import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
 
@@ -27,7 +30,7 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('queue'); // queue | escalated | reports | report_detail | review | history | knowledge
+  const [tab, setTab] = useState('today'); // today | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
   const [reportRows, setReportRows] = useState([]);
@@ -37,6 +40,8 @@ export function ClinicianDashboard() {
   const [historyRows, setHistoryRows] = useState([]);
   const [reviewedTotal, setReviewedTotal] = useState(0);
   const [filterText, setFilterText] = useState('');
+  const today = useTodaysPatients();
+  const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | today
 
   // Draft review state
   const [detail, setDetail] = useState(null);
@@ -73,7 +78,7 @@ export function ClinicianDashboard() {
     loadQueue();
   }, [loadQueue]);
 
-  const openReview = async (draftId) => {
+  const openReview = async (draftId, from = 'queue') => {
     try {
       const d = await api.reviewDetail(draftId);
       setDetail(d);
@@ -87,6 +92,7 @@ export function ClinicianDashboard() {
       setEditedUncertainties((base.uncertainties || []).join('\n'));
       setReviewComment('');
       setPatientNote('');
+      setReviewFrom(from);
       setTab('review');
     } catch (err) {
       showToast(err.message || 'Could not open draft.', 'danger');
@@ -95,6 +101,7 @@ export function ClinicianDashboard() {
 
   const handleNav = async (next) => {
     setTab(next);
+    if (next === 'today') today.reload();
     if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
@@ -198,8 +205,8 @@ export function ClinicianDashboard() {
 
     try {
       await api.approveDraft(detail.draft.draft_id, reviewComment, edited, patientNote);
-      showToast(edited ? 'Draft approved with edits.' : 'Draft approved.');
-      setTab('queue');
+      showToast(edited ? 'Summary approved with edits.' : 'Summary approved.');
+      setTab(reviewFrom);
       loadQueue();
     } catch (err) {
       showToast(err.message || 'Could not approve draft.', 'danger');
@@ -214,8 +221,8 @@ export function ClinicianDashboard() {
     }
     try {
       await api.rejectDraft(detail.draft.draft_id, reviewComment, patientNote);
-      showToast('Draft rejected.');
-      setTab('queue');
+      showToast('Summary rejected.');
+      setTab(reviewFrom);
       loadQueue();
     } catch (err) {
       showToast(err.message || 'Could not reject draft.', 'danger');
@@ -232,8 +239,16 @@ export function ClinicianDashboard() {
 
   const pendingReportsCount = reportRows.filter((r) => r.status === 'submitted_for_review').length;
 
+  const urgentWaiting = today.patients.filter((p) => p.urgent && p.status === 'waiting').length;
+
   const navItems = [
-    { key: 'queue', label: 'Review queue', icon: ClipboardList, count: queue.length },
+    {
+      key: 'today',
+      label: "Today's patients",
+      icon: Users,
+      count: today.patients.filter((p) => p.status !== 'done').length,
+    },
+    { key: 'queue', label: 'AI summaries', icon: ClipboardList, count: queue.length },
     { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
     { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
     { key: 'history', label: 'Review history', icon: History, count: reviewedTotal },
@@ -241,11 +256,12 @@ export function ClinicianDashboard() {
   ];
 
   const titles = {
-    queue: 'Review queue',
+    today: "Today's patients",
+    queue: 'AI summaries',
     reports: 'Patient reports',
     report_detail: 'Report summary',
     escalated: 'Urgent escalations',
-    review: 'Draft review',
+    review: 'Summary review',
     history: 'Review history',
     knowledge: 'Knowledge library',
   };
@@ -255,7 +271,7 @@ export function ClinicianDashboard() {
       roleLabel="Clinician"
       navItems={navItems}
       activeKey={
-        tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
+        tab === 'review' ? reviewFrom : tab === 'report_detail' ? 'reports' : tab
       }
       onNav={handleNav}
       title={titles[tab]}
@@ -263,11 +279,11 @@ export function ClinicianDashboard() {
         tab === 'review' ? (
           <button
             type="button"
-            onClick={() => handleNav('queue')}
+            onClick={() => handleNav(reviewFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to queue</span>
+            <span>{reviewFrom === 'today' ? "Back to today's patients" : 'Back to summaries'}</span>
           </button>
         ) : tab === 'report_detail' ? (
           <button
@@ -281,7 +297,10 @@ export function ClinicianDashboard() {
         ) : (
           <button
             type="button"
-            onClick={loadQueue}
+            onClick={() => {
+              loadQueue();
+              today.reload();
+            }}
             className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             Refresh
@@ -289,6 +308,26 @@ export function ClinicianDashboard() {
         )
       }
     >
+      {tab !== 'today' && urgentWaiting > 0 && (
+        <button
+          type="button"
+          onClick={() => handleNav('today')}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            {urgentWaiting === 1
+              ? '1 urgent patient is waiting.'
+              : `${urgentWaiting} urgent patients are waiting.`}{' '}
+            Show today&apos;s patients
+          </span>
+        </button>
+      )}
+
+      {tab === 'today' && (
+        <TodayPanel today={today} onOpenSummary={(draftId) => openReview(draftId, 'today')} />
+      )}
+
       {tab === 'queue' && (
         <>
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
@@ -296,9 +335,9 @@ export function ClinicianDashboard() {
               { label: 'Pending review', value: queue.length, sub: 'Awaiting clinician decision' },
               { label: 'Reviewed', value: reviewedTotal, sub: 'Approved or rejected drafts' },
               {
-                label: 'Queue mode',
-                value: 'Human-in-loop',
-                sub: 'Drafts never auto-approve',
+                label: 'Who decides',
+                value: 'Always a doctor',
+                sub: 'AI summaries are never approved automatically',
                 small: true,
               },
             ].map((k, idx) => (
@@ -421,8 +460,7 @@ export function ClinicianDashboard() {
                     Patient input
                   </h2>
                   <p className="mt-0.5 text-[12px] text-ink-muted">
-                    Synthetic user: {detail.patient_input.patient} · Rules{' '}
-                    {detail.patient_input.safety_rules_version}
+                    Patient: {detail.patient_input.patient}
                   </p>
                 </div>
                 <StatusBadge status={detail.draft.review_status} />
@@ -980,7 +1018,7 @@ export function ClinicianDashboard() {
                             {row.main_concern}
                           </div>
                           <div className="mt-0.5 text-[12px] text-ink-muted">
-                            {row.patient} · Rules {row.safety_rules_version}
+                            {row.patient}
                           </div>
                         </td>
                         <td className="px-6 py-4">
