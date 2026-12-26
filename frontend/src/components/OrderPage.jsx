@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import { Printer } from 'lucide-react';
+import { api } from '../lib/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { TestOrderSheet } from './TestOrderSheet.jsx';
+
+const BUTTON =
+  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
+
+/** One sent order on the doctor's side: its results, closing it, or cancelling it. */
+export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
+  const { showToast } = useToast();
+  const [reason, setReason] = useState(null); // null: not cancelling
+  const [busy, setBusy] = useState(false);
+
+  const step = async (name) => {
+    setBusy(true);
+    try {
+      onChanged(await api.stepTestOrder(order.id, name, (reason || '').trim()));
+      showToast(
+        { complete: 'Marked as complete.', reopen: 'Open again.', cancel: 'Cancelled. The patient can see this.' }[name],
+      );
+      setReason(null);
+    } catch (err) {
+      showToast(err.message || 'Could not update this order.', 'danger');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          Close
+        </button>
+        <button type="button" className={BUTTON} onClick={() => window.print()}>
+          <Printer className="h-3.5 w-3.5" />
+          Print
+        </button>
+        {mine && order.status === 'complete' && (
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => step('reopen')}>
+            Open it again
+          </button>
+        )}
+        {mine && order.results.length > 0 && ['result_in', 'result_seen'].includes(order.status) && (
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
+            All results are in, mark as complete
+          </button>
+        )}
+        {mine && order.status === 'ordered' && reason === null && (
+          <>
+            <button type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
+              Close without a result
+            </button>
+            <button type="button" className={BUTTON} onClick={() => setReason('')}>
+              Cancel this order
+            </button>
+          </>
+        )}
+      </div>
+      {reason !== null && (
+        <div className="flex flex-col gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3.5 print:hidden">
+          <label htmlFor="order_cancel_reason" className="text-[13px] font-medium text-danger">
+            Why? The patient will read this.
+          </label>
+          <input
+            id="order_cancel_reason"
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none focus:border-ink"
+          />
+          <div className="flex gap-2">
+            <button type="button" className={BUTTON} onClick={() => setReason(null)}>
+              Keep it
+            </button>
+            <button
+              type="button"
+              className={`${BUTTON} text-danger`}
+              disabled={busy || reason.trim().length < 3}
+              onClick={() => step('cancel')}
+            >
+              Yes, cancel it
+            </button>
+          </div>
+        </div>
+      )}
+      {order.results.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-elevated print:hidden">
+          <h2 className="border-b border-line px-6 py-4 text-[15px] font-semibold tracking-[-0.02em] text-ink">
+            Results from the patient
+          </h2>
+          {order.results.map((result) => (
+            <button
+              key={result.report_id}
+              type="button"
+              onClick={() => onOpenReport(result.report_id)}
+              className="flex w-full cursor-pointer flex-wrap justify-between gap-3 border-b border-line px-6 py-3.5 text-left text-[13.5px] transition last:border-b-0 hover:bg-hover"
+            >
+              <span className="min-w-0 break-words font-medium text-ink">
+                {result.title}
+                {result.urgent && <span className="text-danger"> · Urgent wording</span>}
+              </span>
+              <span className={result.status === 'submitted_for_review' ? 'font-medium text-danger' : 'text-ink-secondary'}>
+                {{ submitted_for_review: 'Read it', reviewed: 'Read', needs_clarification: 'You asked a question' }[result.status]}
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
+      <TestOrderSheet order={order} />
+    </>
+  );
+}

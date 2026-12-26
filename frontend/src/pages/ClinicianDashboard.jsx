@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Download,
   FileText,
+  FlaskConical,
   History,
   Info,
   Plus,
@@ -25,8 +26,11 @@ import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
 import { SchedulePanel } from '../components/SchedulePanel.jsx';
+import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
+import { TestsPanel } from '../components/TestsPanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
+import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
@@ -35,18 +39,20 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('today'); // today | schedule | brief | prescription | queue | escalated | reports | report_detail | review | history | knowledge
+  const [tab, setTab] = useState('today'); // today | schedule | brief | prescription | order | tests | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
   const [reportRows, setReportRows] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [selectedReportFile, setSelectedReportFile] = useState(null); // { url, contentType }
+  const [reportFrom, setReportFrom] = useState('reports'); // where "Back" goes: reports | tests | order
   const [reportComment, setReportComment] = useState('');
   const [historyRows, setHistoryRows] = useState([]);
   const [reviewedTotal, setReviewedTotal] = useState(0);
   const [filterText, setFilterText] = useState('');
   const today = useTodaysPatients();
   const booked = useBookedCounts();
+  const testOrders = useTestOrders();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [briefId, setBriefId] = useState(null); // the intake shown in the brief
   const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule
@@ -111,6 +117,7 @@ export function ClinicianDashboard() {
     setTab(next);
     if (next === 'today') today.reload();
     booked.reload();
+    if (next === 'tests') testOrders.reload();
     if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
@@ -129,7 +136,8 @@ export function ClinicianDashboard() {
     };
   }, [selectedReportFile]);
 
-  const openReportDetail = async (row) => {
+  const openReportDetail = async (row, from = 'reports') => {
+    setReportFrom(from);
     if (selectedReportFile?.url) URL.revokeObjectURL(selectedReportFile.url);
     setSelectedReportFile(null);
     setSelectedReport(row);
@@ -142,6 +150,17 @@ export function ClinicianDashboard() {
       } catch (err) {
         showToast(err.message || 'Could not load attached file.', 'danger');
       }
+    }
+  };
+
+  const openResult = async (reportId, from) => {
+    try {
+      const rows = await api.listClinicReports();
+      const row = rows.find((r) => r.report_id === reportId);
+      if (!row) throw new Error('This result can no longer be opened.');
+      openReportDetail(row, from);
+    } catch (err) {
+      showToast(err.message || 'Could not open this result.', 'danger');
     }
   };
 
@@ -158,6 +177,7 @@ export function ClinicianDashboard() {
         status === 'reviewed' ? 'Report marked as reviewed.' : 'Requested clarification from patient.',
       );
       loadQueue();
+      testOrders.reload();
     } catch (err) {
       showToast(err.message || 'Could not update report.', 'danger');
     }
@@ -256,7 +276,7 @@ export function ClinicianDashboard() {
 
   // Someone else than the patient whose brief is open.
   const urgentWaiting = today.patients.filter(
-    (p) => p.urgent && p.status === 'waiting' && !(['brief', 'prescription'].includes(tab) && p.intake_id === briefId),
+    (p) => p.urgent && p.status === 'waiting' && !(['brief', 'prescription', 'order'].includes(tab) && p.intake_id === briefId),
   ).length;
 
   const navItems = [
@@ -267,6 +287,7 @@ export function ClinicianDashboard() {
       count: today.patients.filter((p) => p.status !== 'done').length,
     },
     { key: 'schedule', label: 'Appointments', icon: CalendarDays, count: booked.today + booked.later + booked.requests },
+    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.toRead },
     { key: 'queue', label: 'AI summaries', icon: ClipboardList, count: queue.length },
     { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
     { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
@@ -279,6 +300,8 @@ export function ClinicianDashboard() {
     schedule: 'Your appointments',
     brief: 'Patient brief',
     prescription: 'Prescription',
+    order: 'Order tests',
+    tests: 'Tests',
     queue: 'AI summaries',
     reports: 'Patient reports',
     report_detail: 'Report summary',
@@ -293,14 +316,14 @@ export function ClinicianDashboard() {
       roleLabel="Clinician"
       navItems={navItems}
       activeKey={
-        tab === 'brief' || tab === 'prescription' || (tab === 'review' && reviewFrom === 'brief')
+        ['brief', 'prescription', 'order'].includes(tab) || (tab === 'review' && reviewFrom === 'brief')
           ? briefFrom
-          : tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
+          : tab === 'review' ? 'queue' : tab === 'report_detail' ? (reportFrom === 'reports' ? 'reports' : 'tests') : tab
       }
       onNav={handleNav}
       title={titles[tab]}
       topbarAction={
-        tab === 'prescription' ? (
+        tab === 'prescription' || tab === 'order' ? (
           <button
             type="button"
             onClick={() => setTab('brief')}
@@ -330,11 +353,11 @@ export function ClinicianDashboard() {
         ) : tab === 'report_detail' ? (
           <button
             type="button"
-            onClick={() => handleNav('reports')}
+            onClick={() => handleNav(reportFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to reports</span>
+            <span>{reportFrom === 'reports' ? 'Back to reports' : 'Back to tests'}</span>
           </button>
         ) : tab === 'schedule' ? null : ( // this page refreshes itself
           <button
@@ -343,6 +366,7 @@ export function ClinicianDashboard() {
               loadQueue();
               today.reload();
               booked.reload();
+              testOrders.reload();
             }}
             className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
@@ -387,10 +411,26 @@ export function ClinicianDashboard() {
           onMoved={today.reload}
           onOpenSummary={(draftId) => openReview(draftId, 'brief')}
           onPrescribe={() => setTab('prescription')}
+          onOrderTests={() => setTab('order')}
         />
       )}
 
       {tab === 'prescription' && <PrescriptionPanel key={briefId} intakeId={briefId} />}
+      {tab === 'order' && (
+        <TestOrderPanel
+          key={briefId}
+          intakeId={briefId}
+          onOpenReport={(id) => openResult(id, 'order')}
+          onChanged={testOrders.reload}
+        />
+      )}
+      {tab === 'tests' && (
+        <TestsPanel
+          orders={testOrders}
+          onReload={testOrders.reload}
+          onOpenReport={(id) => openResult(id, 'tests')}
+        />
+      )}
 
       {tab === 'queue' && (
         <>

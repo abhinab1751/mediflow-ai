@@ -14,6 +14,8 @@ class PatientReport(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    order_id: Mapped[uuid.UUID | None] = mapped_column(  # set when it answers a test order
+        ForeignKey("test_orders.id"), index=True)
     document_type: Mapped[str] = mapped_column(String(40))
     title: Mapped[str] = mapped_column(String(160))
     filename: Mapped[str | None] = mapped_column(String(200))

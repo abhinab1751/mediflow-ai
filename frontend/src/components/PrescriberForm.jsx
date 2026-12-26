@@ -100,7 +100,7 @@ export function PrescriberForm({ details, onSaved, onClose }) {
       <div className="border-b border-line px-6 py-4">
         <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Your details</h2>
         <p className="mt-0.5 text-[12.5px] text-ink-muted">
-          Printed on every prescription you sign. Use made-up details in this test version.
+          Printed on every prescription and test order you send. Use made-up details in this test version.
         </p>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-5 p-6">

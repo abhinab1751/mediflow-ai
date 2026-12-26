@@ -3,6 +3,7 @@ import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoStore } from './demoStore.js';
+import { demoTests } from './demoTests.js';
 
 function httpError(status, message) {
   const err = new Error(message);
@@ -251,6 +252,64 @@ export const api = {
     });
   },
 
+  async listLabs() {
+    if (!isLive()) return demoTests.labs();
+    return request('/review/labs');
+  },
+
+  async saveLab(id, lab) {
+    if (!isLive()) return demoTests.saveLab(id, lab);
+    return request(`/review/labs/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(lab),
+    });
+  },
+
+  async myTestOrders() {
+    if (!isLive()) return demoTests.mine(demoStore.listReports());
+    return request('/test-orders');
+  },
+
+  async doctorTestOrders() {
+    if (!isLive()) {
+      return demoTests.doctorOrders(
+        demoStore.listReports(),
+        demoStore.getConsent().granted,
+        'patient_demo',
+      );
+    }
+    return request('/review/test-orders');
+  },
+
+  async startTestOrder(intakeId) {
+    if (!isLive()) {
+      return demoTests.start(
+        demoPrescriptions.start(demoStore.getBrief(intakeId)),
+        demoStore.listReports(),
+      );
+    }
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/tests`);
+  },
+
+  async sendTestOrder(intakeId, data) {
+    if (!isLive()) {
+      return demoTests.order(demoPrescriptions.start(demoStore.getBrief(intakeId)), intakeId, data);
+    }
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/tests`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // step is complete, reopen or cancel. The patient reads the reason.
+  async stepTestOrder(id, step, reason) {
+    if (!isLive()) return demoTests.step(id, step, reason, demoStore.listReports());
+    return request(`/review/test-orders/${encodeURIComponent(id)}/${step}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || '' }),
+    });
+  },
+
   async getHandover(intakeId) {
     if (!isLive()) return demoStore.getHandover(intakeId);
     return request(`/intakes/${encodeURIComponent(intakeId)}/handover`);
@@ -344,6 +403,7 @@ export const api = {
   async analyzeReport(payload) {
     if (!isLive()) {
       const s = getStoredSession();
+      if (payload.order_id) demoTests.checkOpen(payload.order_id);
       return demoStore.analyzeReport(payload, s ? s.username : 'patient_demo');
     }
     return request('/reports/analyze', {

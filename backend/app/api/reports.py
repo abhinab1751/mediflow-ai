@@ -36,6 +36,7 @@ class AnalyzeReportRequest(BaseModel):
     filename: str | None = Field(default=None, max_length=200)
     report_date: str | None = Field(default=None, max_length=20)
     raw_text: str = Field(min_length=10, max_length=12000)
+    order_id: uuid.UUID | None = None  # the test order that this report answers
 
 
 class ConfirmReportRequest(BaseModel):
@@ -164,6 +165,7 @@ def analyze(
         filename=body.filename,
         report_date=body.report_date,
         raw_text=body.raw_text,
+        order_id=body.order_id,
     )
 
 

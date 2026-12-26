@@ -21,8 +21,8 @@ DETAILS = ("full_name", "qualification", "registration_number", "council", "clin
            "clinic_address", "signature")
 
 
-def _number() -> str:
-    return "RX-" + "".join(secrets.choice(LETTERS) for _ in range(8))
+def new_number(prefix: str) -> str:
+    return f"{prefix}-" + "".join(secrets.choice(LETTERS) for _ in range(8))
 
 
 def _view(row: Prescription) -> dict:
@@ -40,7 +40,7 @@ def _view(row: Prescription) -> dict:
     }
 
 
-def _details(row: Prescriber | None) -> dict | None:
+def prescriber_details(row: Prescriber | None) -> dict | None:
     return {field: getattr(row, field) for field in DETAILS} if row else None
 
 
@@ -57,18 +57,18 @@ def _still_taking(rows: list[Prescription]) -> list[dict]:
             if as_utc(row.signed_at) + timedelta(days=medicine["days"]) > now]
 
 
-def _problem(session: Session, intake: IntakeRecord | None) -> tuple[int, str] | None:
+def access_problem(session: Session, intake: IntakeRecord | None) -> tuple[int, str] | None:
     if intake is None:
         return NOT_FOUND
     if not has_consent(session, intake.patient_id):
-        return 409, "The patient has withdrawn consent, so prescriptions cannot be opened."
+        return 409, "The patient has withdrawn consent, so this page cannot be opened."
     return None
 
 
-def _not_seen(session: Session, intake: IntakeRecord) -> str | None:
+def not_seen(session: Session, intake: IntakeRecord) -> str | None:
     visit = session.scalar(select(Visit).where(Visit.intake_id == intake.id))
     if visit_status(visit) == "waiting":
-        return "Press Call in first. A prescription can only be written for a patient you have seen."
+        return "Press Call in first. You can only do this for a patient you have seen."
     return None
 
 
@@ -77,7 +77,7 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
     data = None
     with factory.begin() as session:
         intake = session.get(IntakeRecord, intake_id)
-        problem = _problem(session, intake)
+        problem = access_problem(session, intake)
         if not problem:
             rows = _of_patient(session, intake.patient_id)
             last = rows[0].content if rows else None
@@ -86,8 +86,8 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
                 "age_years": intake.age_years,
                 "pregnancy_status": intake.pregnancy_status,
                 "main_concern": intake.main_concern,
-                "not_seen": _not_seen(session, intake),
-                "prescriber": _details(session.get(Prescriber, doctor.id)),
+                "not_seen": not_seen(session, intake),
+                "prescriber": prescriber_details(session.get(Prescriber, doctor.id)),
                 "last": {"name": last["patient"]["name"], "address": last["patient"]["address"],
                          "sex": last["patient"]["sex"], "allergies": last["allergies"]}
                 if last else None,
@@ -105,7 +105,7 @@ def save_prescriber(factory: sessionmaker[Session], doctor: User, data: Prescrib
         row = session.merge(Prescriber(doctor_id=doctor.id, **data.model_dump()))
         audit(session, doctor.id, "prescriber.save")
         session.flush()
-        return _details(row)
+        return prescriber_details(row)
 
 
 def _check(session: Session, intake: IntakeRecord, data: PrescriptionIn) -> dict:
@@ -119,7 +119,7 @@ def check(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID,
           data: PrescriptionIn) -> dict:
     with factory.begin() as session:
         intake = session.get(IntakeRecord, intake_id)
-        problem = _problem(session, intake)
+        problem = access_problem(session, intake)
         result = None if problem else _check(session, intake, data)
         audit(session, doctor.id, "prescription.check", intake_id, "denied" if problem else "ok")
     if problem:
@@ -134,7 +134,7 @@ def sign(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID,
         # Signing for one patient happens one at a time, so a double click cannot sign twice
         # and two doctors cannot miss each other's medicines.
         intake = session.get(IntakeRecord, intake_id)
-        problem = _problem(session, intake)
+        problem = access_problem(session, intake)
         if not problem:
             session.scalar(select(User).where(User.id == intake.patient_id)
                            .with_for_update(key_share=True))
@@ -156,18 +156,18 @@ def _sign(session: Session, doctor: User, intake: IntakeRecord,
     prescriber = session.get(Prescriber, doctor.id)
     if prescriber is None:
         return (409, "Please save your registration number and signature first."), None
-    if not_seen := _not_seen(session, intake):
-        return (409, not_seen), None
+    if waiting := not_seen(session, intake):
+        return (409, waiting), None
     checked = _check(session, intake, data)
     if checked["blocked"]:
         return (409, " ".join(checked["blocked"])), None
     if {w["id"] for w in checked["warnings"]} - set(data.accepted):
         return (409, "There are new warnings. Please check the prescription again."), None
     row = Prescription(
-        id=data.prescription_id, number=_number(), intake_id=intake.id,
+        id=data.prescription_id, number=new_number("RX"), intake_id=intake.id,
         patient_id=intake.patient_id, doctor_id=doctor.id,
         content={
-            "doctor": _details(prescriber),
+            "doctor": prescriber_details(prescriber),
             "patient": {"name": data.patient_name, "address": data.patient_address,
                         "age_years": intake.age_years, "sex": data.sex},
             "allergies": data.allergies,  # empty means: asked, and none known

@@ -8,6 +8,7 @@ import {
   Check,
   ClipboardList,
   FileText,
+  FlaskConical,
   Home,
   Info,
   Lock,
@@ -21,6 +22,7 @@ import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
+import { MyTests } from '../components/MyTests.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -33,6 +35,7 @@ import {
   WARNING_LABEL,
   WARNING_SIGNS,
 } from '../lib/safety.js';
+import { isToDo, testNames } from '../lib/tests.js';
 import { formatDate } from '../lib/utils.js';
 
 export function PatientDashboard() {
@@ -61,6 +64,8 @@ export function PatientDashboard() {
   const [safetyResult, setSafetyResult] = useState(null);
 
   // Appointments that are still to come, for the number in the menu
+  const [testCount, setTestCount] = useState(0); // tests still to do
+  const countTests = useCallback((rows) => setTestCount(rows.filter(isToDo).length), []);
   const [bookedCount, setBookedCount] = useState(0);
   const countBooked = useCallback((rows) => {
     setBookedCount(rows.filter((r) => ['requested', 'booked', 'form_sent'].includes(r.status)).length);
@@ -81,6 +86,7 @@ export function PatientDashboard() {
   const [reportImageUrl, setReportImageUrl] = useState('');
   const [reportText, setReportText] = useState('');
   const [reportPreview, setReportPreview] = useState(null);
+  const [resultFor, setResultFor] = useState(null); // the test order that this report answers
   const [patientNote, setPatientNote] = useState('');
   const [analyzingReport, setAnalyzingReport] = useState(false);
 
@@ -94,11 +100,12 @@ export function PatientDashboard() {
       setIntakes(Array.isArray(list) ? list : []);
       if (cons) setConsent(cons);
       api.myAppointments().then(countBooked).catch(() => {});
+      api.myTestOrders().then(countTests).catch(() => {});
       setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
       showToast(err.message || 'Could not load intakes.', 'danger');
     }
-  }, [showToast, countBooked]);
+  }, [showToast, countBooked, countTests]);
 
   useEffect(() => {
     loadData();
@@ -245,6 +252,7 @@ export function PatientDashboard() {
         filename: reportFilename || null,
         report_date: reportDate || null,
         raw_text: reportText.trim(),
+        order_id: resultFor?.id || null,
       });
       if (reportFile) {
         try {
@@ -265,12 +273,28 @@ export function PatientDashboard() {
     }
   };
 
+  const sendResultFor = (order) => {
+    setResultFor(order);
+    setReportPreview(null);
+    setDocType('lab_report');
+    setReportTitle(testNames(order).slice(0, 160));
+    // Nothing left over from another report may be sent as this result.
+    setReportDate('');
+    setReportFilename('');
+    setReportFile(null);
+    setReportFileNotice('');
+    setReportImageUrl('');
+    setReportText('');
+    setTab('reports');
+  };
+
   const handleConfirmReport = async () => {
     if (!reportPreview) return;
     try {
       await api.confirmReport(reportPreview.report_id, patientNote);
       showToast('Confirmed and sent to the clinic for review.');
       setReportPreview(null);
+      setResultFor(null);
       setReportTitle('');
       setReportDate('');
       setReportFilename('');
@@ -293,6 +317,7 @@ export function PatientDashboard() {
     { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
     { key: 'intake', label: 'New intake', icon: Plus },
     { key: 'prescriptions', label: 'Prescriptions', icon: Pill },
+    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testCount },
     { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
     { key: 'guides', label: 'Health guides', icon: BookOpen },
     { key: 'privacy', label: 'Privacy & consent', icon: ShieldCheck },
@@ -304,6 +329,7 @@ export function PatientDashboard() {
     intake: 'New intake',
     detail: 'Intake details',
     prescriptions: 'Prescriptions',
+    tests: 'Tests',
     reports: 'Reports & old prescriptions',
     guides: 'Health guides',
     privacy: 'Privacy & consent',
@@ -868,6 +894,8 @@ export function PatientDashboard() {
         </div>
       )}
 
+      {tab === 'tests' && <MyTests onSendResult={sendResultFor} onCount={countTests} />}
+
       {tab === 'reports' && (
         <div className="flex flex-col gap-5">
           {reportPreview ? (
@@ -944,6 +972,21 @@ export function PatientDashboard() {
                 </p>
               </div>
               <form onSubmit={handleAnalyzeReport} className="flex flex-col gap-4 p-6">
+                {resultFor && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink">
+                    <span className="min-w-0 break-words">
+                      This is the result of <strong className="font-semibold">{testNames(resultFor)}</strong>, ordered by{' '}
+                      {resultFor.doctor.full_name}.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setResultFor(null)}
+                      className="cursor-pointer font-medium underline"
+                    >
+                      No, another report
+                    </button>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="doc_type" className="text-[12.5px] font-medium text-ink">

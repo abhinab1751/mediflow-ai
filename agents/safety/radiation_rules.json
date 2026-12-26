@@ -1,0 +1,13 @@
+{
+  "version": "0.1-unreviewed",
+  "radiation": {
+    "patterns": [
+      "\\bx[- ]?rays?\\b|\\bmammogra|\\bbarium\\b|\\bbone scan\\b|\\bdexa\\b|\\bfluoroscop|\\bhsg\\b|\\bivp\\b",
+      "\\bct[- ](?:scan|angio|of|head|brain|chest|thorax|abdomen|pelvis|kub|spine|neck|sinus|pns)|\\b(?:hr|ce|nc|cb)ct\\b|\\bpet[- ](?:ct|scan)\\b|\\bangiogra(?:m|phy)\\b"
+    ],
+    "pregnant": "uses radiation, which can harm an unborn baby. The form says this patient is pregnant.",
+    "not_answered": "uses radiation. The form does not say if the patient is pregnant, so ask first if it applies.",
+    "ask_from_age": 10,
+    "ask_to_age": 55
+  }
+}
