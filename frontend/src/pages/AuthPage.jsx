@@ -245,7 +245,7 @@ export function AuthPage() {
         </div>
 
         <div className="flex items-center justify-between text-[12px] text-ink-muted">
-          <span>Synthetic data only</span>
+          <span>Test version · made-up data only</span>
           <span>Not a medical device</span>
         </div>
       </section>

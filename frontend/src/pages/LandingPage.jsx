@@ -157,7 +157,7 @@ export function LandingPage() {
                   +
                 </span>
               </div>
-              <span>Human-supervised workflow · Synthetic data workspace</span>
+              <span>A doctor checks every AI summary · Test version</span>
             </div>
 
             {/* Centerpiece Mobile Frame + Floating Pills & Clinical Icons */}
@@ -268,7 +268,7 @@ export function LandingPage() {
               Calm structure from intake to review
             </h2>
             <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-secondary">
-              Every submission passes deterministic safety rules before an AI draft is prepared for a qualified human clinician.
+              Every form is checked for urgent warning signs before the AI prepares a summary for a doctor.
             </p>
           </div>
 
@@ -316,7 +316,7 @@ export function LandingPage() {
               Built for patients and clinicians
             </h2>
             <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-secondary">
-              One minimal interface with dedicated workspaces for submitting intakes and reviewing drafts.
+              One simple page for patients to say what is wrong, and one for the clinic to run its day.
             </p>
           </div>
 
@@ -328,7 +328,7 @@ export function LandingPage() {
                 title: 'Patient portal',
                 desc: 'Submit structured intakes, follow review status, manage consent, and search approved health guides.',
                 points: [
-                  'Instant deterministic safety check',
+                  'Instant check for urgent warning signs',
                   'Clear workflow status tracking',
                   'Grant or withdraw consent anytime',
                 ],
@@ -382,7 +382,7 @@ export function LandingPage() {
           <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-subtle px-8 py-7">
             <div>
               <h3 className="text-[16px] font-medium tracking-[-0.02em] text-ink">
-                Not a medical device. Synthetic data only.
+                Not a medical device. Test version: made-up data only.
               </h3>
               <p className="mt-1 text-[13.5px] text-ink-secondary">
                 MediFlow does not diagnose or prescribe. If you feel very unwell or have an emergency, call 112 immediately.
@@ -418,7 +418,7 @@ export function LandingPage() {
               Clinician
             </Link>
           </div>
-          <span>React · Tailwind · Three.js</span>
+          <span>Test version</span>
         </div>
       </footer>
     </div>

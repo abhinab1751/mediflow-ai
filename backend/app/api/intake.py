@@ -15,6 +15,7 @@ from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit
 from backend.app.services.intake_store import save_and_start, save_intake
 from backend.app.services.safety_service import get_safety_gateway_provider, second_check
+from backend.app.services.visit_service import patient_visits
 from backend.app.services.workflow_service import WorkflowService
 
 router = APIRouter(tags=["intake"])
@@ -57,7 +58,7 @@ def check_intake(
 
 
 def view(record: IntakeRecord, workflow_status: str | None = None,
-         clinician_note: dict | None = None) -> dict:
+         clinician_note: dict | None = None, visit: dict | None = None) -> dict:
     return {
         "id": str(record.id),
         "main_concern": record.main_concern,
@@ -65,6 +66,7 @@ def view(record: IntakeRecord, workflow_status: str | None = None,
         "submitted_at": record.submitted_at,
         "workflow_status": workflow_status,
         "clinician_note": clinician_note,
+        "visit": visit,  # today's token number and status, or nothing
     }
 
 
@@ -101,8 +103,10 @@ def my_intakes(
         ).all()
         ids = [record.id for record in records]
         statuses, notes = latest_statuses(session, ids), latest_notes(session, ids)
+        visits = patient_visits(session, ids)
         audit(session, user.id, "intake.list")
-        return [view(record, statuses.get(record.id), notes.get(record.id)) for record in records]
+        return [view(record, statuses.get(record.id), notes.get(record.id),
+                     visits.get(record.id)) for record in records]
 
 
 @router.get("/intakes/{intake_id}")
@@ -116,7 +120,8 @@ def one_intake(
         found = record is not None and record.patient_id == user.id
         audit(session, user.id, "intake.read", intake_id, "ok" if found else "denied")
         data = (view(record, latest_statuses(session, [record.id]).get(record.id),
-                     latest_notes(session, [record.id]).get(record.id))
+                     latest_notes(session, [record.id]).get(record.id),
+                     patient_visits(session, [record.id]).get(record.id))
                 if found else None)
     if data is None:
         raise HTTPException(404, "Not found.")

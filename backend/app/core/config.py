@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     oidc_issuer: str = "http://127.0.0.1:8080/realms/mediflow"
     oidc_audience: str = "mediflow-api"
+    clinic_timezone: str = "Asia/Kolkata"  # decides when a new day of tokens starts
     postgres_password: SecretStr = SecretStr("")
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5433

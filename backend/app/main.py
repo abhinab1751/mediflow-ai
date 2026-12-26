@@ -11,6 +11,7 @@ from backend.app.api.review import router as review_router
 from backend.app.api.workflow import router as workflow_router
 from backend.app.api.knowledge import router as knowledge_router
 from backend.app.api.reports import router as reports_router
+from backend.app.api.visits import router as visits_router
 from backend.app.services.llm_gateway import GatewayError
 
 app = FastAPI(
@@ -40,6 +41,7 @@ app.include_router(auth_router)
 app.include_router(intake_router)
 app.include_router(reports_router)
 app.include_router(handover_router)
+app.include_router(visits_router)
 
 
 @app.exception_handler(GatewayError)
