@@ -38,6 +38,17 @@ export function ReportSummaryCard({ report, heading = 'AI summary' }) {
         </div>
       )}
 
+      {s.flagged_text?.length > 0 && (
+        <div>
+          <h4 className="mb-1.5 text-[12.5px] font-semibold text-ink">The report also says</h4>
+          <ul className="flex flex-col gap-1 text-[13px] text-ink-secondary">
+            {s.flagged_text.map((item, i) => (
+              <li key={i}>• {item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {s.medications?.length > 0 && (
         <div className="rounded-xl border border-line bg-canvas p-3.5">
           <div className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">

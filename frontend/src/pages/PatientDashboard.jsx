@@ -39,6 +39,7 @@ export function PatientDashboard() {
 
   // Detail state
   const [selected, setSelected] = useState(null);
+  const [arrivedId, setArrivedId] = useState(null); // the urgent intake the hospital marked arrived
   const [workflow, setWorkflow] = useState(null);
   const [checking, setChecking] = useState(false);
   const [drafts, setDrafts] = useState([]);
@@ -293,6 +294,7 @@ export function PatientDashboard() {
     privacy: 'Privacy & consent',
   };
 
+  const arrived = Boolean(selected && (selected.visit?.arrived || arrivedId === selected.id));
   const workflowFailed = workflow?.status === 'failed' || workflow?.status === 'error';
 
   const reviewDone = workflow?.status === 'approved' || workflow?.status === 'rejected';
@@ -649,7 +651,13 @@ export function PatientDashboard() {
       {tab === 'detail' && selected && (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.05fr]">
           <div className="flex flex-col gap-5">
-            {selected.escalated && <HandoverStatus key={selected.id} intakeId={selected.id} />}
+            {selected.escalated && (
+              <HandoverStatus
+                key={selected.id}
+                intakeId={selected.id}
+                onArrived={setArrivedId}
+              />
+            )}
             {(selected.clinician_note || reviewDone) && (
               <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
                 <div className="border-b border-line px-6 py-4">
@@ -704,7 +712,10 @@ export function PatientDashboard() {
                   <>
                     <dt className="font-medium text-ink-muted">Today&apos;s visit</dt>
                     <dd>
-                      <VisitLine visit={selected.visit} urgent={selected.escalated} />
+                      <VisitLine
+                        visit={{ ...selected.visit, arrived }}
+                        urgent={selected.escalated}
+                      />
                     </dd>
                   </>
                 )}
@@ -766,7 +777,9 @@ export function PatientDashboard() {
                 Workflow status
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                {workflow?.message || 'Tracking review progress.'}
+                {arrived
+                  ? 'The hospital marked you as arrived. If you feel worse, tell the staff there at once.'
+                  : workflow?.message || 'Tracking review progress.'}
               </p>
             </div>
             <div className="flex flex-col gap-4 p-6">
@@ -785,6 +798,15 @@ export function PatientDashboard() {
                     ? 'Emergency instructions displayed immediately (112 / 14416).'
                     : 'Draft preparation started.',
                 },
+                ...(arrived
+                  ? [
+                      {
+                        dot: 'bg-success',
+                        title: 'Arrived at the hospital',
+                        meta: 'Marked by the hospital staff.',
+                      },
+                    ]
+                  : []),
                 ...(!selected.escalated
                   ? [
                       {

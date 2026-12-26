@@ -16,7 +16,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2">
+      <div className="print:hidden pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2">
         {items.map((item) => (
           <div
             key={item.id}

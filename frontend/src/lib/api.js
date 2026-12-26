@@ -134,6 +134,11 @@ export const api = {
     return request('/review/today');
   },
 
+  async patientBrief(intakeId) {
+    if (!isLive()) return demoStore.getBrief(intakeId);
+    return request(`/review/today/${encodeURIComponent(intakeId)}/brief`);
+  },
+
   // step is call, done or waiting
   async movePatient(intakeId, step) {
     if (!isLive()) {

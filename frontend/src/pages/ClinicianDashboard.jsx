@@ -21,6 +21,7 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
+import { PatientBrief } from '../components/PatientBrief.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
@@ -30,7 +31,7 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('today'); // today | queue | escalated | reports | report_detail | review | history | knowledge
+  const [tab, setTab] = useState('today'); // today | brief | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
   const [reportRows, setReportRows] = useState([]);
@@ -41,7 +42,8 @@ export function ClinicianDashboard() {
   const [reviewedTotal, setReviewedTotal] = useState(0);
   const [filterText, setFilterText] = useState('');
   const today = useTodaysPatients();
-  const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | today
+  const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
+  const [briefId, setBriefId] = useState(null); // the intake shown in the brief
 
   // Draft review state
   const [detail, setDetail] = useState(null);
@@ -239,7 +241,10 @@ export function ClinicianDashboard() {
 
   const pendingReportsCount = reportRows.filter((r) => r.status === 'submitted_for_review').length;
 
-  const urgentWaiting = today.patients.filter((p) => p.urgent && p.status === 'waiting').length;
+  // Someone else than the patient whose brief is open.
+  const urgentWaiting = today.patients.filter(
+    (p) => p.urgent && p.status === 'waiting' && !(tab === 'brief' && p.intake_id === briefId),
+  ).length;
 
   const navItems = [
     {
@@ -257,6 +262,7 @@ export function ClinicianDashboard() {
 
   const titles = {
     today: "Today's patients",
+    brief: 'Patient brief',
     queue: 'AI summaries',
     reports: 'Patient reports',
     report_detail: 'Report summary',
@@ -271,7 +277,9 @@ export function ClinicianDashboard() {
       roleLabel="Clinician"
       navItems={navItems}
       activeKey={
-        tab === 'review' ? reviewFrom : tab === 'report_detail' ? 'reports' : tab
+        tab === 'brief' || (tab === 'review' && reviewFrom === 'brief')
+          ? 'today'
+          : tab === 'review' ? 'queue' : tab === 'report_detail' ? 'reports' : tab
       }
       onNav={handleNav}
       title={titles[tab]}
@@ -283,7 +291,16 @@ export function ClinicianDashboard() {
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{reviewFrom === 'today' ? "Back to today's patients" : 'Back to summaries'}</span>
+            <span>{reviewFrom === 'brief' ? 'Back to brief' : 'Back to summaries'}</span>
+          </button>
+        ) : tab === 'brief' ? (
+          <button
+            type="button"
+            onClick={() => handleNav('today')}
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to today&apos;s patients</span>
           </button>
         ) : tab === 'report_detail' ? (
           <button
@@ -312,7 +329,7 @@ export function ClinicianDashboard() {
         <button
           type="button"
           onClick={() => handleNav('today')}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
+          className="print:hidden flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
@@ -325,7 +342,22 @@ export function ClinicianDashboard() {
       )}
 
       {tab === 'today' && (
-        <TodayPanel today={today} onOpenSummary={(draftId) => openReview(draftId, 'today')} />
+        <TodayPanel
+          today={today}
+          onOpenBrief={(intakeId) => {
+            setBriefId(intakeId);
+            setTab('brief');
+          }}
+        />
+      )}
+
+      {tab === 'brief' && (
+        <PatientBrief
+          key={briefId}
+          intakeId={briefId}
+          onMoved={today.reload}
+          onOpenSummary={(draftId) => openReview(draftId, 'brief')}
+        />
       )}
 
       {tab === 'queue' && (

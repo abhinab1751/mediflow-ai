@@ -70,11 +70,11 @@ def test_waiting_then_with_doctor_then_done_and_the_patient_sees_it():
     headers, intake_id = submit()
     def seen():
         return client.get(f"/intakes/{intake_id}", headers=headers).json()["visit"]
-    assert seen() == {"token": 1, "status": "waiting"}
+    assert seen() == {"token": 1, "status": "waiting", "arrived": False}
     assert press(today()[0], "call").json()["status"] == "with_doctor"
     assert today()[0]["called_by"] == "doc_a" and seen()["status"] == "with_doctor"
     assert press(today()[0], "done").json()["status"] == "done"
-    assert seen() == {"token": 1, "status": "done"}
+    assert seen() == {"token": 1, "status": "done", "arrived": False}
     assert client.get("/intakes", headers=headers).json()[0]["visit"] == seen()
 
 
