@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Printer } from 'lucide-react';
+import { Bell, Printer } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { dayLabel } from '../lib/appointments.js';
+import { MAX_REMINDER, reminderDraft } from '../lib/reminders.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
 
@@ -11,7 +13,20 @@ const BUTTON =
 export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
   const { showToast } = useToast();
   const [reason, setReason] = useState(null); // null: not cancelling
+  const [reminder, setReminder] = useState(null); // null: not writing one
   const [busy, setBusy] = useState(false);
+
+  const remind = async () => {
+    setBusy(true);
+    try {
+      onChanged(await api.remindAboutTests(order.id, reminder.trim().replace(/\s+/g, ' ')));
+      showToast('Reminder sent. The patient sees it on their page.');
+      setReminder(null);
+    } catch (err) {
+      showToast(err.message || 'Could not send the reminder.', 'danger');
+    }
+    setBusy(false);
+  };
 
   const step = async (name) => {
     setBusy(true);
@@ -49,6 +64,12 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
         )}
         {mine && order.status === 'ordered' && reason === null && (
           <>
+            {reminder === null && (
+              <button type="button" className={BUTTON} onClick={() => setReminder(reminderDraft(order))}>
+                <Bell className="h-3.5 w-3.5" />
+                Remind the patient
+              </button>
+            )}
             <button type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
               Close without a result
             </button>
@@ -58,6 +79,38 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
           </>
         )}
       </div>
+      {reminder !== null && order.status === 'ordered' && (
+        <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3.5 print:hidden">
+          <label htmlFor="order_reminder" className="text-[13px] font-medium text-ink">
+            Check this reminder, and change it if you like. The patient reads it on their page.
+          </label>
+          <textarea
+            id="order_reminder"
+            maxLength={MAX_REMINDER}
+            value={reminder}
+            onChange={(e) => setReminder(e.target.value)}
+            className="min-h-[88px] w-full rounded-lg border border-line bg-surface p-3 text-[13.5px] text-ink outline-none focus:border-ink"
+          />
+          <div className="flex gap-2">
+            <button type="button" className={BUTTON} onClick={() => setReminder(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              disabled={busy || reminder.trim().length < 5}
+              onClick={remind}
+              className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+            >
+              Send this reminder
+            </button>
+          </div>
+        </div>
+      )}
+      {order.status === 'ordered' && order.reminder && (
+        <p className="break-words text-[13px] text-ink-secondary print:hidden">
+          Reminder sent {dayLabel(order.reminded_day)}: “{order.reminder}”
+        </p>
+      )}
       {reason !== null && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3.5 print:hidden">
           <label htmlFor="order_cancel_reason" className="text-[13px] font-medium text-danger">

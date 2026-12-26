@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
+import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
 import { demoTests } from './demoTests.js';
 
@@ -252,6 +253,14 @@ export const api = {
     });
   },
 
+  async draftFromNotes(intakeId, notes) {
+    if (!isLive()) return demoDraft(notes);
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/notes/draft`, {
+      method: 'POST',
+      body: JSON.stringify({ notes }),
+    });
+  },
+
   async listLabs() {
     if (!isLive()) return demoTests.labs();
     return request('/review/labs');
@@ -307,6 +316,14 @@ export const api = {
     return request(`/review/test-orders/${encodeURIComponent(id)}/${step}`, {
       method: 'POST',
       body: JSON.stringify({ reason: reason || '' }),
+    });
+  },
+
+  async remindAboutTests(id, text) {
+    if (!isLive()) return demoTests.remind(id, text, demoStore.listReports());
+    return request(`/review/test-orders/${encodeURIComponent(id)}/remind`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
     });
   },
 

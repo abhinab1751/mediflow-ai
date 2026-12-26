@@ -7,8 +7,11 @@ import {
   EMPTY_PRESCRIPTION,
   SEX,
   toPayload,
-  whatIsMissing,
+  missingDetails,
+  worthAdding,
 } from '../lib/prescription.js';
+import { fillPrescription } from '../lib/doctorNotes.js';
+import { NotesBox } from './NotesBox.jsx';
 import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
 import { PrescriptionSheet } from './PrescriptionSheet.jsx';
@@ -122,8 +125,8 @@ function SignedPage({ page, mine, onClose, onCancelled }) {
   );
 }
 
-/** Write, check, sign. The doctor decides everything. No AI is used on this page. */
-export function PrescriptionPanel({ intakeId }) {
+/** Write, check, sign. The doctor decides everything. AI only sorts the doctor's own notes. */
+export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [problem, setProblem] = useState('');
@@ -155,6 +158,12 @@ export function PrescriptionPanel({ intakeId }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const { draft, done } = notes;
+  const waitingDraft = done.includes('prescription') ? null : draft;
+  useEffect(() => {
+    if (waitingDraft) setForm((f) => fillPrescription(f, waitingDraft));
+  }, [waitingDraft]);
 
   if (!data) {
     return problem ? (
@@ -196,7 +205,8 @@ export function PrescriptionPanel({ intakeId }) {
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const setMedicine = (index, medicine) =>
     setForm({ ...form, medicines: form.medicines.map((m, i) => (i === index ? medicine : m)) });
-  const missing = whatIsMissing(form);
+  const missing = missingDetails(form);
+  const testsInNotes = done.includes('tests') ? [] : draft?.tests.names || [];
 
   const check = async () => {
     setBusy(true);
@@ -220,6 +230,7 @@ export function PrescriptionPanel({ intakeId }) {
       });
       newId.current = crypto.randomUUID();
       setForm({ ...form, medicines: [{ ...EMPTY_MEDICINE }], diagnosis: '', advice: '', follow_up_days: '' });
+      onNotes({ ...notes, done: [...done, 'prescription'] });
       setOpen({ ...page, mine: true });
       showToast('Signed. The patient can see it now.');
       load();
@@ -310,6 +321,22 @@ export function PrescriptionPanel({ intakeId }) {
           {data.not_seen}
         </p>
       )}
+      <NotesBox
+        intakeId={intakeId}
+        notes={notes}
+        onNotes={onNotes}
+        blocked={Boolean(data.not_seen)}
+        replaces={Boolean(form.diagnosis || form.advice || form.medicines.some((m) => m.name))}
+        missing={waitingDraft ? missing : []}
+        optional={waitingDraft ? worthAdding(form, data) : []}
+        other={
+          testsInNotes.length > 0 && {
+            text: `Your notes also have tests: ${testsInNotes.join(', ')}.`,
+            label: 'Go to Order tests',
+            onOpen: onOrderTests,
+          }
+        }
+      />
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div>
@@ -422,12 +449,12 @@ export function PrescriptionPanel({ intakeId }) {
             <button
               type="button"
               className={MAIN_BUTTON}
-              disabled={busy || Boolean(missing) || Boolean(data.not_seen)}
+              disabled={busy || missing.length > 0 || Boolean(data.not_seen)}
               onClick={check}
             >
               Check and preview
             </button>
-            {missing && <span className="text-[12.5px] text-ink-secondary">{missing}</span>}
+            {missing.length > 0 && <span className="text-[12.5px] text-ink-secondary">{missing[0]}</span>}
           </div>
         </div>
       </section>

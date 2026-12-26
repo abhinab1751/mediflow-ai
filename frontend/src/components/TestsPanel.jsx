@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlaskConical, Plus } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { dayLabel } from '../lib/appointments.js';
-import { isOpen, orderBadge, testNames } from '../lib/tests.js';
+import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
+import { dueSoon } from '../lib/reminders.js';
 import { LabForm } from './LabForm.jsx';
 import { OrderPage } from './OrderPage.jsx';
 
@@ -28,6 +29,7 @@ function OrderRows({ rows, onOpen }) {
           <span className="block text-[12.5px] font-normal text-ink-secondary">
             Ordered {dayLabel(row.ordered_day)} · by {dayLabel(row.due_day)} ·{' '}
             {row.lab ? row.lab.name : 'any lab'}
+            {isToDo(row) && row.reminder && ` · Reminded ${dayLabel(row.reminded_day)}`}
           </span>
         </span>
         <span className={className}>{label}</span>
@@ -128,6 +130,7 @@ export function TestsPanel({ orders, onReload, onOpenReport }) {
   );
   const closed = sorted.filter((r) => !isOpen(r)).sort((a, b) => b.ordered_day.localeCompare(a.ordered_day));
   const waiting = sorted.filter(isOpen);
+  const toRemind = dueSoon(rows).filter((r) => !r.reminder).length;
   return (
     <>
       {warning}
@@ -137,6 +140,12 @@ export function TestsPanel({ orders, onReload, onOpenReport }) {
           <p className="mt-0.5 text-[12.5px] text-ink-muted">
             To order tests, open a patient&apos;s brief and press Call in, then Order tests.
           </p>
+          {toRemind > 0 && (
+            <p className="mt-1.5 text-[12.5px] font-medium text-warn">
+              {toRemind} {toRemind === 1 ? 'order is' : 'orders are'} due by tomorrow or late, with no
+              reminder yet. Open one to send a reminder.
+            </p>
+          )}
         </div>
         {waiting.length ? (
           <OrderRows rows={waiting} onOpen={setOpenId} />

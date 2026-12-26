@@ -23,6 +23,7 @@ import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { MyTests } from '../components/MyTests.jsx';
+import { TestReminders } from '../components/TestReminders.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -64,8 +65,7 @@ export function PatientDashboard() {
   const [safetyResult, setSafetyResult] = useState(null);
 
   // Appointments that are still to come, for the number in the menu
-  const [testCount, setTestCount] = useState(0); // tests still to do
-  const countTests = useCallback((rows) => setTestCount(rows.filter(isToDo).length), []);
+  const [testOrders, setTestOrders] = useState([]);
   const [bookedCount, setBookedCount] = useState(0);
   const countBooked = useCallback((rows) => {
     setBookedCount(rows.filter((r) => ['requested', 'booked', 'form_sent'].includes(r.status)).length);
@@ -100,12 +100,12 @@ export function PatientDashboard() {
       setIntakes(Array.isArray(list) ? list : []);
       if (cons) setConsent(cons);
       api.myAppointments().then(countBooked).catch(() => {});
-      api.myTestOrders().then(countTests).catch(() => {});
+      api.myTestOrders().then(setTestOrders).catch(() => {});
       setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
       showToast(err.message || 'Could not load intakes.', 'danger');
     }
-  }, [showToast, countBooked, countTests]);
+  }, [showToast, countBooked]);
 
   useEffect(() => {
     loadData();
@@ -317,7 +317,7 @@ export function PatientDashboard() {
     { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
     { key: 'intake', label: 'New intake', icon: Plus },
     { key: 'prescriptions', label: 'Prescriptions', icon: Pill },
-    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testCount },
+    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.filter(isToDo).length },
     { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
     { key: 'guides', label: 'Health guides', icon: BookOpen },
     { key: 'privacy', label: 'Privacy & consent', icon: ShieldCheck },
@@ -388,6 +388,8 @@ export function PatientDashboard() {
               </div>
             </div>
           )}
+
+          <TestReminders orders={testOrders} onOpen={() => setTab('tests')} />
 
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
             {[
@@ -894,7 +896,7 @@ export function PatientDashboard() {
         </div>
       )}
 
-      {tab === 'tests' && <MyTests onSendResult={sendResultFor} onCount={countTests} />}
+      {tab === 'tests' && <MyTests onSendResult={sendResultFor} onCount={setTestOrders} />}
 
       {tab === 'reports' && (
         <div className="flex flex-col gap-5">

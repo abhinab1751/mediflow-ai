@@ -28,7 +28,7 @@ export const EMPTY_MEDICINE = {
 /** The total to buy, for tablets and capsules with a plain dose such as "1 tablet". */
 export function suggestedQuantity(medicine) {
   const each = Number(/^\s*(\d+(?:\.\d+)?)(?![\d/])/.exec(medicine.dose)?.[1]);
-  const { perDay } = FREQUENCY[medicine.frequency];
+  const perDay = FREQUENCY[medicine.frequency]?.perDay; // a draft can leave this open
   const days = Number(medicine.days);
   if (!['tablet', 'capsule'].includes(medicine.form) || !each || !perDay || !days) return '';
   const total = Math.ceil(each * perDay * days);
@@ -52,26 +52,45 @@ export const EMPTY_PRESCRIPTION = {
   follow_up_days: '',
 };
 
-/** The first thing that is still missing, or an empty text. The server checks again. */
-export function whatIsMissing(form) {
-  if (form.patient_name.trim().length < 2) return "Write the patient's name.";
-  if (form.patient_address.trim().length < 3) return "Write the patient's address.";
-  if (!form.sex) return "Choose the patient's sex.";
-  if (!form.no_allergies && !form.allergies.trim()) {
-    return 'Ask about allergies: write them, or tick that there are none.';
-  }
+/** Everything that is still missing. The server checks again. */
+export function missingDetails(form) {
+  const missing = [];
+  const need = (ok, message) => ok || missing.push(message);
+  need(form.patient_name.trim().length >= 2, "Write the patient's name.");
+  need(form.patient_address.trim().length >= 3, "Write the patient's address.");
+  need(form.sex, "Choose the patient's sex.");
+  need(
+    form.no_allergies || form.allergies.trim(),
+    'Ask about allergies: write them, or tick that there are none.',
+  );
   for (const [index, m] of form.medicines.entries()) {
     const which = m.name.trim() || `medicine ${index + 1}`;
-    if (m.name.trim().length < 2) return `Write the name of medicine ${index + 1}.`;
-    if (!m.strength.trim()) return `Write the strength of ${which}.`;
-    if (!m.dose.trim()) return `Write how much ${which} to take each time.`;
-    if (!(Number(m.days) >= 1 && Number(m.days) <= 90)) return `Give 1 to 90 days for ${which}.`;
-    if (!m.quantity.trim()) return `Write the total quantity of ${which}.`;
-    if (m.frequency === 'needed' && !m.note.trim()) {
-      return `Write the most ${which} for one day in its note.`;
-    }
+    need(m.name.trim().length >= 2, `Write the name of medicine ${index + 1}.`);
+    need(m.strength.trim(), `Write the strength of ${which}.`);
+    need(m.form, `Choose the form of ${which}, such as tablet.`);
+    need(m.dose.trim(), `Write how much ${which} to take each time.`);
+    need(m.frequency, `Choose when to take ${which}.`);
+    need(m.food, `Choose before or after food for ${which}.`);
+    need(Number(m.days) >= 1 && Number(m.days) <= 90, `Give 1 to 90 days for ${which}.`);
+    need(m.quantity.trim(), `Write the total quantity of ${which}.`);
+    need(
+      m.frequency !== 'needed' || m.note.trim(),
+      `Write the most ${which} for one day in its note.`,
+    );
   }
-  return form.medicines.length ? '' : 'Add at least one medicine.';
+  need(form.medicines.length, 'Add at least one medicine.');
+  return missing;
+}
+
+/** Not needed to sign, but easy to forget. */
+export function worthAdding(form, { age_years, pregnancy_status }) {
+  const points = [];
+  if (!form.diagnosis.trim()) points.push('A diagnosis.');
+  if (!form.follow_up_days) points.push('When the patient should come back.');
+  if (!pregnancy_status && form.sex !== 'male' && age_years >= 12 && age_years <= 55) {
+    points.push('The patient did not answer the pregnancy question. Ask before you prescribe.');
+  }
+  return points;
 }
 
 export function toPayload(form) {

@@ -11,7 +11,8 @@ export function MedicineRow({ index, medicine, onChange, onRemove }) {
 
   const set = (field, value) => {
     const next = { ...medicine, [field]: value };
-    if (field === 'form') {
+    // An empty form comes from a draft: then what the notes say about the dose stays.
+    if (field === 'form' && medicine.form) {
       next.dose = ['tablet', 'capsule'].includes(value) ? `1 ${value}` : '';
     }
     if (field === 'frequency' && value === 'once') next.days = 1;
@@ -45,6 +46,7 @@ export function MedicineRow({ index, medicine, onChange, onRemove }) {
         {label}
       </label>
       <select id={id(field)} className={FIELD} value={medicine[field]} onChange={(e) => set(field, e.target.value)}>
+        {!medicine[field] && <option value="">Choose…</option>}
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}

@@ -17,6 +17,8 @@ import {
   testNames,
   totalPrice,
 } from '../lib/tests.js';
+import { fillTests } from '../lib/doctorNotes.js';
+import { NotesBox } from './NotesBox.jsx';
 import { OrderPage } from './OrderPage.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
 
@@ -29,8 +31,8 @@ const chosen = (on) => (on ? 'border-ink bg-active text-ink' : 'border-line bg-s
 const EMPTY = { patient_name: '', sex: '', tests: [], lab_id: null, within_days: 3, note: '' };
 const ANY = 'any';
 
-/** Choose tests, then a lab that does all of them. The doctor decides. No AI is used here. */
-export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
+/** Choose tests, then a lab that does all of them. AI only sorts the doctor's own notes. */
+export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenReport, onChanged }) {
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [problem, setProblem] = useState('');
@@ -59,6 +61,12 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const { draft, done } = notes;
+  const waitingDraft = done.includes('tests') ? null : draft;
+  useEffect(() => {
+    if (waitingDraft) setForm((f) => fillTests(f, waitingDraft));
+  }, [waitingDraft]);
 
   if (!data) {
     return problem ? (
@@ -106,17 +114,18 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
   const warningsRead = warnings.every((w) => accepted.includes(w));
   const waitingFor = (name) =>
     data.orders.find((o) => isOpen(o) && o.tests.some((t) => t.name.toLowerCase() === name.toLowerCase()));
-  const missing = !tests.length
-    ? 'Choose at least one test.'
-    : !form.lab_id
-      ? 'Choose where the patient should go.'
-      : form.patient_name.trim().length < 2
-        ? "Write the patient's name."
-        : !form.sex
-          ? "Choose the patient's sex."
-          : !warningsRead
-            ? 'Read the warning first.'
-            : '';
+  const missing = [
+    !tests.length && 'Choose at least one test.',
+    !form.lab_id && 'Choose where the patient should go.',
+    form.within_days === null && 'Choose by when to do the tests.',
+    form.patient_name.trim().length < 2 && "Write the patient's name.",
+    !form.sex && "Choose the patient's sex.",
+    !warningsRead && 'Read the warning first.',
+  ].filter(Boolean);
+  const medicinesInNotes = done.includes('prescription') ? [] : draft?.prescription.medicines || [];
+  const whenOptions = WHEN.some(([days]) => days === form.within_days) || form.within_days === null
+    ? WHEN
+    : [...WHEN, [form.within_days, `Within ${form.within_days} days`]].sort((a, b) => a[0] - b[0]);
 
   const send = async () => {
     setBusy(true);
@@ -134,6 +143,7 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
       newId.current = crypto.randomUUID();
       setForm({ ...EMPTY, patient_name: form.patient_name, sex: form.sex });
       setAccepted([]);
+      onNotes({ ...notes, done: [...done, 'tests'] });
       showToast('Sent. The patient can see where to go.');
       await load();
       setOpenId(order.id);
@@ -150,6 +160,22 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
       {data.not_seen && (
         <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">{data.not_seen}</p>
       )}
+      <NotesBox
+        intakeId={intakeId}
+        notes={notes}
+        onNotes={onNotes}
+        blocked={Boolean(data.not_seen)}
+        replaces={tests.length > 0}
+        missing={waitingDraft ? missing : []}
+        optional={[]}
+        other={
+          medicinesInNotes.length > 0 && {
+            text: `Your notes also have medicines: ${medicinesInNotes.map((m) => m.name).join(', ')}.`,
+            label: 'Go to Prescription',
+            onOpen: onPrescribe,
+          }
+        }
+      />
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line px-6 py-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Order tests for {data.patient}</h2>
@@ -289,8 +315,9 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="order_when" className={LABEL}>When</label>
-              <select id="order_when" className={FIELD} value={form.within_days} onChange={(e) => setForm({ ...form, within_days: Number(e.target.value) })}>
-                {WHEN.map(([days, label]) => (
+              <select id="order_when" className={FIELD} value={form.within_days ?? ''} onChange={(e) => setForm({ ...form, within_days: Number(e.target.value) })}>
+                {form.within_days === null && <option value="">Choose…</option>}
+                {whenOptions.map(([days, label]) => (
                   <option key={days} value={days}>{label}</option>
                 ))}
               </select>
@@ -317,13 +344,13 @@ export function TestOrderPanel({ intakeId, onOpenReport, onChanged }) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled={busy || Boolean(missing) || Boolean(data.not_seen)}
+              disabled={busy || missing.length > 0 || Boolean(data.not_seen)}
               onClick={send}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
             >
               Send to the patient
             </button>
-            {missing && <span className="text-[12.5px] text-ink-secondary">{missing}</span>}
+            {missing.length > 0 && <span className="text-[12.5px] text-ink-secondary">{missing[0]}</span>}
           </div>
         </div>
       </section>
