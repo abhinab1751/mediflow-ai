@@ -35,12 +35,15 @@ def check_intake(
     workflow: WorkflowService = Depends(get_workflow_service),
     safety_ai=Depends(get_safety_gateway_provider),
 ) -> dict:
-    result = check_safety(intake)
+    # The id is made here so the page can look up the handover note after an urgent reply.
+    intake_id = uuid.uuid4()
+    result = {**check_safety(intake), "intake_id": str(intake_id)}
     if result["escalate"]:
         # No database, login or AI check before replying to an urgent case.
-        tasks.add_task(save_and_start, factory, workflow, token, intake, result)
+        tasks.add_task(save_and_start, factory, workflow, token, intake, result,
+                       intake_id)
         return result
-    outcome, intake_id = save_intake(factory, token, intake, result)
+    outcome, _ = save_intake(factory, token, intake, result, intake_id)
     if outcome != "saved":
         status, message = PROBLEMS[outcome]
         raise HTTPException(status, f"{message} If you feel very unwell, call 112.")

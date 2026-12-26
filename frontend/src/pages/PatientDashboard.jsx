@@ -21,6 +21,7 @@ import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
+import { HandoverStatus } from '../components/HandoverStatus.jsx';
 import {
   PREGNANCY_OPTIONS,
   PREGNANCY_SIGNS,
@@ -509,6 +510,10 @@ export function PatientDashboard() {
             </div>
           )}
 
+          {safetyResult?.escalate && safetyResult.intake_id && (
+            <HandoverStatus key={safetyResult.intake_id} intakeId={safetyResult.intake_id} />
+          )}
+
           <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
             <div className="border-b border-line px-6 py-4">
               <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
@@ -642,6 +647,7 @@ export function PatientDashboard() {
       {tab === 'detail' && selected && (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.05fr]">
           <div className="flex flex-col gap-5">
+            {selected.escalated && <HandoverStatus key={selected.id} intakeId={selected.id} />}
             {(selected.clinician_note || reviewDone) && (
               <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
                 <div className="border-b border-line px-6 py-4">

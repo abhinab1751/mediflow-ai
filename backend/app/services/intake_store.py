@@ -6,12 +6,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.models import IntakeRecord
 from backend.app.schemas.intake import IntakeSubmission
 from backend.app.services.accounts import audit, authenticate, has_consent
+from backend.app.services.handover_service import open_handover
 
 logger = logging.getLogger(__name__)
 
 
 def save_intake(factory: sessionmaker[Session], token: str | None,
-                intake: IntakeSubmission, result: dict) -> tuple[str, uuid.UUID | None]:
+                intake: IntakeSubmission, result: dict,
+                intake_id: uuid.UUID) -> tuple[str, uuid.UUID | None]:
     """Returns (saved | login | consent | error, the new record's id)."""
     try:
         user = authenticate(factory, token)
@@ -21,7 +23,7 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
             if not has_consent(session, user.id):
                 return "consent", None
             record = IntakeRecord(
-                id=uuid.uuid4(),
+                id=intake_id,
                 patient_id=user.id,
                 age_years=intake.age_years,
                 main_concern=intake.main_concern,
@@ -34,6 +36,9 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
             )
             session.add(record)
             audit(session, user.id, "intake.create", record.id)
+            if record.escalated:
+                session.flush()
+                open_handover(session, record.id)
             return "saved", record.id
     except Exception as exc:
         # Log the error type only: the details can contain patient text.
@@ -41,8 +46,8 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
         return "error", None
 
 
-def save_and_start(factory, workflow, token, intake, result) -> None:
+def save_and_start(factory, workflow, token, intake, result, intake_id) -> None:
     """For urgent cases: runs after the emergency message was already sent."""
-    outcome, intake_id = save_intake(factory, token, intake, result)
+    outcome, _ = save_intake(factory, token, intake, result, intake_id)
     if outcome == "saved":
         workflow.start(intake_id)

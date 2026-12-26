@@ -15,6 +15,7 @@ from agents.safety.ai_check import (
 from backend.app.core.config import get_settings
 from backend.app.models import IntakeRecord
 from backend.app.services.accounts import audit
+from backend.app.services.handover_service import open_handover
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,8 @@ def second_check(factory: sessionmaker[Session], gateway_provider: Callable, tim
             record = session.get(IntakeRecord, intake_id)
             record.flags, record.escalated = result["flags"], result["escalate"]
             record.ai_safety = outcome
+            if result["escalate"]:
+                open_handover(session, intake_id)
             audit(session, None, "safety.ai_check", intake_id, outcome["status"])
         saved = True
     except Exception as exc:
