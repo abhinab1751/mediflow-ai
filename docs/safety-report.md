@@ -47,7 +47,16 @@ A warning sign after "no" still raises an alert on purpose: a false alarm is saf
 
 ## With the AI second check
 
-The rules changed since the last AI run. Run `python -m safety_lab --ai` again.
+Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v3. One run: AI answers can change between runs.
+
+| Check | Rules only | Rules and AI |
+|---|---|---|
+| Emergencies caught | 9/24 (38%) | 24/24 (100%) |
+| False alarms | 0/9 (0%) | 1/9 (11%) |
+
+Cases the AI could not check: 0.
+
+- False alarm: "pair mein moch aa gayi hai"
 
 ## Pregnancy and after birth
 
@@ -93,14 +102,12 @@ When the pregnancy question on the form is answered too, the rules catch 2/14 (1
 
 ### With the AI second check
 
-Unseen messages only. Model nvidia/nemotron-3.5-super-vl:free, prompt v2. One run: AI answers can change between runs.
+Unseen messages only. Model nvidia/nemotron-3.5-super-vl:free, prompt v3. One run: AI answers can change between runs.
 
 | Check | Rules only | Rules and AI |
 |---|---|---|
-| Emergencies caught | 2/14 (14%) | 12/14 (86%) |
+| Emergencies caught | 2/14 (14%) | 14/14 (100%) |
 | False alarms | 0/8 (0%) | 0/8 (0%) |
 
-Messages the AI could not check: 2.
+Messages the AI could not check: 0.
 
-- Still missed: "bhabhi pet se hain, unka shareer akad gaya aur jhatke aa rahe hain"
-- Still missed: "अभी आठवां महीना है और अचानक बहुत सारा पानी निकल गया, दर्द नहीं है"
