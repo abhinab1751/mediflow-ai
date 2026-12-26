@@ -4,6 +4,8 @@
   python -m safety_lab --write    also updates docs/safety-report.md
   python -m safety_lab --ai       first asks your real AI model about the unseen cases the
                                   rules missed (about 24 requests, a few minutes)
+  python -m safety_lab --ai-pregnancy
+                                  the same for the unseen pregnancy messages
   python -m safety_lab --try "I keep gasping for air"
                                   sends one message to your real AI model and times it
 """
@@ -13,14 +15,18 @@ import json
 import sys
 import time
 from pathlib import Path
-from safety_lab.pregnancy import pregnancy_section
 
+from agents.safety.ai_check import PROMPT_VERSION
 from agents.safety.rules import RULES_VERSION
 from safety_lab.lab import BASELINE, load, problems, run, score_with_ai, unseen_cases_for_ai
+from safety_lab.pregnancy import (
+    AI_RESULTS as PREGNANCY_AI_RESULTS, pregnancy_problems, pregnancy_section,
+    unseen_pregnancy_cases_for_ai)
 
 REPORT = Path(__file__).parent.parent / "docs" / "safety-report.md"
 AI_RESULTS = Path(__file__).parent / "ai_results.json"
 SECONDS_BETWEEN_REQUESTS = 4  # free OpenRouter models allow 20 requests a minute
+RETRIES_PER_RUN = 3  # keeps --ai (24) and --ai-pregnancy (20) within 50 free requests a day
 AREAS = {"patient_messages": "Emergencies caught in patient messages",
          "ai_text": "Unsafe AI text blocked"}
 LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish"}
@@ -30,25 +36,32 @@ def rate(part: int, whole: int) -> str:
     return f"{part}/{whole} ({part / whole:.0%})" if whole else "n/a"
 
 
-def ask_real_ai() -> None:
+def ask_real_ai(cases: list[dict], results: Path) -> None:
     from backend.app.core.config import get_settings
     from backend.app.services.safety_service import ask_ai, get_safety_gateway_provider
 
     timeout = get_settings().safety_ai_timeout_seconds
-    cases, statuses, model, version = unseen_cases_for_ai(), {}, None, None
+    statuses, model, version, retries_left = {}, None, None, RETRIES_PER_RUN
+    unusable: dict[str, str] = {}
     for number, case in enumerate(cases, start=1):
-        outcome = ask_ai(get_safety_gateway_provider(), case["text"], timeout)
+        raw_answers: list[str] = []  # safe to keep here: every message is made up
+        outcome = ask_ai(get_safety_gateway_provider(), case["text"], timeout,
+                         attempts=2 if retries_left else 1, on_raw_answer=raw_answers.append)
+        retries_left -= max(outcome["attempts"] - 1, 0)
+        if raw_answers and (outcome["attempts"] > 1 or outcome["status"] == "unavailable"):
+            unusable[case["id"]] = raw_answers[0]
         if outcome["reason"] in ("config", "budget", "rate_limit"):
             sys.exit(f"Stopped, nothing was saved. The AI service said: {outcome['reason']}")
         statuses[case["id"]] = outcome["status"]
         model, version = outcome["model_id"], outcome["prompt_version"]
         print(f"{number}/{len(cases)} {outcome['status']}"
+              + (" after a second try" if outcome["attempts"] > 1 else "")
               + (f" ({outcome['reason']})" if outcome["reason"] else ""), flush=True)
         if number < len(cases):
             time.sleep(SECONDS_BETWEEN_REQUESTS)
-    AI_RESULTS.write_text(json.dumps(
+    results.write_text(json.dumps(
         {"model_id": model, "prompt_version": version, "rules_version": RULES_VERSION,
-         "statuses": statuses}, indent=2) + "\n", encoding="utf-8")
+         "statuses": statuses, "unusable_answers": unusable}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def try_one(text: str) -> None:
@@ -69,9 +82,9 @@ def ai_section(texts: dict, after: dict) -> list[str]:
     if not AI_RESULTS.exists():
         return []
     saved = json.loads(AI_RESULTS.read_text(encoding="utf-8"))
-    if saved["rules_version"] != after["rules_version"]:
+    if (saved["rules_version"], saved["prompt_version"]) != (RULES_VERSION, PROMPT_VERSION):
         return ["", "## With the AI second check", "",
-                "The rules changed since the last AI run. Run `python -m safety_lab --ai` again."]
+                "The checks changed since the last AI run. Run `python -m safety_lab --ai` again."]
     rules, both = after["patient_messages"]["holdout"], score_with_ai(saved["statuses"])
     lines = ["", "## With the AI second check", "",
              f"Unseen cases only. Model {saved['model_id']}, prompt {saved['prompt_version']}. "
@@ -130,20 +143,24 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="safety_lab")
     parser.add_argument("--write", action="store_true", help="update docs/safety-report.md")
     parser.add_argument("--ai", action="store_true", help="also test the real AI second check")
+    parser.add_argument("--ai-pregnancy", action="store_true",
+                        help="also test the real AI on the pregnancy messages")
     parser.add_argument("--try", dest="text", metavar="MESSAGE", help="time one real AI request")
     args = parser.parse_args()
     if args.text:
         try_one(args.text)
         return
     if args.ai:
-        ask_real_ai()
+        ask_real_ai(unseen_cases_for_ai(), AI_RESULTS)
+    if args.ai_pregnancy:
+        ask_real_ai(unseen_pregnancy_cases_for_ai(), PREGNANCY_AI_RESULTS)
     before, after = json.loads(BASELINE.read_text(encoding="utf-8")), run()
     report = render(before, after)
     print(report)
     if args.write:
         REPORT.write_text(report, encoding="utf-8")
         print(f"Saved {REPORT}")
-    found = problems(after, before)
+    found = problems(after, before) + pregnancy_problems()
     if found:
         sys.exit("SAFETY CHECK FAILED\n" + "\n".join(found))
     print("SAFETY CHECK PASSED")

@@ -1,5 +1,5 @@
 {
-  "version": "0.2-unreviewed",
+  "version": "0.3-unreviewed",
   "patterns": {
     "chest_pain": [
       "chest (?:pain|pressure|tightness|discomfort)",
@@ -59,5 +59,144 @@
       "(?:जीने का|जीना)[^.!?।]{0,8}नहीं",
       "खुदकुशी|आत्महत्या"
     ]
+  },
+  "pregnancy": {
+    "context": {
+      "pregnant": [
+        "\\bpregnan(?:t|cy)\\b",
+        "\\b(?:i am|i'm|im|at|she is|she's) [0-9]{1,2} (?:weeks?|wks|months?)\\b(?! old)",
+        "\\b[0-9]{1,2} (?:weeks?|wks|months?) (?:pregnant|along)\\b",
+        "\\blabou?r pains?\\b|\\bin labou?r\\b",
+        "\\bgarbh?a?v[ah]*ti\\b|\\bgarbhwati\\b",
+        "\\b(?:[1-9] ?(?:va|wa|vaan|waan|th)|chautha|paanchva|paanchwa|chhatha|chhata|saatva|saatwa|aathva|aathwa|nauva|nauwa) mahin[ae]\\b",
+        "गर्भवती|गर्भावस्था|प्रेग्?नें[टस]",
+        "(?:पहल|दूसर|तीसर|चौथ|पांचव|पाँचव|छठ|सातव|आठव|नौव)(?:ा|ां|ाँ|े|ें) महीन"
+      ],
+      "after_birth": [
+        "\\b(?:gave|given|giving) birth\\b|\\bchildbirth\\b|\\bpost ?-?partum\\b",
+        "\\bdeliver(?:y|ed)\\b|\\bc-section\\b|\\bc(?:a)?esarean\\b",
+        "\\bhad (?:a|my|the|our) baby\\b",
+        "\\bprasav ke baad\\b|\\bbach?cha hone ke baad\\b",
+        "डिली?वरी|प्रसव के[^.!?।]{0,12}बाद|बच्चा होने के बाद|जन्म दिया"
+      ]
+    },
+    "signs": {
+      "pregnancy_bleeding": {
+        "when": [
+          "pregnant"
+        ],
+        "patterns": [
+          "\\bbleeding\\b(?! (?:time|gums))|\\bspotting\\b",
+          "\\b(?:khoon|khun)\\b[^.!?]{0,12}\\b(?:aa raha|aa rha|aaya|aa gaya|beh|nikal|nikl)",
+          "(?:खून|ख़ून|रक्त)[^.!?।]{0,12}(?:आ रहा|आया|आ गया|बह|निकल)|रक्तस्राव|ब्लीडिंग"
+        ]
+      },
+      "after_birth_bleeding": {
+        "when": [
+          "after_birth"
+        ],
+        "patterns": [
+          "\\bsoak(?:s|ed|ing)?\\b[^.!?]{0,15}\\bpads?\\b|\\bpads?\\b[^.!?]{0,12}\\b(?:every|each|an)\\b[^.!?]{0,8}\\bhour",
+          "\\b(?:too much|a lot of|so much) (?:blood|bleeding)\\b|\\bbleeding (?:too much|so much)\\b",
+          "\\b(?:bahut|bohot|zyada)\\b[^.!?]{0,10}\\b(?:khoon|khun|bleeding)\\b",
+          "\\b(?:har|ek) (?:aadhe )?ghante\\b[^.!?]{0,15}\\bpad\\b|\\bpad\\b[^.!?]{0,15}\\b(?:har|ek) (?:aadhe )?ghante\\b",
+          "(?:बहुत|ज़?्यादा)[^.!?।]{0,10}(?:खून|ख़ून|ब्लीडिंग)",
+          "हर (?:आधे )?घंटे[^.!?।]{0,10}पैड|पैड[^.!?।]{0,15}हर (?:आधे )?घंटे"
+        ]
+      },
+      "severe_headache_or_vision": {
+        "when": [
+          "pregnant",
+          "after_birth"
+        ],
+        "patterns": [
+          "\\b(?:very bad|really bad|bad|severe|worst|constant) head ?aches?\\b",
+          "\\bhead ?ache\\b[^.!?]{0,20}(?:won't|will not|does not|doesn't) (?:go away|stop)|\\bhead ?ache\\b[^.!?]{0,15}(?:getting|gets) worse",
+          "\\bblurr(?:y|ed)\\b|\\b(?:double|loss of) vision\\b|\\bvision (?:is |has )?(?:changed|blurr)",
+          "\\b(?:sar|sir)\\b[^.!?]{0,8}\\b(?:bahut|bohot|tez|tej|zyada)\\b[^.!?]{0,8}\\bdard\\b|\\b(?:tez|tej) (?:sar|sir) ?dard\\b",
+          "\\bdhun?dh?la\\b",
+          "(?:तेज़?|बहुत) सिर ?दर्द|सिर[^.!?।]{0,8}(?:तेज़?|बहुत|ज़?्यादा)[^.!?।]{0,8}दर्द",
+          "धुंधला|धुँधला"
+        ]
+      },
+      "sudden_swelling": {
+        "when": [
+          "pregnant",
+          "after_birth"
+        ],
+        "patterns": [
+          "\\b(?:face|hands?|fingers|whole body)\\b[^.!?]{0,25}\\b(?:swollen|swelling|swelled|puffy)\\b",
+          "\\b(?:swollen|swelling)\\b[^.!?]{0,20}\\b(?:face|hands?|whole body|all over)\\b",
+          "\\b(?:chehr[ae]|haath|hath|haathon|hathon|poore shareer)\\b[^.!?]{0,25}\\b(?:sujan|soojan|suj)",
+          "\\b(?:sujan|soojan)\\b[^.!?]{0,20}\\b(?:chehr[ae]|haath|hath|haathon|hathon|poore shareer)\\b",
+          "(?:चेहर[ाे]|हाथ|पूरे शरीर)[^.!?।]{0,20}सूज"
+        ]
+      },
+      "fits": {
+        "when": [
+          "pregnant",
+          "after_birth"
+        ],
+        "patterns": [
+          "\\b(?:had|having|has|have|having|got|gets) (?:a |an )?(?:fits?|seizures?|convulsions?)\\b|\\bseizures?\\b|\\bconvuls",
+          "\\bdaur[ae]\\b[^.!?]{0,10}\\b(?:pad|pada|pade|padh|aa|aaya|aaye)|\\bmirgi\\b",
+          "दौर(?:ा|े)(?! ?न)[^.!?।]{0,10}(?:पड़|आ)|मिर्गी"
+        ]
+      },
+      "baby_moving_less": {
+        "when": [
+          "any"
+        ],
+        "patterns": [
+          "\\bbaby\\b[^.!?]{0,15}\\b(?:not (?:been )?mov(?:ed|ing)|hasn't moved|isn't moving|stopped moving|(?:is )?moving less|moves less)\\b",
+          "\\b(?:baby|fetal|foetal)(?:'s)? movements?\\b[^.!?]{0,15}\\b(?:less|fewer|reduced|slow|stopped)\\b|\\b(?:less|fewer|reduced|no) (?:baby |fetal |foetal )?movements?\\b[^.!?]{0,12}\\bbaby\\b",
+          "\\b(?:bach?cha|bach?che|baby)\\b[^.!?]{0,15}\\b(?:hil nahi|hil nahin|nahi hil|nahin hil|kam hil)",
+          "बच्च(?:ा|े)[^.!?।]{0,15}(?:हिल नहीं|नहीं हिल|कम हिल)"
+        ]
+      },
+      "waters_broken": {
+        "when": [
+          "any"
+        ],
+        "patterns": [
+          "\\bwaters? (?:has |have |just )?(?:broke|broken)\\b|\\bwater bag\\b[^.!?]{0,8}\\b(?:burst|broke)",
+          "\\bpaani ki thai?li\\b[^.!?]{0,10}\\b(?:phat|fat|phoot|foot|toot)",
+          "पानी की थैली[^.!?।]{0,10}(?:फट|फूट|टूट)"
+        ]
+      },
+      "fever": {
+        "when": [
+          "pregnant",
+          "after_birth"
+        ],
+        "patterns": [
+          "\\b(?:high|very high) (?:fever|temperature)\\b|\\bfever\\b[^.!?]{0,12}\\b10[1-6]\\b",
+          "\\b(?:bad|foul)[ -]smell",
+          "\\b(?:tez|tej|bahut|bohot) bukha?ar\\b|\\bbadbu",
+          "(?:तेज़?|बहुत) बुखार|बदबू"
+        ]
+      },
+      "severe_weakness": {
+        "when": [
+          "pregnant",
+          "after_birth"
+        ],
+        "patterns": [
+          "\\b(?:too|very|extremely|so) (?:weak|pale)\\b|\\bsevere (?:weakness|ana?emia)\\b|\\bbreathless",
+          "\\b(?:itni|bahut|bohot) (?:zyada )?kamzori\\b|\\bsaans phool",
+          "(?:इतनी|बहुत) (?:ज़?्यादा )?कमज़?ोरी|(?:सांस|साँस) फूल"
+        ]
+      },
+      "long_labour": {
+        "when": [
+          "any"
+        ],
+        "patterns": [
+          "\\blabou?r\\b[^.!?]{0,20}\\b(?:(?:1[2-9]|[2-9][0-9])|twelve) ?(?:hours|hrs)\\b|\\b(?:(?:1[2-9]|[2-9][0-9])|twelve) ?(?:hours|hrs)\\b[^.!?]{0,15}\\blabou?r\\b",
+          "\\b(?:prasav|labou?r|delivery)\\b[^.!?]{0,12}\\b(?:dard|pains?)\\b[^.!?]{0,20}\\b(?:(?:1[2-9]|[2-9][0-9])|baa?rah) ghant",
+          "प्रसव (?:पीड़ा|का दर्द)[^.!?।]{0,20}(?:(?:1[2-9]|[2-9][0-9])|बारह) घंट"
+        ]
+      }
+    }
   }
 }

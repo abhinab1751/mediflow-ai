@@ -46,7 +46,8 @@ def check_intake(
         raise HTTPException(status, f"{message} If you feel very unwell, call 112.")
     # The rules found nothing, so ask the AI too. It can add an alert but never cancel one.
     result, saved = second_check(factory, safety_ai, get_settings().safety_ai_timeout_seconds,
-                                 intake_id, intake.main_concern, result)
+                                 intake_id, intake.main_concern, result,
+                                 intake.pregnancy_status)
     if saved or not result["escalate"]:  # never draft an urgent case that could not be marked
         tasks.add_task(workflow.start, intake_id)  # the AI draft runs after the reply
     return result
