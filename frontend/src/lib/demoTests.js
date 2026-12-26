@@ -63,6 +63,7 @@ function view(order, reports) {
   return {
     ...order,
     status,
+    days_left: Math.round((Date.parse(order.due_day) - Date.parse(today())) / 86400000),
     late: status === 'ordered' && order.due_day < today(),
     results: results.map((r) => ({
       report_id: r.report_id,
@@ -152,6 +153,19 @@ export const demoTests = {
     } else {
       row.completed = name === 'complete';
     }
+    save(state);
+    return view(row, reports);
+  },
+
+  remind(id, text, reports) {
+    const state = load();
+    const row = state.orders.find((o) => o.id === id);
+    if (!row) throw fail(404, 'Not found.');
+    if (view(row, reports).status !== 'ordered') {
+      throw fail(409, 'This order no longer waits for a result, so no reminder is needed.');
+    }
+    row.reminder = text;
+    row.reminded_day = today();
     save(state);
     return view(row, reports);
   },

@@ -24,7 +24,8 @@ class Lab(Base):
 class TestOrder(Base):
     """Tests a doctor asked for, and where to take them. Synthetic data only.
 
-    It never changes after sending. The doctor can cancel it, or mark it as complete.
+    The order itself never changes after sending. The doctor can cancel it, mark it as complete,
+    or send the patient a reminder.
     """
 
     __tablename__ = "test_orders"
@@ -44,3 +45,5 @@ class TestOrder(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    reminder: Mapped[str | None] = mapped_column(String(400))  # the newest one, approved by the doctor
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -73,9 +73,13 @@ def _views(session: Session, orders: list[TestOrder]) -> list[dict]:
             "intake_id": str(order.intake_id),
             "ordered_day": clinic_day(as_utc(order.created_at)).isoformat(),
             "due_day": order.due_day.isoformat(),
+            "days_left": (order.due_day - today).days,  # below 0: the day has passed
             "late": status == "ordered" and order.due_day < today,
             "status": status,
             "cancel_reason": order.cancel_reason,
+            "reminder": order.reminder,
+            "reminded_day": clinic_day(as_utc(order.reminded_at)).isoformat()
+            if order.reminded_at else None,
             "results": [{"report_id": str(r.id), "title": r.title, "status": r.status,
                          "urgent": r.safety_escalated} for r in results[order.id]],
             **order.content,
@@ -210,6 +214,27 @@ def step(factory: sessionmaker[Session], doctor: User, order_id: uuid.UUID, name
             session.flush()
             result = _views(session, [row])[0]
         audit(session, doctor.id, f"test_order.{name}", order_id, "denied" if problem else "ok")
+    if problem:
+        raise HTTPException(*problem)
+    return result
+
+
+def remind(factory: sessionmaker[Session], doctor: User, order_id: uuid.UUID, text: str) -> dict:
+    """Shows the patient a reminder that the doctor has read and approved."""
+    problem, result = None, None
+    with factory.begin() as session:
+        row = session.scalar(select(TestOrder).where(TestOrder.id == order_id).with_for_update())
+        if row is None or row.doctor_id != doctor.id:
+            problem = NOT_FOUND
+        elif not has_consent(session, row.patient_id):
+            problem = (409, "The patient has withdrawn consent.")
+        elif _status(row, _results(session, [row])[row.id]) != "ordered":
+            problem = (409, "This order no longer waits for a result, so no reminder is needed.")
+        else:
+            row.reminder, row.reminded_at = text, datetime.now(timezone.utc)
+            session.flush()
+            result = _views(session, [row])[0]
+        audit(session, doctor.id, "test_order.remind", order_id, "denied" if problem else "ok")
     if problem:
         raise HTTPException(*problem)
     return result

@@ -3,6 +3,7 @@ import { ArrowLeft, FlaskConical, Printer } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { dayLabel } from '../lib/appointments.js';
 import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
+import { TestReminders } from './TestReminders.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
 
 const REFRESH_MS = 30000; // the doctor may order or cancel while this page is open
@@ -67,6 +68,7 @@ export function MyTests({ onSendResult, onCount }) {
   return (
     <>
       {warning}
+      <TestReminders orders={rows} />
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line px-6 py-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Your tests</h2>

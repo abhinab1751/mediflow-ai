@@ -53,6 +53,12 @@ class OrderIn(BaseModel):
     _tests = field_validator("tests")(_no_test_twice)
 
 
+class RemindIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Line(5, 400)
+
+
 class StepIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

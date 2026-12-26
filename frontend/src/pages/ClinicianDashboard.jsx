@@ -30,6 +30,7 @@ import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
+import { EMPTY_NOTES } from '../lib/doctorNotes.js';
 import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
@@ -56,6 +57,8 @@ export function ClinicianDashboard() {
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [briefId, setBriefId] = useState(null); // the intake shown in the brief
   const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule
+
+  const [notes, setNotes] = useState(EMPTY_NOTES); // the doctor's short notes for this patient, never saved
 
   // Draft review state
   const [detail, setDetail] = useState(null);
@@ -267,6 +270,7 @@ export function ClinicianDashboard() {
   };
 
   const openBrief = (intakeId, from) => {
+    if (intakeId !== briefId) setNotes(EMPTY_NOTES);
     setBriefId(intakeId);
     setBriefFrom(from);
     setTab('brief');
@@ -415,11 +419,22 @@ export function ClinicianDashboard() {
         />
       )}
 
-      {tab === 'prescription' && <PrescriptionPanel key={briefId} intakeId={briefId} />}
+      {tab === 'prescription' && (
+        <PrescriptionPanel
+          key={briefId}
+          intakeId={briefId}
+          notes={notes}
+          onNotes={setNotes}
+          onOrderTests={() => setTab('order')}
+        />
+      )}
       {tab === 'order' && (
         <TestOrderPanel
           key={briefId}
           intakeId={briefId}
+          notes={notes}
+          onNotes={setNotes}
+          onPrescribe={() => setTab('prescription')}
           onOpenReport={(id) => openResult(id, 'order')}
           onChanged={testOrders.reload}
         />
