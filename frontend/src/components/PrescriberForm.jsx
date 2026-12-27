@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -62,9 +63,9 @@ function PhotoField({ photo, onChange }) {
         <input type="file" accept="image/*" className="sr-only" onChange={choose} />
       </label>
       {photo && (
-        <button type="button" className={BUTTON} onClick={() => onChange('')}>
+        <RollButton type="button" className={BUTTON} onClick={() => onChange('')}>
           Remove
-        </button>
+        </RollButton>
       )}
     </div>
   );
@@ -120,9 +121,9 @@ function SignaturePad({ onChange }) {
         onPointerCancel={end}
         className="w-full max-w-[400px] touch-none rounded-lg border border-line-strong bg-white"
       />
-      <button type="button" className={BUTTON} onClick={clear}>
+      <RollButton type="button" className={BUTTON} onClick={clear}>
         Clear
-      </button>
+      </RollButton>
     </div>
   );
 }
@@ -189,7 +190,7 @@ export function PrescriberForm({ details, onSaved, onClose }) {
           ) : (
             <div className="flex flex-wrap items-end gap-3">
               <img src={form.signature} alt="Your signature" className="h-24 rounded-lg border border-line bg-white" />
-              <button
+              <RollButton
                 type="button"
                 className={BUTTON}
                 onClick={() => {
@@ -198,22 +199,22 @@ export function PrescriberForm({ details, onSaved, onClose }) {
                 }}
               >
                 Draw again
-              </button>
+              </RollButton>
             </div>
           )}
         </div>
         <div className="flex gap-2">
-          <button
+          <RollButton
             type="submit"
             disabled={saving || !form.signature}
             className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
           >
             Save details
-          </button>
+          </RollButton>
           {details && onClose && (
-            <button type="button" className={BUTTON} onClick={onClose}>
+            <RollButton type="button" className={BUTTON} onClick={onClose}>
               Close
-            </button>
+            </RollButton>
           )}
         </div>
       </form>

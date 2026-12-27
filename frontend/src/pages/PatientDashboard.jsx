@@ -41,6 +41,7 @@ import {
 } from '../lib/safety.js';
 import { isToDo, testNames } from '../lib/tests.js';
 import { formatDate } from '../lib/utils.js';
+import { RollButton } from '../components/RollButton.jsx';
 
 export function PatientDashboard() {
   const { showToast } = useToast();
@@ -379,23 +380,23 @@ export function PatientDashboard() {
       title={titles[tab]}
       topbarAction={
         tab !== 'intake' ? (
-          <button
+          <RollButton
             type="button"
             onClick={() => handleNav('intake')}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-action px-3.5 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>New intake</span>
-          </button>
+          </RollButton>
         ) : (
-          <button
+          <RollButton
             type="button"
             onClick={() => handleNav('overview')}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back</span>
-          </button>
+          </RollButton>
         )
       }
     >
@@ -418,13 +419,13 @@ export function PatientDashboard() {
                 <strong className="font-semibold">Complete your profile.</strong> Your doctor sees your
                 allergies and medicines, and you type less next time.
               </span>
-              <button
+              <RollButton
                 type="button"
                 onClick={() => setTab('profile')}
                 className="h-8 cursor-pointer rounded-lg bg-action px-3 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
               >
                 Open your profile
-              </button>
+              </RollButton>
             </div>
           )}
 
@@ -461,13 +462,13 @@ export function PatientDashboard() {
                   Select one to see its progress and the clinic's reply.
                 </p>
               </div>
-              <button
+              <RollButton
                 type="button"
                 onClick={loadData}
                 className="h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
               >
                 Refresh
-              </button>
+              </RollButton>
             </div>
 
             {intakes.length ? (
@@ -597,13 +598,13 @@ export function PatientDashboard() {
                   </div>
                 )}
                 {!safetyResult.escalate && (
-                  <button
+                  <RollButton
                     type="button"
                     onClick={() => handleNav('overview')}
                     className="mt-3 h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
                   >
                     View my intakes
-                  </button>
+                  </RollButton>
                 )}
               </div>
             </div>
@@ -730,13 +731,13 @@ export function PatientDashboard() {
                 <span className="text-[12px] text-ink-muted">
                   Urgent warning signs are checked before any AI summary is written.
                 </span>
-                <button
+                <RollButton
                   type="submit"
                   disabled={checking}
                   className="inline-flex h-10 cursor-pointer items-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover disabled:cursor-wait disabled:opacity-60"
                 >
                   {checking ? 'Checking for warning signs…' : <>Run safety check &amp; submit</>}
-                </button>
+                </RollButton>
               </div>
             </form>
           </section>
@@ -983,21 +984,21 @@ export function PatientDashboard() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <button
+                  <RollButton
                     type="button"
                     onClick={() => setReportPreview(null)}
                     className="h-9.5 cursor-pointer rounded-lg border border-line bg-elevated px-4 text-[13px] font-medium text-ink transition hover:bg-hover"
                   >
                     Edit text
-                  </button>
-                  <button
+                  </RollButton>
+                  <RollButton
                     type="button"
                     onClick={handleConfirmReport}
                     className="inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
                   >
                     <Check className="h-4 w-4" />
                     <span>Confirm &amp; send to clinic</span>
-                  </button>
+                  </RollButton>
                 </div>
               </div>
             </section>
@@ -1128,13 +1129,13 @@ export function PatientDashboard() {
                 </div>
 
                 <div className="flex items-center justify-end">
-                  <button
+                  <RollButton
                     type="submit"
                     disabled={analyzingReport}
                     className="inline-flex h-10 cursor-pointer items-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover disabled:opacity-50"
                   >
                     {analyzingReport ? 'Analyzing…' : 'Analyze & preview'}
-                  </button>
+                  </RollButton>
                 </div>
               </form>
             </section>
@@ -1178,13 +1179,13 @@ export function PatientDashboard() {
                         </td>
                         <td className="px-6 py-3.5 text-right">
                           {r.status === 'pending_confirmation' && (
-                            <button
+                            <RollButton
                               type="button"
                               onClick={() => setReportPreview(r)}
                               className="h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12px] font-medium text-ink transition hover:bg-hover"
                             >
                               Confirm
-                            </button>
+                            </RollButton>
                           )}
                         </td>
                       </tr>
@@ -1230,7 +1231,7 @@ export function PatientDashboard() {
             </div>
             <div className="flex items-center gap-2.5">
               <StatusBadge status={consent.granted ? 'approved' : 'awaiting_review'} />
-              <button
+              <RollButton
                 type="button"
                 onClick={toggleConsent}
                 className={`h-8 cursor-pointer rounded-lg border px-3 text-[12.5px] font-medium transition ${
@@ -1240,7 +1241,7 @@ export function PatientDashboard() {
                 }`}
               >
                 {consent.granted ? 'Withdraw consent' : 'Grant consent'}
-              </button>
+              </RollButton>
             </div>
           </div>
 

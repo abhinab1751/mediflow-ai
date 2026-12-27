@@ -22,6 +22,7 @@ import { ageProblem, patientDetails } from '../lib/profile.js';
 import { NotesBox } from './NotesBox.jsx';
 import { OrderPage } from './OrderPage.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -221,9 +222,9 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
                 onChange={(e) => setTyped(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addTyped()}
               />
-              <button type="button" className={`${BUTTON} h-10`} disabled={typed.trim().length < 2} onClick={addTyped}>
+              <RollButton type="button" className={`${BUTTON} h-10`} disabled={typed.trim().length < 2} onClick={addTyped}>
                 Add
-              </button>
+              </RollButton>
             </div>
             {tests.map((test, index) => (
               <div key={test.name} className="flex flex-wrap items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5">
@@ -349,14 +350,14 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <RollButton
               type="button"
               disabled={busy || missing.length > 0 || Boolean(data.not_seen)}
               onClick={send}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
             >
               Send to the patient
-            </button>
+            </RollButton>
             {missing.length > 0 && <span className="text-[12.5px] text-ink-secondary">{missing[0]}</span>}
           </div>
         </div>

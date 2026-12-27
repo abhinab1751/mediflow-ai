@@ -6,6 +6,7 @@ import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { minutesBetween, waitText } from '../lib/today.js';
 import { formatDate } from '../lib/utils.js';
 import { timeLabel } from '../lib/appointments.js';
+import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
@@ -93,38 +94,38 @@ function PatientRow({ patient, busy, onMove, onOpenBrief }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON} onClick={() => onOpenBrief(patient.intake_id)}>
+        <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(patient.intake_id)}>
           Open brief
-        </button>
+        </RollButton>
         {status !== 'waiting' && (
-          <button
+          <RollButton
             type="button"
             className={BUTTON}
             disabled={busy}
             onClick={() => onMove(patient, 'waiting')}
           >
             Back to waiting
-          </button>
+          </RollButton>
         )}
         {status === 'waiting' && (
-          <button
+          <RollButton
             type="button"
             className={MAIN_BUTTON}
             disabled={busy}
             onClick={() => onMove(patient, 'call')}
           >
             Call in
-          </button>
+          </RollButton>
         )}
         {status === 'with_doctor' && (
-          <button
+          <RollButton
             type="button"
             className={MAIN_BUTTON}
             disabled={busy}
             onClick={() => onMove(patient, 'done')}
           >
             Done
-          </button>
+          </RollButton>
         )}
       </div>
     </article>

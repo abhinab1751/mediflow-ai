@@ -5,6 +5,7 @@ import { dayLabel } from '../lib/appointments.js';
 import { MAX_REMINDER, reminderDraft } from '../lib/reminders.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
@@ -45,37 +46,37 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <button type="button" className={BUTTON} onClick={onClose}>
+        <RollButton type="button" className={BUTTON} onClick={onClose}>
           Close
-        </button>
-        <button type="button" className={BUTTON} onClick={() => window.print()}>
+        </RollButton>
+        <RollButton type="button" className={BUTTON} onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" />
           Print
-        </button>
+        </RollButton>
         {mine && order.status === 'complete' && (
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => step('reopen')}>
+          <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => step('reopen')}>
             Open it again
-          </button>
+          </RollButton>
         )}
         {mine && order.results.length > 0 && ['result_in', 'result_seen'].includes(order.status) && (
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
+          <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
             All results are in, mark as complete
-          </button>
+          </RollButton>
         )}
         {mine && order.status === 'ordered' && reason === null && (
           <>
             {reminder === null && (
-              <button type="button" className={BUTTON} onClick={() => setReminder(reminderDraft(order))}>
+              <RollButton type="button" className={BUTTON} onClick={() => setReminder(reminderDraft(order))}>
                 <Bell className="h-3.5 w-3.5" />
                 Remind the patient
-              </button>
+              </RollButton>
             )}
-            <button type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
+            <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
               Close without a result
-            </button>
-            <button type="button" className={BUTTON} onClick={() => setReason('')}>
+            </RollButton>
+            <RollButton type="button" className={BUTTON} onClick={() => setReason('')}>
               Cancel this order
-            </button>
+            </RollButton>
           </>
         )}
       </div>
@@ -92,17 +93,17 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
             className="min-h-[88px] w-full rounded-lg border border-line bg-surface p-3 text-[13.5px] text-ink outline-none focus:border-ink"
           />
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={() => setReminder(null)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setReminder(null)}>
               Not now
-            </button>
-            <button
+            </RollButton>
+            <RollButton
               type="button"
               disabled={busy || reminder.trim().length < 5}
               onClick={remind}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
             >
               Send this reminder
-            </button>
+            </RollButton>
           </div>
         </div>
       )}
@@ -124,17 +125,17 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
             className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none focus:border-ink"
           />
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={() => setReason(null)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setReason(null)}>
               Keep it
-            </button>
-            <button
+            </RollButton>
+            <RollButton
               type="button"
               className={`${BUTTON} text-danger`}
               disabled={busy || reason.trim().length < 3}
               onClick={() => step('cancel')}
             >
               Yes, cancel it
-            </button>
+            </RollButton>
           </div>
         </div>
       )}

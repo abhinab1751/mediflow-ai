@@ -1,11 +1,12 @@
 /* Same colours as frontend/src/index.css. */
 :root {
-  --mf-canvas: #fbf7f5;
+  --mf-canvas: linear-gradient(180deg, #83bbef 0%, #cae1f4 50%, #f7e7d7 86%, #fbf0e4 100%) fixed;
   --mf-card: #ffffff;
-  --mf-ink: #141413;
-  --mf-ink-2: #5c5956;
-  --mf-line: #e8e2de;
-  --mf-line-strong: #d4ccc7;
+  --mf-ink: #14171c;
+  --mf-ink-2: #364152;
+  --mf-line: #d3e1f0;
+  --mf-line-strong: #a6bfdc;
+  --mf-action: #3b66e0;
   --mf-action-ink: #ffffff;
   --keycloak-card-top-color: transparent;
 }
@@ -17,6 +18,7 @@
   --mf-ink-2: #a5a19b;
   --mf-line: #252521;
   --mf-line-strong: #373731;
+  --mf-action: #f5f3f0;
   --mf-action-ink: #141413;
 }
 
@@ -85,7 +87,7 @@
 }
 
 .pf-v5-c-button.pf-m-primary {
-  background: var(--mf-ink);
+  background: var(--mf-action);
   color: var(--mf-action-ink);
 }
 

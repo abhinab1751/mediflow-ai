@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { EXAMPLE_NOTES, MAX_NOTES } from '../lib/doctorNotes.js';
+import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
@@ -64,18 +65,18 @@ export function NotesBox({ intakeId, notes, onNotes, blocked, replaces, missing,
           className="min-h-[96px] rounded-lg border border-line bg-surface p-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
         />
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
+          <RollButton
             type="button"
             disabled={busy || blocked || text.trim().length < 5}
             onClick={make}
             className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
           >
             {busy ? 'Making the draft…' : 'Make a draft'}
-          </button>
+          </RollButton>
           {!text && (
-            <button type="button" className={BUTTON} onClick={() => onNotes({ ...notes, text: EXAMPLE_NOTES })}>
+            <RollButton type="button" className={BUTTON} onClick={() => onNotes({ ...notes, text: EXAMPLE_NOTES })}>
               Use made-up example notes
-            </button>
+            </RollButton>
           )}
           <span className="text-[12.5px] text-ink-secondary">
             {busy
@@ -98,9 +99,9 @@ export function NotesBox({ intakeId, notes, onNotes, blocked, replaces, missing,
             {other && (
               <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-ink">
                 <span className="min-w-0 break-words">{other.text}</span>
-                <button type="button" className={BUTTON} onClick={other.onOpen}>
+                <RollButton type="button" className={BUTTON} onClick={other.onOpen}>
                   {other.label}
-                </button>
+                </RollButton>
               </div>
             )}
           </>

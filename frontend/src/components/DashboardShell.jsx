@@ -5,6 +5,7 @@ import { BrandMark } from './BrandMark.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { initials } from '../lib/utils.js';
+import { RollButton } from './RollButton.jsx';
 
 export function DashboardShell({
   roleLabel,
@@ -26,7 +27,7 @@ export function DashboardShell({
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-canvas text-ink md:grid-cols-[244px_1fr] print:block print:bg-white">
+    <div className="page-bg grid min-h-screen grid-cols-1 text-ink md:grid-cols-[244px_1fr] print:block print:bg-white">
       {/* Mobile backdrop */}
       {menuOpen && (
         <div
@@ -105,7 +106,7 @@ export function DashboardShell({
 
           <div className="flex items-center gap-1.5">
             <ThemeToggle className="flex-1" />
-            <button
+            <RollButton
               type="button"
               onClick={handleSignOut}
               title="Sign out"
@@ -113,7 +114,7 @@ export function DashboardShell({
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-line bg-elevated text-ink-secondary transition hover:border-line-strong hover:bg-hover hover:text-ink"
             >
               <LogOut className="h-3.5 w-3.5" />
-            </button>
+            </RollButton>
           </div>
         </div>
       </aside>

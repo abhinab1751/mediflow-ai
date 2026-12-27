@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatDate } from '../lib/utils.js';
+import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 10000;
 const FIRST_TRIES = 4; // the note is saved just after the alert is shown
@@ -127,12 +128,12 @@ export function HandoverStatus({ intakeId, onArrived }) {
                 />
               </label>
             </div>
-            <button
+            <RollButton
               type="submit"
               className="h-9 cursor-pointer self-start rounded-lg border border-line bg-elevated px-4 text-[12.5px] font-medium text-ink transition hover:bg-hover"
             >
               Add to the note
-            </button>
+            </RollButton>
           </form>
         )}
       </div>

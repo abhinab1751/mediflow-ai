@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { EMPTY_LAB, EXAMPLE_LAB } from '../lib/tests.js';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -56,9 +57,9 @@ export function LabForm({ lab, onSaved, onClose }) {
           {lab ? 'Change lab' : 'Add a lab'}
         </h2>
         {!lab && (
-          <button type="button" className={BUTTON} onClick={() => setForm(EXAMPLE_LAB)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setForm(EXAMPLE_LAB)}>
             Fill in a made-up example
-          </button>
+          </RollButton>
         )}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-5 p-6">
@@ -132,7 +133,7 @@ export function LabForm({ lab, onSaved, onClose }) {
             </div>
           ))}
           <div>
-            <button
+            <RollButton
               type="button"
               className={BUTTON}
               disabled={form.tests.length >= 100}
@@ -140,7 +141,7 @@ export function LabForm({ lab, onSaved, onClose }) {
             >
               <Plus className="h-3.5 w-3.5" />
               Add test
-            </button>
+            </RollButton>
           </div>
         </div>
 
@@ -154,16 +155,16 @@ export function LabForm({ lab, onSaved, onClose }) {
           Doctors can send patients here
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <RollButton
             type="submit"
             disabled={saving || Boolean(twice)}
             className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
           >
             Save lab
-          </button>
-          <button type="button" className={BUTTON} onClick={onClose}>
+          </RollButton>
+          <RollButton type="button" className={BUTTON} onClick={onClose}>
             Close
-          </button>
+          </RollButton>
           {twice && <span className="text-[12.5px] text-danger">“{twice}” is on the list twice.</span>}
         </div>
       </form>

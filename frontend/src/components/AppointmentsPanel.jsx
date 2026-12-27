@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarDays, Check } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
+import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000;
 const BUTTON =
@@ -61,28 +62,28 @@ function AppointmentRow({ row, busy, onCancel, onSendForm }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {row.can_send_form && (
-          <button type="button" className={MAIN_BUTTON} onClick={() => onSendForm(row.reason)}>
+          <RollButton type="button" className={MAIN_BUTTON} onClick={() => onSendForm(row.reason)}>
             Fill in the form
-          </button>
+          </RollButton>
         )}
         {row.can_cancel && !asking && (
-          <button type="button" className={BUTTON} onClick={() => setAsking(true)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setAsking(true)}>
             Cancel
-          </button>
+          </RollButton>
         )}
         {row.can_cancel && asking && (
           <>
-            <button type="button" className={BUTTON} onClick={() => setAsking(false)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setAsking(false)}>
               Keep it
-            </button>
-            <button
+            </RollButton>
+            <RollButton
               type="button"
               className={`${BUTTON} text-danger`}
               disabled={busy}
               onClick={() => onCancel(row)}
             >
               Yes, cancel
-            </button>
+            </RollButton>
           </>
         )}
       </div>
@@ -332,14 +333,14 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                     <div>
                       <strong className="font-semibold">Do not wait for an appointment. Nothing was booked.</strong>
                       <p className="mt-1 leading-relaxed">{urgent.message}</p>
-                      <button type="button" className={`${BUTTON} mt-3`} onClick={() => onSendForm(reason.trim())}>
+                      <RollButton type="button" className={`${BUTTON} mt-3`} onClick={() => onSendForm(reason.trim())}>
                         Tell the clinic now
-                      </button>
+                      </RollButton>
                     </div>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
+                  <RollButton
                     type="submit"
                     className={MAIN_BUTTON}
                     disabled={busy || !chosenTime || reason.trim().length < 3}
@@ -347,7 +348,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                     {chosenTime
                       ? `Book ${dayLabel(chosenDay.day)}, ${timeLabel(chosenTime.time)}`
                       : 'Choose a time'}
-                  </button>
+                  </RollButton>
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                     <Check className="h-3.5 w-3.5" />
                     You can cancel until it starts. If you feel worse before then, do not wait.

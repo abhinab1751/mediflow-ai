@@ -38,6 +38,7 @@ import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
+import { RollButton } from '../components/RollButton.jsx';
 
 const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_signs'];
 
@@ -338,43 +339,43 @@ export function ClinicianDashboard() {
       title={titles[tab]}
       topbarAction={
         tab === 'prescription' || tab === 'order' ? (
-          <button
+          <RollButton
             type="button"
             onClick={() => setTab('brief')}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to brief</span>
-          </button>
+          </RollButton>
         ) : tab === 'review' ? (
-          <button
+          <RollButton
             type="button"
             onClick={() => handleNav(reviewFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{reviewFrom === 'brief' ? 'Back to brief' : 'Back to summaries'}</span>
-          </button>
+          </RollButton>
         ) : tab === 'brief' ? (
-          <button
+          <RollButton
             type="button"
             onClick={() => handleNav(briefFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{briefFrom === 'schedule' ? 'Back to appointments' : <>Back to today&apos;s patients</>}</span>
-          </button>
+          </RollButton>
         ) : tab === 'report_detail' ? (
-          <button
+          <RollButton
             type="button"
             onClick={() => handleNav(reportFrom)}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{reportFrom === 'reports' ? 'Back to reports' : 'Back to tests'}</span>
-          </button>
+          </RollButton>
         ) : tab === 'schedule' || tab === 'profile' ? null : ( // this page refreshes itself
-          <button
+          <RollButton
             type="button"
             onClick={() => {
               loadQueue();
@@ -385,7 +386,7 @@ export function ClinicianDashboard() {
             className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             Refresh
-          </button>
+          </RollButton>
         )
       }
     >
@@ -871,20 +872,20 @@ export function ClinicianDashboard() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <button
+                    <RollButton
                       type="button"
                       onClick={rejectDraft}
                       className="h-9.5 cursor-pointer rounded-lg border border-danger-line bg-danger-soft px-4 text-[13px] font-medium text-danger transition hover:opacity-90"
                     >
                       Reject draft
-                    </button>
-                    <button
+                    </RollButton>
+                    <RollButton
                       type="button"
                       onClick={approveDraft}
                       className="h-9.5 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
                     >
                       {hasEdits ? 'Approve with edits' : 'Approve draft'}
-                    </button>
+                    </RollButton>
                   </div>
                 </>
               ) : (
@@ -1085,20 +1086,20 @@ export function ClinicianDashboard() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
+                <RollButton
                   type="button"
                   onClick={() => handleDecideReport('needs_clarification')}
                   className="h-9.5 cursor-pointer rounded-lg border border-danger-line bg-danger-soft px-4 text-[13px] font-medium text-danger transition hover:opacity-90"
                 >
                   Request clarification
-                </button>
-                <button
+                </RollButton>
+                <RollButton
                   type="button"
                   onClick={() => handleDecideReport('reviewed')}
                   className="h-9.5 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
                 >
                   Mark reviewed
-                </button>
+                </RollButton>
               </div>
             </div>
           </section>

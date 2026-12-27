@@ -14,6 +14,7 @@ import { ProfileFacts } from './ProfileFacts.jsx';
 import { ageProblem } from '../lib/profile.js';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate, formatShortDate } from '../lib/utils.js';
+import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 15000; // the patient may add facts while the brief is open
 const BUTTON =
@@ -100,50 +101,50 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
       {warning}
       <div className="flex flex-wrap justify-between gap-2 print:hidden">
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={BUTTON} onClick={() => window.print()}>
+          <RollButton type="button" className={BUTTON} onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" />
             Print
-          </button>
-          <button type="button" className={BUTTON} onClick={copy}>
+          </RollButton>
+          <RollButton type="button" className={BUTTON} onClick={copy}>
             <Copy className="h-3.5 w-3.5" />
             Copy as text
-          </button>
+          </RollButton>
           {brief.draft_id && (
-            <button type="button" className={BUTTON} onClick={() => onOpenSummary(brief.draft_id)}>
+            <RollButton type="button" className={BUTTON} onClick={() => onOpenSummary(brief.draft_id)}>
               {brief.draft_status === 'pending_review' ? 'Review AI summary' : 'Open AI summary'}
-            </button>
+            </RollButton>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           {brief.status === 'waiting' && (
-            <button
+            <RollButton
               type="button"
               className={MAIN_BUTTON}
               disabled={busy}
               onClick={() => move('call')}
             >
               Call in
-            </button>
+            </RollButton>
           )}
           {brief.status !== 'waiting' && (
             <>
-              <button type="button" className={BUTTON} onClick={onPrescribe}>
+              <RollButton type="button" className={BUTTON} onClick={onPrescribe}>
                 Prescription
-              </button>
-              <button type="button" className={BUTTON} onClick={onOrderTests}>
+              </RollButton>
+              <RollButton type="button" className={BUTTON} onClick={onOrderTests}>
                 Order tests
-              </button>
+              </RollButton>
             </>
           )}
           {brief.status === 'with_doctor' && (
-            <button
+            <RollButton
               type="button"
               className={MAIN_BUTTON}
               disabled={busy}
               onClick={() => move('done')}
             >
               Done
-            </button>
+            </RollButton>
           )}
         </div>
       </div>

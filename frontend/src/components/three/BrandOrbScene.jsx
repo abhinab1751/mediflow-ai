@@ -92,12 +92,12 @@ export function BrandOrbScene({ isDark = false }) {
       const t = clock.getElapsedTime();
       const dark = themeRef.current;
 
-      mat.color.setHex(dark ? 0xf5f3f0 : 0x141413);
-      mat.opacity = dark ? 0.11 : 0.065;
-      ringMat.color.setHex(dark ? 0xe5e2dc : 0x262421);
-      ringMat.opacity = dark ? 0.18 : 0.09;
-      dotMat.color.setHex(dark ? 0xf5f3f0 : 0x141413);
-      dotMat.opacity = dark ? 0.36 : 0.22;
+      mat.color.setHex(dark ? 0xf5f3f0 : 0xffffff);
+      mat.opacity = dark ? 0.11 : 0.28;
+      ringMat.color.setHex(dark ? 0xe5e2dc : 0xffffff);
+      ringMat.opacity = dark ? 0.18 : 0.4;
+      dotMat.color.setHex(dark ? 0xf5f3f0 : 0xffffff);
+      dotMat.opacity = dark ? 0.36 : 0.8;
 
       group.rotation.y += (target.x * 0.6 + t * 0.12 - group.rotation.y) * 0.05;
       group.rotation.x += (target.y * 0.5 + Math.sin(t * 0.3) * 0.12 - group.rotation.x) * 0.05;

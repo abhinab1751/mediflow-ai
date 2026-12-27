@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { WEEKDAYS } from '../lib/appointments.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -170,21 +171,21 @@ export function HoursForm({ hours, onSaved, onClose }) {
         </label>
         {problem && <p className="text-[12.5px] font-medium text-danger">{problem}</p>}
         <div className="flex gap-2">
-          <button
+          <RollButton
             type="submit"
             disabled={saving || Boolean(problem)}
             className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
           >
             Save hours
-          </button>
+          </RollButton>
           {hours && (
-            <button
+            <RollButton
               type="button"
               onClick={onClose}
               className="h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover"
             >
               Close
-            </button>
+            </RollButton>
           )}
         </div>
       </form>
