@@ -106,10 +106,10 @@ export function LandingPage() {
               </RollButton>
               <RollButton
                 as={Link}
-                to="/auth?mode=signup"
+                to="/checkups"
                 className="inline-flex h-11 items-center rounded-full border border-line bg-elevated px-6 text-[14px] font-medium text-ink transition hover:bg-hover"
               >
-                Create an account
+                See health check-ups
               </RollButton>
             </div>
 
@@ -392,7 +392,7 @@ export function LandingPage() {
             <BrandMark className="h-[18px] w-[18px]" />
             <span>MediFlow</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <button type="button" onClick={() => scrollTo('overview')} className="cursor-pointer hover:text-ink">
               Overview
             </button>
@@ -401,6 +401,9 @@ export function LandingPage() {
             </button>
             <Link to="/doctors" className="hover:text-ink">
               Doctors
+            </Link>
+            <Link to="/checkups" className="hover:text-ink">
+              Health check-ups
             </Link>
             <Link to="/auth?role=patient" className="hover:text-ink">
               Patient

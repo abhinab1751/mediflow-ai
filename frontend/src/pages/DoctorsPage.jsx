@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { DoctorCard } from '../components/DoctorCard.jsx';
-import { DoctorsNotice, PageTitle, PublicLayout } from '../components/PublicLayout.jsx';
+import { PageTitle, PublicLayout, ServerNotice } from '../components/PublicLayout.jsx';
 import { findDepartment } from '../lib/departments.js';
 import { useDoctors } from '../lib/useDoctors.js';
 
@@ -35,7 +35,7 @@ export function DoctorsPage() {
         {department?.name || 'Our doctors'}
       </PageTitle>
       {!shown ? (
-        <DoctorsNotice failed={failed} onRetry={load} />
+        <ServerNotice failed={failed} onRetry={load} what="The doctors" />
       ) : shown.length ? (
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
           {shown.map((doctor) => (

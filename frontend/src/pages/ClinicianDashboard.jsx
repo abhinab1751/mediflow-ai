@@ -9,6 +9,7 @@ import {
   Download,
   FileText,
   FlaskConical,
+  HeartPulse,
   History,
   Info,
   Plus,
@@ -28,6 +29,7 @@ import { DoctorProfile } from '../components/DoctorProfile.jsx';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
+import { ClinicCheckups, useClinicCheckups } from '../components/ClinicCheckups.jsx';
 import { SchedulePanel } from '../components/SchedulePanel.jsx';
 import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
@@ -59,6 +61,7 @@ export function ClinicianDashboard() {
   const today = useTodaysPatients();
   const booked = useBookedCounts();
   const testOrders = useTestOrders();
+  const checkups = useClinicCheckups();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [briefId, setBriefId] = useState(null); // the intake shown in the brief
   const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule
@@ -130,6 +133,7 @@ export function ClinicianDashboard() {
     if (next === 'today') today.reload();
     booked.reload();
     if (next === 'tests') testOrders.reload();
+    if (next === 'checkups') checkups.reload();
     if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
@@ -300,6 +304,7 @@ export function ClinicianDashboard() {
       count: today.patients.filter((p) => p.status !== 'done').length,
     },
     { key: 'schedule', label: 'Appointments', icon: CalendarDays, count: booked.today + booked.later + booked.requests },
+    { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkups.booked },
     { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.toRead },
     { key: 'queue', label: 'AI summaries', icon: ClipboardList, count: queue.length },
     { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
@@ -312,6 +317,7 @@ export function ClinicianDashboard() {
   const titles = {
     today: "Today's patients",
     schedule: 'Your appointments',
+    checkups: 'Health check-ups',
     brief: 'Patient brief',
     prescription: 'Prescription',
     order: 'Order tests',
@@ -418,6 +424,8 @@ export function ClinicianDashboard() {
       {tab === 'schedule' && (
         <SchedulePanel onOpenBrief={(intakeId) => openBrief(intakeId, 'schedule')} />
       )}
+
+      {tab === 'checkups' && <ClinicCheckups checkups={checkups} />}
 
       {tab === 'profile' && <DoctorProfile onSaved={rename} />}
 

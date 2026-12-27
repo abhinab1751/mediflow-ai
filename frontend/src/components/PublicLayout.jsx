@@ -9,6 +9,7 @@ import { ThemeToggle } from './ThemeToggle.jsx';
 const LINKS = [
   ['/departments', 'Departments'],
   ['/doctors', 'Doctors'],
+  ['/checkups', 'Health check-ups'],
 ];
 
 export function PublicLinks({ className = '' }) {
@@ -70,7 +71,7 @@ export function PublicLayout({ title, children }) {
         <main className="mx-auto w-full max-w-[1120px] flex-1 px-6 pb-20 pt-10 sm:pt-14">
           {session && !api.isLive() && (
             <p className="mb-6 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
-              Demo mode. These doctors are made up.
+              Demo mode. The doctors and free times are made up.
             </p>
           )}
           {children}
@@ -97,16 +98,16 @@ export function PageTitle({ children, about }) {
   );
 }
 
-/** Shown in place of the doctors while they load, or when the server does not answer. */
-export function DoctorsNotice({ failed, onRetry }) {
+/** Shown while something loads, or when the server does not answer. what: "The doctors". */
+export function ServerNotice({ failed, onRetry, what }) {
   const { session, signInDemo } = useAuth();
-  if (!failed) return <p className="mt-8 text-[14px] text-ink-secondary">Loading the doctors…</p>;
+  if (!failed) return <p className="mt-6 text-[14px] text-ink-secondary">Loading…</p>;
   const button =
     'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover';
   return (
-    <div role="alert" className="mt-8 rounded-2xl border border-line bg-elevated p-6">
+    <div role="alert" className="mt-6 rounded-2xl border border-line bg-elevated p-6">
       <p className="text-[14px] text-ink">
-        The doctors could not be loaded, because the clinic&apos;s server did not answer.
+        {what} could not be loaded, because the clinic&apos;s server did not answer.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <RollButton type="button" className={button} onClick={onRetry}>
@@ -121,7 +122,7 @@ export function DoctorsNotice({ failed, onRetry }) {
               onRetry();
             }}
           >
-            Use demo mode with made-up doctors
+            Use demo mode with made-up data
           </RollButton>
         )}
       </div>

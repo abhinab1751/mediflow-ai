@@ -1,0 +1,40 @@
+{
+  "note": "Example tests and prices. The clinic must check them. The website reads this same file.",
+  "weekdays": [0, 1, 2, 3, 4, 5],
+  "times": ["08:00", "08:30", "09:00", "09:30", "10:00"],
+  "places_per_time": 4,
+  "packages": [
+    {
+      "key": "basic",
+      "name": "Basic check-up",
+      "about": "A quick yearly look",
+      "price": 999,
+      "tests": ["Blood count (CBC)", "Fasting blood sugar", "Urine routine", "Blood pressure and weight"],
+      "prep": "Only water for 8 hours before."
+    },
+    {
+      "key": "master",
+      "name": "Master Health Checkup",
+      "about": "Head to toe, in one morning",
+      "price": 3499,
+      "tests": ["Blood count (CBC)", "Fasting blood sugar", "HbA1c (3-month sugar)", "Urine routine", "Blood pressure and weight", "Cholesterol", "Liver, kidney and thyroid", "ECG", "Chest X-ray", "A doctor explains the results"],
+      "prep": "Only water for 10 hours before."
+    },
+    {
+      "key": "heart",
+      "name": "Heart check-up",
+      "about": "If heart problems run in the family",
+      "price": 2499,
+      "tests": ["Cholesterol", "Fasting blood sugar", "ECG", "Heart ultrasound (echo)", "Visit with a cardiologist"],
+      "prep": "Only water for 10 hours before."
+    },
+    {
+      "key": "women",
+      "name": "Women’s check-up",
+      "about": "For women of any age",
+      "price": 2999,
+      "tests": ["Blood count (CBC)", "Fasting blood sugar", "Thyroid", "Iron and vitamin D", "Pelvic ultrasound", "Visit with a gynaecologist"],
+      "prep": "Only water for 8 hours before."
+    }
+  ]
+}
