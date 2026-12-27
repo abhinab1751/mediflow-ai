@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.rules import check_safety_text
-from backend.app.models import Appointment, DoctorHours, User, Visit
+from backend.app.models import Appointment, DoctorHours, Prescriber, User, Visit
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import (
     as_utc, clinic_day, clinic_zone, clock, day_start, first_forms)
@@ -18,6 +18,7 @@ from backend.app.services.visit_service import visit_status
 BOOKING_DAYS = 14  # today and the next 13 days
 COMING_UP_NAMES = 3  # patients named for each day in the "Coming up" list
 MAX_UPCOMING = 3  # so that one patient cannot take every time
+SHOWN = ("qualification", "languages", "photo")  # of the doctor's profile, to patients
 TAKEN = (409, "This time has just been taken. Please choose another one.")
 NOT_FOUND = (404, "Not found.")
 
@@ -75,12 +76,17 @@ def list_doctors(factory: sessionmaker[Session], user: User) -> list[dict]:
             .where(DoctorHours.accepting.is_(True), User.is_active.is_(True),
                    User.role == "clinician")
             .order_by(DoctorHours.display_name)).all()
-        taken = _taken(session, [d.doctor_id for d in doctors], first, days[-1])
+        ids = [d.doctor_id for d in doctors]
+        taken = _taken(session, ids, first, days[-1])
+        profiles = {row.doctor_id: {field: getattr(row, field) for field in SHOWN}
+                    for row in session.scalars(
+                        select(Prescriber).where(Prescriber.doctor_id.in_(ids)))}
         audit(session, user.id, "doctor.list")
         return [{
             "doctor_id": str(doctor.doctor_id),
             "name": doctor.display_name,
             "speciality": doctor.speciality,
+            **(profiles.get(doctor.doctor_id) or dict.fromkeys(SHOWN, "")),
             "minutes": doctor.slot_minutes,
             "days": [{"day": day.isoformat(),
                       "times": [{"starts_at": at, "time": clock(at)}
@@ -256,7 +262,7 @@ def _hours_view(hours: DoctorHours | None) -> dict | None:
 def _requests(session: Session, doctor: User) -> list[dict]:
     """Every booking on any day that still needs this doctor's answer, soonest first."""
     rows = session.execute(
-        select(Appointment, User.username).join(User, User.id == Appointment.patient_id)
+        select(Appointment, User.name).join(User, User.id == Appointment.patient_id)
         .where(Appointment.doctor_id == doctor.id, Appointment.status == "requested",
                Appointment.starts_at > datetime.now(timezone.utc))
         .order_by(Appointment.starts_at)).all()
@@ -277,7 +283,7 @@ def _requests(session: Session, doctor: User) -> list[dict]:
 def _coming_up(session: Session, doctor: User, shown: date, today: date) -> list[dict]:
     """Booked patients on the other days, so a booking is seen without paging to its day."""
     rows = session.execute(
-        select(Appointment, User.username).join(User, User.id == Appointment.patient_id)
+        select(Appointment, User.name).join(User, User.id == Appointment.patient_id)
         .where(Appointment.doctor_id == doctor.id, Appointment.status == "booked",
                Appointment.starts_at >= day_start(today))
         .order_by(Appointment.starts_at)).all()
@@ -299,7 +305,7 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
     with factory.begin() as session:
         hours = session.get(DoctorHours, doctor.id)
         rows = session.execute(
-            select(Appointment, User.username).join(User, User.id == Appointment.patient_id)
+            select(Appointment, User.name).join(User, User.id == Appointment.patient_id)
             .where(Appointment.doctor_id == doctor.id, Appointment.status != "cancelled",
                    Appointment.starts_at >= day_start(day),
                    Appointment.starts_at < day_start(day + timedelta(days=1)))

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 PNG_PREFIX = "data:image/png;base64,"
+JPEG_PREFIX = "data:image/jpeg;base64,"
 Frequency = Literal["morning", "night", "twice", "three", "four", "weekly", "once", "needed"]
 
 
@@ -13,6 +14,14 @@ def Line(low: int, high: int):
     """One line of text."""
     return Annotated[str, StringConstraints(
         strip_whitespace=True, min_length=low, max_length=high, pattern=r"^[^\r\n]*$")]
+
+
+def _is_picture(value: str, prefix: str, first_bytes: bytes) -> bool:
+    try:
+        data = base64.b64decode(value.removeprefix(prefix), validate=True)
+    except binascii.Error:
+        return False
+    return value.startswith(prefix) and data.startswith(first_bytes)
 
 
 class PrescriberIn(BaseModel):
@@ -25,16 +34,22 @@ class PrescriberIn(BaseModel):
     clinic_name: Line(2, 100)
     clinic_address: Line(5, 200)
     signature: str = Field(max_length=60_000)
+    speciality: Line(0, 60) = ""
+    languages: Line(0, 100) = ""
+    photo: str = Field(default="", max_length=40_000)
 
     @field_validator("signature")
     @classmethod
     def is_png(cls, value: str) -> str:
-        try:
-            data = base64.b64decode(value.removeprefix(PNG_PREFIX), validate=True)
-        except binascii.Error:
-            data = b""
-        if not value.startswith(PNG_PREFIX) or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        if not _is_picture(value, PNG_PREFIX, b"\x89PNG\r\n\x1a\n"):
             raise ValueError("The signature must be a PNG picture.")
+        return value
+
+    @field_validator("photo")
+    @classmethod
+    def is_jpeg(cls, value: str) -> str:
+        if value and not _is_picture(value, JPEG_PREFIX, b"\xff\xd8\xff"):
+            raise ValueError("The photo must be a JPEG picture.")
         return value
 
 

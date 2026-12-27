@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base
@@ -19,9 +20,21 @@ class User(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     oidc_subject: Mapped[str | None] = mapped_column(String(100), unique=True, index=True)
     username: Mapped[str] = mapped_column(String(100))
+    # From the sign-up at first. Later the name in the person's own profile.
+    full_name: Mapped[str | None] = mapped_column(String(80))
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = timestamp()
+
+    @hybrid_property
+    def name(self) -> str:
+        """What other people see."""
+        return self.full_name or self.username
+
+    @name.inplace.expression
+    @classmethod
+    def _name_in_sql(cls):
+        return func.coalesce(cls.full_name, cls.username)
 
 
 class ConsentRecord(Base):

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { WEEKDAYS } from '../lib/appointments.js';
 import { useToast } from '../context/ToastContext.jsx';
@@ -38,6 +38,18 @@ export function HoursForm({ hours, onSaved, onClose }) {
     ...(hours && { break_start: hours.break_start || '', break_end: hours.break_end || '' }),
   });
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (hours) return;
+    // The first time, start with the name and speciality of the doctor's profile.
+    api.myDetails().then((details) => {
+      if (!details) return;
+      setForm((f) => ({
+        ...f,
+        display_name: f.display_name || details.full_name,
+        speciality: f.speciality || details.speciality,
+      }));
+    }).catch(() => {});
+  }, [hours]);
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   const toggleDay = (n) =>

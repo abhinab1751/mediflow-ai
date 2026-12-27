@@ -9,6 +9,7 @@ export function expireSession() {
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
+// In localStorage, because the link in the email opens a second tab that finishes the sign-in.
 const PKCE_KEY = 'mediflow_pkce_v1';
 
 function parseJwt(token) {
@@ -97,6 +98,7 @@ export async function refreshSession() {
         refreshToken: tokens.refresh_token || current.refreshToken,
         expiresAt: Date.now() + (tokens.expires_in || 300) * 1000 - 15000,
         username: claims.preferred_username || claims.email || current.username,
+        name: current.name || claims.name,
         role: roleFromClaims(claims),
       });
     } catch {
@@ -121,7 +123,7 @@ export function saveSession(session) {
 export function clearStoredSession() {
   try {
     localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(PKCE_KEY);
+    localStorage.removeItem(PKCE_KEY);
   } catch {
     // ignore
   }
@@ -175,15 +177,35 @@ export async function signInWithPassword(username, password) {
     refreshToken: tokens.refresh_token || null,
     expiresAt: Date.now() + (tokens.expires_in || 300) * 1000 - 5000,
     username: claims.preferred_username || claims.email || username.trim(),
+    name: claims.name,
     role: roleFromClaims(claims),
   });
 }
 
-export async function startKeycloakSSO() {
+/** Ends the session at Keycloak too, so the next person on this computer must sign in. */
+export function endKeycloakSession(session) {
+  if (session?.mode !== 'live' || !session.refreshToken) return;
+  fetch(oidcEndpoint('logout'), {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: CONFIG.keycloakClientId,
+      refresh_token: session.refreshToken,
+    }),
+  }).catch(() => {}); // offline: the session ends by itself after a while
+}
+
+const PAGES = { signin: 'auth', signup: 'registrations', forgot: 'forgot-credentials' };
+
+/** Opens Keycloak's own page: signin, signup or forgot. It comes back here signed in. */
+export async function openKeycloak(page, { google = false, email = '' } = {}) {
+  // Fails here, with a clear message, instead of on an empty browser page.
+  await fetch(`${CONFIG.keycloakUrl}/realms/${CONFIG.keycloakRealm}/.well-known/openid-configuration`);
   const { verifier, challenge } = await createPkce();
   const state = base64Url(crypto.getRandomValues(new Uint8Array(16)));
   const redirectUri = `${window.location.origin}/`;
-  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, redirectUri }));
+  localStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, redirectUri }));
   const params = new URLSearchParams({
     client_id: CONFIG.keycloakClientId,
     response_type: 'code',
@@ -192,8 +214,11 @@ export async function startKeycloakSSO() {
     code_challenge_method: 'S256',
     code_challenge: challenge,
     state,
+    prompt: 'login', // never continue as the last person who used this browser
+    ...(google ? { kc_idp_hint: 'google' } : {}),
+    ...(email ? { login_hint: email } : {}),
   });
-  window.location.assign(`${oidcEndpoint('auth')}?${params.toString()}`);
+  window.location.assign(`${oidcEndpoint(PAGES[page])}?${params.toString()}`);
 }
 
 let callbackInFlight = null;
@@ -209,11 +234,17 @@ async function handleOidcCallback() {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');
-  if (!code) return null;
+  if (!code && !(state && params.has('error'))) return null;
 
-  const savedRaw = sessionStorage.getItem(PKCE_KEY);
-  sessionStorage.removeItem(PKCE_KEY);
-  if (!savedRaw) return null;
+  const savedRaw = localStorage.getItem(PKCE_KEY);
+  localStorage.removeItem(PKCE_KEY);
+  if (!savedRaw || !code) {
+    // Another tab has finished this sign-in, or it took too long.
+    const session = getStoredSession();
+    const home = session?.role === 'clinician' ? '/clinician' : '/patient';
+    window.location.replace(session ? home : '/auth');
+    return null;
+  }
   const saved = JSON.parse(savedRaw);
   if (saved.state !== state) {
     throw new Error('Authentication state mismatch. Please try signing in again.');
@@ -241,6 +272,7 @@ async function handleOidcCallback() {
     refreshToken: tokens.refresh_token || null,
     expiresAt: Date.now() + (tokens.expires_in || 300) * 1000 - 5000,
     username: claims.preferred_username || claims.email || 'user',
+    name: claims.name,
     role: roleFromClaims(claims),
   });
 }

@@ -13,6 +13,15 @@ class Settings(BaseSettings):
     oidc_issuer: str = "http://127.0.0.1:8080/realms/mediflow"
     oidc_audience: str = "mediflow-api"
     clinic_timezone: str = "Asia/Kolkata"  # decides when a new day of tokens starts
+    # Only the scripts use the admin password, the Google secret and the email settings.
+    keycloak_admin_password: SecretStr = SecretStr("")
+    google_client_id: str = ""  # empty means: no Google login
+    google_client_secret: SecretStr = SecretStr("")
+    smtp_host: str = "mail"  # the test inbox in docker-compose.yml
+    smtp_port: int = 1025
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = "clinic@mediflow.test"
     postgres_password: SecretStr = SecretStr("")
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5433

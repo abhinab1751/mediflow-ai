@@ -17,16 +17,19 @@ import {
   Plus,
   ShieldCheck,
   Upload,
+  UserRound,
 } from 'lucide-react';
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
+import { PatientProfile } from '../components/PatientProfile.jsx';
 import { MyTests } from '../components/MyTests.jsx';
 import { TestReminders } from '../components/TestReminders.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { HandoverStatus } from '../components/HandoverStatus.jsx';
@@ -41,7 +44,9 @@ import { formatDate } from '../lib/utils.js';
 
 export function PatientDashboard() {
   const { showToast } = useToast();
+  const { session, rename } = useAuth();
   const [tab, setTab] = useState('overview');
+  const [profile, setProfile] = useState(undefined); // undefined: loading, null: never saved
   const [intakes, setIntakes] = useState([]);
   const [consent, setConsent] = useState({ granted: true, notice_version: '2026-12-01' });
 
@@ -89,6 +94,22 @@ export function PatientDashboard() {
   const [resultFor, setResultFor] = useState(null); // the test order that this report answers
   const [patientNote, setPatientNote] = useState('');
   const [analyzingReport, setAnalyzingReport] = useState(false);
+
+  const showProfile = useCallback(
+    (next) => {
+      setProfile(next);
+      if (!next) return;
+      rename(next.full_name);
+      setAge(String(next.age_years));
+    },
+    [rename],
+  );
+
+  useEffect(() => {
+    api.myProfile().then(showProfile).catch((err) => {
+      showToast(err.message || 'Could not load your profile.', 'danger');
+    });
+  }, [showProfile, showToast]);
 
   const loadData = useCallback(async () => {
     try {
@@ -176,7 +197,7 @@ export function PatientDashboard() {
         res.escalate ? 'danger' : 'default',
       );
       if (!res.escalate) {
-        setAge('');
+        setAge(profile ? String(profile.age_years) : '');
         setDuration('');
         setConcern('');
         setWarningSigns([]);
@@ -320,6 +341,7 @@ export function PatientDashboard() {
     { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.filter(isToDo).length },
     { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
     { key: 'guides', label: 'Health guides', icon: BookOpen },
+    { key: 'profile', label: 'Your profile', icon: UserRound },
     { key: 'privacy', label: 'Privacy & consent', icon: ShieldCheck },
   ];
 
@@ -332,6 +354,7 @@ export function PatientDashboard() {
     tests: 'Tests',
     reports: 'Reports & old prescriptions',
     guides: 'Health guides',
+    profile: 'Your profile',
     privacy: 'Privacy & consent',
   };
 
@@ -382,10 +405,26 @@ export function PatientDashboard() {
             <div className="flex items-start gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
-                <strong className="font-semibold">Consent is currently withdrawn.</strong> You can
-                still run urgent safety checks, but non-urgent intakes cannot be saved until you
-                grant consent again in Privacy &amp; Consent.
+                <strong className="font-semibold">Your consent is not active.</strong> Urgent safety
+                checks still work, but forms and your profile cannot be saved until you give consent
+                under Privacy &amp; consent.
               </div>
+            </div>
+          )}
+
+          {profile === null && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3 text-[13px] text-ink">
+              <span>
+                <strong className="font-semibold">Complete your profile.</strong> Your doctor sees your
+                allergies and medicines, and you type less next time.
+              </span>
+              <button
+                type="button"
+                onClick={() => setTab('profile')}
+                className="h-8 cursor-pointer rounded-lg bg-action px-3 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
+              >
+                Open your profile
+              </button>
             </div>
           )}
 
@@ -1166,6 +1205,16 @@ export function PatientDashboard() {
         <KnowledgePanel results={kbResults} sourcesData={sourcesData} onSearch={handleSearch} />
       )}
 
+      {tab === 'profile' && profile !== undefined && (
+        <PatientProfile
+          profile={profile}
+          name={session?.name}
+          consentGranted={consent.granted}
+          onSaved={showProfile}
+          onOpenConsent={() => setTab('privacy')}
+        />
+      )}
+
       {tab === 'privacy' && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-elevated px-6 py-5">
@@ -1208,7 +1257,8 @@ export function PatientDashboard() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Lock className="h-4 w-4 shrink-0 text-ink" />
-                Names, phone numbers, and addresses are intentionally excluded.
+                Your name, phone, address and health details are kept only in your profile. Doctors see
+                it while your consent is active. No AI reads it.
               </li>
               <li className="flex items-center gap-2.5">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-ink" />

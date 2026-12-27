@@ -83,7 +83,7 @@ def incoming(factory: sessionmaker[Session], clinician: User) -> list[dict]:
     """Notes nobody has opened come first, then the oldest ones."""
     with factory.begin() as session:
         rows = session.execute(
-            select(Handover, IntakeRecord, User.username)
+            select(Handover, IntakeRecord, User.name)
             .join(IntakeRecord, IntakeRecord.id == Handover.intake_id)
             .join(User, User.id == IntakeRecord.patient_id)
             .order_by(Handover.created_at)).all()

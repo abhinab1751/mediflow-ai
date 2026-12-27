@@ -9,16 +9,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.medicines import check_medicines
-from backend.app.models import IntakeRecord, Prescriber, Prescription, User, Visit
+from backend.app.models import (
+    DoctorHours, IntakeRecord, PatientProfile, Prescriber, Prescription, User, Visit)
 from backend.app.schemas.prescription import PrescriberIn, PrescriptionIn, SignIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clock
+from backend.app.services.profile_service import for_doctor, listed
 from backend.app.services.visit_service import visit_status
 
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without 0/O and 1/I/L, which look alike
 NOT_FOUND = (404, "Not found.")
 DETAILS = ("full_name", "qualification", "registration_number", "council", "clinic_name",
-           "clinic_address", "signature")
+           "clinic_address", "signature")  # printed on every page
+PROFILE = (*DETAILS, "speciality", "languages", "photo")
 
 
 def new_number(prefix: str) -> str:
@@ -42,6 +45,10 @@ def _view(row: Prescription) -> dict:
 
 def prescriber_details(row: Prescriber | None) -> dict | None:
     return {field: getattr(row, field) for field in DETAILS} if row else None
+
+
+def doctor_profile(row: Prescriber | None) -> dict | None:
+    return {field: getattr(row, field) for field in PROFILE} if row else None
 
 
 def _of_patient(session: Session, patient_id: uuid.UUID) -> list[Prescription]:
@@ -82,12 +89,13 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
             rows = _of_patient(session, intake.patient_id)
             last = rows[0].content if rows else None
             data = {
-                "patient": session.get(User, intake.patient_id).username,
+                "patient": session.get(User, intake.patient_id).name,
                 "age_years": intake.age_years,
                 "pregnancy_status": intake.pregnancy_status,
                 "main_concern": intake.main_concern,
                 "not_seen": not_seen(session, intake),
-                "prescriber": prescriber_details(session.get(Prescriber, doctor.id)),
+                "prescriber": doctor_profile(session.get(Prescriber, doctor.id)),
+                "profile": for_doctor(session, intake.patient_id),
                 "last": {"name": last["patient"]["name"], "address": last["patient"]["address"],
                          "sex": last["patient"]["sex"], "allergies": last["allergies"]}
                 if last else None,
@@ -100,19 +108,42 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
     return data
 
 
+def my_details(factory: sessionmaker[Session], doctor: User) -> dict | None:
+    with factory.begin() as session:
+        audit(session, doctor.id, "prescriber.open")
+        return doctor_profile(session.get(Prescriber, doctor.id))
+
+
 def save_prescriber(factory: sessionmaker[Session], doctor: User, data: PrescriberIn) -> dict:
     with factory.begin() as session:
         row = session.merge(Prescriber(doctor_id=doctor.id, **data.model_dump()))
+        session.get(User, doctor.id).full_name = data.full_name
+        if hours := session.get(DoctorHours, doctor.id):  # what patients see when they book
+            hours.display_name = data.full_name
+            hours.speciality = data.speciality or hours.speciality
         audit(session, doctor.id, "prescriber.save")
         session.flush()
-        return prescriber_details(row)
+        return doctor_profile(row)
 
 
 def _check(session: Session, intake: IntakeRecord, data: PrescriptionIn) -> dict:
-    return check_medicines(
-        [m.model_dump() for m in data.medicines], allergies=data.allergies,
-        age_years=intake.age_years, pregnancy_status=intake.pregnancy_status,
-        current=_still_taking(_of_patient(session, intake.patient_id)))
+    """What the patient wrote in the profile counts too, even if the doctor did not type it."""
+    profile = session.get(PatientProfile, intake.patient_id)
+    saved = profile.allergies if profile else ""
+    allergies = data.allergies
+    if saved.casefold() not in allergies.casefold():
+        allergies = f"{allergies}, {saved}" if allergies else saved
+    current = _still_taking(_of_patient(session, intake.patient_id))
+    current += [{"name": name, "where": " (from the patient's profile)"}
+                for name in listed(profile.medicines if profile else "")]
+    result = check_medicines(
+        [m.model_dump() for m in data.medicines], allergies=allergies,
+        age_years=intake.age_years, pregnancy_status=intake.pregnancy_status, current=current)
+    if saved and data.no_allergies:
+        result["warnings"].insert(0, {
+            "id": f"profile:{saved.casefold()}", "kind": "allergy",
+            "message": f"You ticked no known allergies, but the patient's profile says \"{saved}\"."})
+    return result
 
 
 def check(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID,

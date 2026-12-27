@@ -1,10 +1,12 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   SESSION_EXPIRED_EVENT,
   clearStoredSession,
   createDemoSession,
+  endKeycloakSession,
   getStoredSession,
   handleOidcCallbackIfPresent,
+  saveSession,
   signInWithPassword,
 } from '../lib/auth.js';
 
@@ -55,14 +57,21 @@ export function AuthProvider({ children }) {
     return next;
   };
 
+  // The name from the person's profile replaces the one from the sign-up.
+  const rename = useCallback((name) => {
+    const current = getStoredSession(); // the newest one, because tokens are renewed in between
+    if (name && current && current.name !== name) setSession(saveSession({ ...current, name }));
+  }, []);
+
   const signOut = () => {
+    endKeycloakSession(getStoredSession());
     clearStoredSession();
     setSession(null);
   };
 
   return (
     <AuthContext.Provider
-      value={{ session, ready, justSignedInViaSSO, clearSSOFlag, signInDemo, signInLive, signOut }}
+      value={{ session, ready, justSignedInViaSSO, clearSSOFlag, signInDemo, signInLive, rename, signOut }}
     >
       {children}
     </AuthContext.Provider>

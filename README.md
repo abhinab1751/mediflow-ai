@@ -14,12 +14,22 @@ prescribes: only a signed-in clinician can write and sign a prescription.
     pytest
 
 ## Run
-    docker compose up -d      # PostgreSQL and Keycloak
+    python -m scripts.setup_login    # first time, and after changing Google or SMTP in .env
+    docker compose up -d      # PostgreSQL, Keycloak and a test inbox
     alembic upgrade head
     uvicorn backend.app.main:app --reload
 
 Then start the web app as described in `frontend/README.md`. AI drafts also need
 `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`.
+
+## Accounts
+New sign-ups are always patients. Only the clinic can make someone a doctor, after that person
+has signed up and confirmed their email:
+
+    python -m scripts.doctor add someone@example.com
+    python -m scripts.doctor remove someone@example.com
+
+Emails appear in the test inbox at http://127.0.0.1:8025 until SMTP is set in `.env`.
 
 ## Environment variables
 See `.env.example`.

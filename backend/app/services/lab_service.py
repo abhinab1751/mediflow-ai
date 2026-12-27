@@ -14,7 +14,8 @@ from backend.app.schemas.lab import LabIn, OrderIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day
 from backend.app.services.prescription_service import (
-    NOT_FOUND, access_problem, new_number, not_seen, prescriber_details)
+    NOT_FOUND, access_problem, doctor_profile, new_number, not_seen, prescriber_details)
+from backend.app.services.profile_service import for_doctor
 
 MAX_LISTED = 200  # newest orders on the doctor's page
 
@@ -105,12 +106,13 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
                 .order_by(Prescription.signed_at.desc()).limit(1)).first()
             last = (rows[0] if rows else signed)
             data = {
-                "patient": session.get(User, intake.patient_id).username,
+                "patient": session.get(User, intake.patient_id).name,
                 "age_years": intake.age_years,
                 "pregnancy_status": intake.pregnancy_status,
                 "main_concern": intake.main_concern,
                 "not_seen": not_seen(session, intake),
-                "prescriber": prescriber_details(session.get(Prescriber, doctor.id)),
+                "prescriber": doctor_profile(session.get(Prescriber, doctor.id)),
+                "profile": for_doctor(session, intake.patient_id),
                 "last": {"name": last.content["patient"]["name"],
                          "sex": last.content["patient"]["sex"]} if last else None,
                 "labs": [_lab_view(lab) for lab in session.scalars(
@@ -244,7 +246,7 @@ def doctor_orders(factory: sessionmaker[Session], doctor: User) -> list[dict]:
     """The doctor's own orders. A patient who withdrew consent is left out."""
     with factory.begin() as session:
         rows = session.execute(
-            select(TestOrder, User.username).join(User, User.id == TestOrder.patient_id)
+            select(TestOrder, User.name).join(User, User.id == TestOrder.patient_id)
             .where(TestOrder.doctor_id == doctor.id)
             .order_by(TestOrder.created_at.desc()).limit(MAX_LISTED)).all()
         allowed = {patient_id: has_consent(session, patient_id)

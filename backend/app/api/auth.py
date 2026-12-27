@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.api.deps import current_patient, current_user
+from backend.app.core.config import get_settings
 from backend.app.db.session import get_session_factory
 from backend.app.models import ConsentRecord, User
 from backend.app.services.accounts import NOTICE_VERSION, audit, has_consent
@@ -12,6 +13,14 @@ router = APIRouter(tags=["auth"])
 
 class Consent(BaseModel):
     granted: bool
+
+
+@router.get("/login/options")
+def login_options() -> dict:
+    """The sign-in page shows Google only when the clinic has set it up."""
+    settings = get_settings()
+    return {"google": bool(settings.google_client_id
+                           and settings.google_client_secret.get_secret_value())}
 
 
 @router.get("/me")

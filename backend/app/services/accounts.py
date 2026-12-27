@@ -31,19 +31,22 @@ def authenticate(factory: sessionmaker[Session], token: str | None) -> User | No
         return None
     subject = claims["sub"]
     name = str(claims.get("preferred_username") or subject)[:100]
+    full_name = " ".join(str(claims.get("name") or "").split())[:80] or None
     for _attempt in (1, 2):  # a second try covers two first requests at once
         try:
             with factory(expire_on_commit=False) as session, session.begin():
                 user = session.scalar(select(User).where(User.oidc_subject == subject))
                 if user is None:
                     user = User(id=uuid.uuid4(), oidc_subject=subject, username=name,
-                                role=role, is_active=True)
+                                full_name=full_name, role=role, is_active=True)
                     session.add(user)
                     audit(session, user.id, "user.provision", user.id)
                 elif (user.role, user.username) != (role, name):
                     if user.role != role:
                         audit(session, user.id, "user.role_sync", user.id)
                     user.role, user.username = role, name
+                if user.full_name is None:
+                    user.full_name = full_name
                 return user if user.is_active else None
         except IntegrityError:
             continue

@@ -32,7 +32,7 @@ def _text(medicine: dict) -> str:
 
 def check_medicines(medicines: list[dict], *, allergies: str | None, age_years: int,
                     pregnancy_status: str | None, current: list[dict] = ()) -> dict:
-    """current: medicines from earlier prescriptions that the patient may still be taking.
+    """current: medicines that the patient may still be taking. "where" says who wrote them down.
 
     Returns the medicines that must not be signed here, and the warnings a doctor must read.
     """
@@ -66,7 +66,8 @@ def check_medicines(medicines: list[dict], *, allergies: str | None, age_years: 
     for index, (medicine, _text_, groups) in enumerate(found):
         name = medicine["name"].upper()
         others = [(m, g, "") for m, _, g in found[index + 1:]]
-        others += [(m, g, " (from an earlier prescription)") for m, _, g in earlier]
+        others += [(m, g, m.get("where", " (from an earlier prescription)"))
+                   for m, _, g in earlier]
         for other, other_groups, where in others:
             other_name = f"{other['name'].upper()}{where}"
             if _plain(other["name"]) == _plain(medicine["name"]):

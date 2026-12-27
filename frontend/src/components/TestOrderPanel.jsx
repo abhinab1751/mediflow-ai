@@ -18,6 +18,7 @@ import {
   totalPrice,
 } from '../lib/tests.js';
 import { fillTests } from '../lib/doctorNotes.js';
+import { ageProblem, patientDetails } from '../lib/profile.js';
 import { NotesBox } from './NotesBox.jsx';
 import { OrderPage } from './OrderPage.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
@@ -49,8 +50,9 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
       const next = await api.startTestOrder(intakeId);
       setData(next);
       setProblem('');
-      if (!filled.current && next.last) {
-        setForm((f) => ({ ...f, patient_name: next.last.name, sex: next.last.sex }));
+      const details = patientDetails(next);
+      if (!filled.current && details) {
+        setForm((f) => ({ ...f, patient_name: details.name, sex: details.sex }));
       }
       filled.current = true;
     } catch (err) {
@@ -159,6 +161,11 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
     <>
       {data.not_seen && (
         <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">{data.not_seen}</p>
+      )}
+      {ageProblem(data) && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          {ageProblem(data)}
+        </p>
       )}
       <NotesBox
         intakeId={intakeId}

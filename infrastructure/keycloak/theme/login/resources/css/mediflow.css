@@ -1,0 +1,110 @@
+/* Same colours as frontend/src/index.css. */
+:root {
+  --mf-canvas: #fbf7f5;
+  --mf-card: #ffffff;
+  --mf-ink: #141413;
+  --mf-ink-2: #5c5956;
+  --mf-line: #e8e2de;
+  --mf-line-strong: #d4ccc7;
+  --mf-action-ink: #ffffff;
+  --keycloak-card-top-color: transparent;
+}
+
+:root.pf-v5-theme-dark {
+  --mf-canvas: #0e0e0d;
+  --mf-card: #161614;
+  --mf-ink: #f5f3f0;
+  --mf-ink-2: #a5a19b;
+  --mf-line: #252521;
+  --mf-line-strong: #373731;
+  --mf-action-ink: #141413;
+}
+
+.login-pf body {
+  background: var(--mf-canvas);
+}
+
+.pf-v5-c-login,
+.pf-v5-c-login :is(input, button, h1) {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#kc-header-wrapper {
+  color: var(--mf-ink) !important;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 27rem);
+}
+
+.pf-v5-c-login__main {
+  background: var(--mf-card);
+  border: 1px solid var(--mf-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 0;
+}
+
+#kc-page-title {
+  color: var(--mf-ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--before--BorderWidth: 0;
+  --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+  background: var(--mf-card);
+  border: 1px solid var(--mf-line-strong);
+  border-radius: 8px;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--mf-ink);
+}
+
+.pf-v5-c-button {
+  border-radius: 8px;
+}
+
+.pf-v5-c-button::after {
+  border-radius: 8px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background: var(--mf-ink);
+  color: var(--mf-action-ink);
+}
+
+.pf-v5-c-button.pf-m-secondary {
+  --pf-v5-c-button--after--BorderColor: var(--mf-line-strong);
+  color: var(--mf-ink);
+}
+
+.pf-v5-c-form-control > input:focus-visible {
+  outline: 0;
+}
+
+.pf-v5-c-login a:not(.pf-v5-c-button) {
+  color: var(--mf-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pf-v5-c-login__main-footer-band {
+  background: transparent;
+  color: var(--mf-ink-2);
+}

@@ -14,14 +14,17 @@ import {
   Plus,
   Search,
   Trash2,
+  UserRound,
   Users,
 } from 'lucide-react';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
+import { DoctorProfile } from '../components/DoctorProfile.jsx';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
@@ -40,6 +43,7 @@ const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_sig
 
 export function ClinicianDashboard() {
   const { showToast } = useToast();
+  const { rename } = useAuth();
   const [tab, setTab] = useState('today'); // today | schedule | brief | prescription | order | tests | queue | escalated | reports | report_detail | review | history | knowledge
   const [queue, setQueue] = useState([]);
   const [escalatedRows, setEscalatedRows] = useState([]);
@@ -94,6 +98,10 @@ export function ClinicianDashboard() {
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
+
+  useEffect(() => {
+    api.myDetails().then((details) => rename(details?.full_name)).catch(() => {});
+  }, [rename]);
 
   const openReview = async (draftId, from = 'queue') => {
     try {
@@ -297,6 +305,7 @@ export function ClinicianDashboard() {
     { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
     { key: 'history', label: 'Review history', icon: History, count: reviewedTotal },
     { key: 'knowledge', label: 'Knowledge library', icon: BookOpen },
+    { key: 'profile', label: 'Your profile', icon: UserRound },
   ];
 
   const titles = {
@@ -313,6 +322,7 @@ export function ClinicianDashboard() {
     review: 'Summary review',
     history: 'Review history',
     knowledge: 'Knowledge library',
+    profile: 'Your profile',
   };
 
   return (
@@ -363,7 +373,7 @@ export function ClinicianDashboard() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{reportFrom === 'reports' ? 'Back to reports' : 'Back to tests'}</span>
           </button>
-        ) : tab === 'schedule' ? null : ( // this page refreshes itself
+        ) : tab === 'schedule' || tab === 'profile' ? null : ( // this page refreshes itself
           <button
             type="button"
             onClick={() => {
@@ -407,6 +417,8 @@ export function ClinicianDashboard() {
       {tab === 'schedule' && (
         <SchedulePanel onOpenBrief={(intakeId) => openBrief(intakeId, 'schedule')} />
       )}
+
+      {tab === 'profile' && <DoctorProfile onSaved={rename} />}
 
       {tab === 'brief' && (
         <PatientBrief

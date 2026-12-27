@@ -244,8 +244,18 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                       }}
                       className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
                     >
-                      <span className="block text-[14px] font-medium text-ink">{d.name}</span>
-                      <span className="block text-[12.5px]">{d.speciality}</span>
+                      <span className="flex items-center gap-3">
+                        {d.photo && (
+                          <img src={d.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                        )}
+                        <span className="min-w-0 break-words">
+                          <span className="block text-[14px] font-medium text-ink">{d.name}</span>
+                          <span className="block text-[12.5px]">
+                            {[d.speciality, d.qualification].filter(Boolean).join(' · ')}
+                          </span>
+                          {d.languages && <span className="block text-[12px]">Speaks {d.languages}</span>}
+                        </span>
+                      </span>
                       <span className="mt-1 block text-[12px]">
                         {next
                           ? `Next free: ${dayLabel(next.day)}, ${timeLabel(next.times[0].time)}`
