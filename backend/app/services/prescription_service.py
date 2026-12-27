@@ -234,8 +234,13 @@ def cancel(factory: sessionmaker[Session], doctor: User, prescription_id: uuid.U
     return result
 
 
+def pages_of(session: Session, patient_id: uuid.UUID) -> list[dict]:
+    """Every prescription of one patient, newest first. A doctor needs the patient's consent."""
+    return [_view(row) for row in _of_patient(session, patient_id)]
+
+
 def my_prescriptions(factory: sessionmaker[Session], patient: User) -> list[dict]:
     """A patient always sees their own, also after withdrawing consent."""
     with factory.begin() as session:
         audit(session, patient.id, "prescription.list")
-        return [_view(row) for row in _of_patient(session, patient.id)]
+        return pages_of(session, patient.id)

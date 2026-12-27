@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Check, FileText, HeartPulse, Shield, Stethoscope, User } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.jsx';
+import { DepartmentCards } from '../components/DepartmentCards.jsx';
+import { PublicLinks } from '../components/PublicLayout.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { HeroScene } from '../components/three/HeroScene.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -11,9 +13,7 @@ import { RollButton } from '../components/RollButton.jsx';
 export function LandingPage() {
   const { isDark } = useTheme();
   const { session } = useAuth();
-  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
-  const [email, setEmail] = useState('');
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -21,13 +21,6 @@ export function LandingPage() {
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  const handleStart = (e) => {
-    e.preventDefault();
-    const params = new URLSearchParams({ mode: 'signup' });
-    if (email.trim()) params.set('email', email.trim());
-    navigate(`/auth?${params.toString()}`);
-  };
 
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -37,34 +30,12 @@ export function LandingPage() {
     <div className="landing-bg min-h-screen text-ink">
       {/* Minimal Sticky Nav */}
       <header
-        className={`sticky top-0 z-40 h-16 border-b transition-colors ${
+        className={`sticky top-(--bar-h) z-40 h-16 border-b transition-colors ${
           scrolled ? 'glass-bar border-line' : 'nav-top border-transparent'
         }`}
       >
         <div className="mx-auto grid h-full max-w-[1120px] grid-cols-2 items-center gap-4 px-6 md:grid-cols-3">
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
-            <button
-              type="button"
-              onClick={() => scrollTo('overview')}
-              className="cursor-pointer text-[13px] font-medium text-ink-secondary transition hover:text-ink"
-            >
-              Overview
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('workflow')}
-              className="cursor-pointer text-[13px] font-medium text-ink-secondary transition hover:text-ink"
-            >
-              Workflow
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('portals')}
-              className="cursor-pointer text-[13px] font-medium text-ink-secondary transition hover:text-ink"
-            >
-              Portals
-            </button>
-          </nav>
+          <PublicLinks className="hidden md:flex" />
 
           <Link
             to="/"
@@ -122,29 +93,25 @@ export function LandingPage() {
             </h1>
 
             <p className="mt-5 max-w-[490px] text-[15.5px] leading-[1.6] tracking-[-0.005em] text-ink-secondary">
-              Structured patient intakes, evidence-grounded drafts, and human clinician review — all in one calm place.
+              Choose a department, meet the doctor and book a visit, all in one calm place.
             </p>
 
-            {/* Pill email input + dark button (Torch reference) */}
-            <form
-              onSubmit={handleStart}
-              className="mt-7 flex w-full max-w-[410px] items-center gap-2 rounded-full border border-line bg-elevated p-1.5 shadow-sm transition focus-within:border-line-strong"
-            >
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter email"
-                aria-label="Email address"
-                className="h-9 min-w-0 flex-1 bg-transparent pl-4 pr-2 text-[13.5px] text-ink outline-none placeholder:text-ink-muted"
-              />
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
               <RollButton
-                type="submit"
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
+                as={Link}
+                to="/departments"
+                className="inline-flex h-11 items-center rounded-full bg-action px-6 text-[14px] font-medium text-action-ink transition hover:bg-action-hover"
               >
-                Get started
+                Find a doctor
               </RollButton>
-            </form>
+              <RollButton
+                as={Link}
+                to="/auth?mode=signup"
+                className="inline-flex h-11 items-center rounded-full border border-line bg-elevated px-6 text-[14px] font-medium text-ink transition hover:bg-hover"
+              >
+                Create an account
+              </RollButton>
+            </div>
 
             {/* Minimal social-proof row */}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-[12px] text-ink-muted">
@@ -264,8 +231,24 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="departments" className="mx-auto max-w-[1120px] px-6 py-20">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-serif text-[clamp(1.95rem,3.3vw,2.6rem)] font-normal leading-[1.1] tracking-[-0.025em] text-ink">
+              Start with a department
+            </h2>
+            <Link
+              to="/departments"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ink-secondary hover:text-ink"
+            >
+              All departments
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <DepartmentCards limit={6} />
+        </section>
+
         {/* 3-Step Workflow */}
-        <section id="workflow" className="mx-auto max-w-[1120px] px-6 py-20">
+        <section id="workflow" className="mx-auto max-w-[1120px] border-t border-line px-6 py-20">
           <div className="mb-11 max-w-[540px]">
             <div className="mb-2.5 text-[12px] font-medium text-ink-muted">Workflow</div>
             <h2 className="font-serif text-[clamp(1.95rem,3.3vw,2.6rem)] font-normal leading-[1.1] tracking-[-0.025em] text-ink">
@@ -416,6 +399,9 @@ export function LandingPage() {
             <button type="button" onClick={() => scrollTo('workflow')} className="cursor-pointer hover:text-ink">
               Workflow
             </button>
+            <Link to="/doctors" className="hover:text-ink">
+              Doctors
+            </Link>
             <Link to="/auth?role=patient" className="hover:text-ink">
               Patient
             </Link>

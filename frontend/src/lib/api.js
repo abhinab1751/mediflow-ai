@@ -5,6 +5,7 @@ import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
 import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
+import { demoRecord, demoSummary } from './demoSummary.js';
 import { demoTests } from './demoTests.js';
 
 function httpError(status, message) {
@@ -99,6 +100,12 @@ export const api = {
     });
   },
 
+  // The patient's own newest facts. This never uses the AI.
+  async mySummary() {
+    if (!isLive()) return demoSummary();
+    return request('/summary');
+  },
+
   async listIntakes() {
     if (!isLive()) return demoStore.listIntakes();
     return request('/intakes');
@@ -142,7 +149,10 @@ export const api = {
   },
 
   async patientBrief(intakeId) {
-    if (!isLive()) return { ...demoStore.getBrief(intakeId), profile: demoProfile.get() };
+    if (!isLive()) {
+      const brief = demoStore.getBrief(intakeId);
+      return { ...brief, profile: demoProfile.get(), record: demoRecord(intakeId), ai_summary: null };
+    }
     return request(`/review/today/${encodeURIComponent(intakeId)}/brief`);
   },
 
@@ -152,6 +162,14 @@ export const api = {
       return demoStore.movePatient(intakeId, step, getStoredSession()?.username);
     }
     return request(`/review/today/${encodeURIComponent(intakeId)}/${step}`, { method: 'POST' });
+  },
+
+  // For the open pages. Works without a session.
+  async publicDoctors() {
+    if (!isLive()) return demoAppointments.doctors();
+    const res = await fetch(`${CONFIG.apiBaseUrl}/public/doctors`);
+    if (!res.ok) throw await errorFrom(res, 'Could not load the doctors');
+    return res.json();
   },
 
   async listDoctors() {
@@ -275,6 +293,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
+  },
+
+  async writeSummary(intakeId) {
+    if (!isLive()) throw new Error('Demo mode has no AI, so it cannot write a summary.');
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/summary`, { method: 'POST' });
   },
 
   async draftFromNotes(intakeId, notes) {

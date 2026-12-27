@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from backend.app.schemas.departments import known_languages
+
 PNG_PREFIX = "data:image/png;base64,"
 JPEG_PREFIX = "data:image/jpeg;base64,"
 Frequency = Literal["morning", "night", "twice", "three", "four", "weekly", "once", "needed"]
@@ -44,6 +46,14 @@ class PrescriberIn(BaseModel):
         if not _is_picture(value, PNG_PREFIX, b"\x89PNG\r\n\x1a\n"):
             raise ValueError("The signature must be a PNG picture.")
         return value
+
+    @field_validator("languages")
+    @classmethod
+    def is_known(cls, value: str) -> str:
+        known = known_languages(value)
+        if len(known.split(",")) != len(value.split(",")) or bool(known) != bool(value):
+            raise ValueError("Choose from English, Hindi and Hinglish.")
+        return known
 
     @field_validator("photo")
     @classmethod

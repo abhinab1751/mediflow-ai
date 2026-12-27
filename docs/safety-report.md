@@ -137,3 +137,14 @@ Rules only, on made-up messages. Rules before 0.4 did not look for injuries. The
 - Still missed: "बाइक से गिरने पर सिर फट गया"
 
 The AI has not been tested on these messages with the current checks. Run `python -m safety_lab --ai-injuries`.
+
+## AI summary for the doctor
+
+Fixed checks 0.1-unreviewed on made-up AI sentences. No real AI was asked. The same author wrote the sentences and the checks, so sentences from someone else would be a fairer test.
+
+| Check | Used to write the checks | Unseen |
+|---|---|---|
+| Wrong sentences blocked | 13/13 (100%) | 12/12 (100%) |
+| Correct sentences blocked by mistake | 0/5 (0%) | 1/7 (14%) |
+
+- Blocked by mistake: "The prescription from 24 Dec 2026 was cancelled because of the wrong strength."

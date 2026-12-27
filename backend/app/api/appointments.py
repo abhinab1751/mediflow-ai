@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.api.deps import current_clinician, current_patient
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
+from backend.app.schemas.departments import Department
 from backend.app.services import appointment_service as service
 
 router = APIRouter(tags=["appointments"])
@@ -27,6 +28,7 @@ class Hours(BaseModel):
 
     display_name: str = Field(min_length=2, max_length=80)
     speciality: str = Field(min_length=2, max_length=60)
+    department: Department | Literal[""] = ""
     weekdays: list[Annotated[int, Field(ge=0, le=6)]] = Field(min_length=1, max_length=7)
     start_time: time
     end_time: time
@@ -57,6 +59,14 @@ class Answer(BaseModel):
 
 class DayOff(BaseModel):
     off: bool
+
+
+@router.get("/public/doctors")
+def public_doctors(
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> list[dict]:
+    """For the open pages of the website. Nothing about patients, and no login needed."""
+    return service.public_doctors(factory)
 
 
 @router.get("/doctors")

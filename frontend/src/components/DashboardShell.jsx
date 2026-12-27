@@ -4,6 +4,7 @@ import { LogOut, Menu } from 'lucide-react';
 import { BrandMark } from './BrandMark.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { pickedTime } from '../lib/pickedTime.js';
 import { initials } from '../lib/utils.js';
 import { RollButton } from './RollButton.jsx';
 
@@ -22,12 +23,13 @@ export function DashboardShell({
   const live = session?.mode === 'live';
 
   const handleSignOut = () => {
+    pickedTime.clear();
     signOut();
     navigate('/');
   };
 
   return (
-    <div className="page-bg grid min-h-screen grid-cols-1 text-ink md:grid-cols-[244px_1fr] print:block print:bg-white">
+    <div className="page-bg grid min-h-[calc(100vh-var(--bar-h))] grid-cols-1 text-ink md:grid-cols-[244px_1fr] print:block print:bg-white">
       {/* Mobile backdrop */}
       {menuOpen && (
         <div
@@ -38,7 +40,7 @@ export function DashboardShell({
 
       {/* Slim minimal sidebar */}
       <aside
-        className={`print:hidden fixed left-0 top-0 z-50 flex h-screen w-[244px] flex-col border-r border-line bg-surface px-3.5 py-4 transition-transform md:sticky md:translate-x-0 ${
+        className={`print:hidden fixed left-0 top-(--bar-h) z-50 flex h-[calc(100dvh-var(--bar-h))] w-[244px] flex-col border-r border-line bg-surface px-3.5 py-4 transition-transform md:sticky md:translate-x-0 ${
           menuOpen ? 'translate-x-0 shadow-float' : '-translate-x-full'
         }`}
       >
@@ -121,7 +123,7 @@ export function DashboardShell({
 
       {/* Main area */}
       <div className="flex min-w-0 flex-col">
-        <header className="print:hidden glass-bar sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-line px-5 md:px-7">
+        <header className="print:hidden glass-bar sticky top-(--bar-h) z-30 flex h-[60px] items-center justify-between gap-4 border-b border-line px-5 md:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"

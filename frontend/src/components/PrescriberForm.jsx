@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import { DOCTOR_LANGUAGES, languageList } from '../lib/departments.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { RollButton } from './RollButton.jsx';
 
@@ -13,7 +14,6 @@ const FIELDS = [
   ['registration_number', 'Medical registration number', 'Made-up in this test version', 2, 40],
   ['council', 'Registered with', 'e.g. West Bengal Medical Council', 2, 80],
   ['speciality', 'Speciality (patients see this)', 'e.g. General physician', 0, 60],
-  ['languages', 'Languages you speak (patients see this)', 'e.g. Bengali, Hindi, English', 0, 100],
   ['clinic_name', 'Clinic name', 'e.g. Demo Clinic', 2, 100],
   ['clinic_address', 'Clinic address', 'e.g. 1 Test Road, Kolkata', 5, 200],
 ];
@@ -132,8 +132,16 @@ function SignaturePad({ onChange }) {
 export function PrescriberForm({ details, onSaved, onClose }) {
   const { showToast } = useToast();
   const [form, setForm] = useState(
-    details || Object.fromEntries([...FIELDS.map(([field]) => [field, '']), ['signature', ''], ['photo', '']]),
+    details
+      ? { ...details, languages: languageList(details.languages).join(', ') }
+      : Object.fromEntries([...FIELDS.map(([field]) => field), 'languages', 'signature', 'photo'].map((field) => [field, ''])),
   );
+  const spoken = languageList(form.languages);
+  const toggleLanguage = (name) =>
+    setForm({
+      ...form,
+      languages: DOCTOR_LANGUAGES.filter((x) => (x === name) !== spoken.includes(x)).join(', '),
+    });
   const [redraw, setRedraw] = useState(!details);
   const [saving, setSaving] = useState(false);
 
@@ -181,6 +189,22 @@ export function PrescriberForm({ details, onSaved, onClose }) {
             </div>
           ))}
         </div>
+        <fieldset>
+          <legend className="text-[12.5px] font-medium text-ink">Languages you speak (patients see this)</legend>
+          <div className="mt-2 flex flex-wrap gap-5">
+            {DOCTOR_LANGUAGES.map((name) => (
+              <label key={name} className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={spoken.includes(name)}
+                  onChange={() => toggleLanguage(name)}
+                  className="h-4 w-4"
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="flex flex-col gap-2">
           <span className="text-[12.5px] font-medium text-ink">
             Signature (draw with a mouse, pen or finger)
