@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { FOUND_BY, noteAsText, pregnancyLine } from '../lib/handover.js';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
+import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 10000;
 const BUTTON =
@@ -110,18 +111,18 @@ export function HandoverPanel() {
               )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={BUTTON} onClick={() => copy(item)}>
+              <RollButton type="button" className={BUTTON} onClick={() => copy(item)}>
                 Copy as text
-              </button>
+              </RollButton>
               {item.status === 'waiting' && (
-                <button type="button" className={BUTTON} onClick={() => mark(item, 'seen')}>
+                <RollButton type="button" className={BUTTON} onClick={() => mark(item, 'seen')}>
                   Mark as seen
-                </button>
+                </RollButton>
               )}
               {item.status !== 'arrived' && (
-                <button type="button" className={BUTTON} onClick={() => mark(item, 'arrived')}>
+                <RollButton type="button" className={BUTTON} onClick={() => mark(item, 'arrived')}>
                   Patient arrived
-                </button>
+                </RollButton>
               )}
             </div>
           </div>

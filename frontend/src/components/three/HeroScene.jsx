@@ -134,16 +134,16 @@ export function HeroScene({ isDark = false }) {
 
       // Update palette seamlessly when theme toggles
       const dark = themeRef.current;
-      sphereMat.color.setHex(dark ? 0xe8e4dd : 0x262421);
-      sphereMat.opacity = dark ? 0.095 : 0.055;
-      coreMat.color.setHex(dark ? 0x262421 : 0xf1e8e2);
-      coreMat.opacity = dark ? 0.34 : 0.38;
-      ringMat1.color.setHex(dark ? 0xf5f3f0 : 0x141413);
-      ringMat1.opacity = dark ? 0.16 : 0.1;
-      ringMat2.color.setHex(dark ? 0xc2bdb5 : 0x6b6560);
-      ringMat2.opacity = dark ? 0.12 : 0.075;
-      pMat.color.setHex(dark ? 0xf5f3f0 : 0x262421);
-      pMat.opacity = dark ? 0.38 : 0.24;
+      sphereMat.color.setHex(dark ? 0xe8e4dd : 0xffffff);
+      sphereMat.opacity = dark ? 0.095 : 0.16;
+      coreMat.color.setHex(dark ? 0x262421 : 0xffffff);
+      coreMat.opacity = dark ? 0.34 : 0.16;
+      ringMat1.color.setHex(dark ? 0xf5f3f0 : 0xffffff);
+      ringMat1.opacity = dark ? 0.16 : 0.42;
+      ringMat2.color.setHex(dark ? 0xc2bdb5 : 0xffffff);
+      ringMat2.opacity = dark ? 0.12 : 0.32;
+      pMat.color.setHex(dark ? 0xf5f3f0 : 0xffffff);
+      pMat.opacity = dark ? 0.38 : 0.75;
 
       // Gentle organic breathing deformation on sphere vertices
       const pos = sphereGeo.attributes.position;

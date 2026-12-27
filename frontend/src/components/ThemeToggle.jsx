@@ -1,11 +1,12 @@
 import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { RollButton } from './RollButton.jsx';
 
 export function ThemeToggle({ className = '', compact = false }) {
   const { isDark, toggleTheme } = useTheme();
   return (
-    <button
+    <RollButton
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -13,6 +14,6 @@ export function ThemeToggle({ className = '', compact = false }) {
     >
       {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
       {!compact && <span>{isDark ? 'Light' : 'Dark'}</span>}
-    </button>
+    </RollButton>
   );
 }

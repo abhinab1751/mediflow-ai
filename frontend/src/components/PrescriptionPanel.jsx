@@ -17,6 +17,7 @@ import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
 import { PrescriptionSheet } from './PrescriptionSheet.jsx';
 import { dayLabel } from '../lib/appointments.js';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -81,17 +82,17 @@ function SignedPage({ page, mine, onClose, onCancelled }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <button type="button" className={BUTTON} onClick={onClose}>
+        <RollButton type="button" className={BUTTON} onClick={onClose}>
           Close
-        </button>
-        <button type="button" className={BUTTON} onClick={() => window.print()}>
+        </RollButton>
+        <RollButton type="button" className={BUTTON} onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" />
           Print
-        </button>
+        </RollButton>
         {mine && !page.cancelled && reason === null && (
-          <button type="button" className={BUTTON} onClick={() => setReason('')}>
+          <RollButton type="button" className={BUTTON} onClick={() => setReason('')}>
             Cancel this prescription
-          </button>
+          </RollButton>
         )}
       </div>
       {reason !== null && (
@@ -107,17 +108,17 @@ function SignedPage({ page, mine, onClose, onCancelled }) {
             onChange={(e) => setReason(e.target.value)}
           />
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={() => setReason(null)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setReason(null)}>
               Keep it
-            </button>
-            <button
+            </RollButton>
+            <RollButton
               type="button"
               className={`${BUTTON} text-danger`}
               disabled={busy || reason.trim().length < 3}
               onClick={cancel}
             >
               Yes, cancel it
-            </button>
+            </RollButton>
           </div>
         </div>
       )}
@@ -300,17 +301,17 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
           }}
         />
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={BUTTON} onClick={() => setChecked(null)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setChecked(null)}>
             Change it
-          </button>
-          <button
+          </RollButton>
+          <RollButton
             type="button"
             className={MAIN_BUTTON}
             disabled={busy || blocked.length > 0 || (warnings.length > 0 && !accepted)}
             onClick={sign}
           >
             Sign and give to the patient
-          </button>
+          </RollButton>
         </div>
       </>
     );
@@ -358,9 +359,9 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
               · “{data.main_concern.slice(0, 120)}”
             </p>
           </div>
-          <button type="button" className={BUTTON} onClick={() => setEditingDetails(true)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setEditingDetails(true)}>
             Your details
-          </button>
+          </RollButton>
         </div>
 
         <div className="flex flex-col gap-5 p-6">
@@ -436,7 +437,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
             />
           ))}
           <div>
-            <button
+            <RollButton
               type="button"
               className={BUTTON}
               disabled={form.medicines.length >= 12}
@@ -444,7 +445,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
             >
               <Plus className="h-3.5 w-3.5" />
               Add medicine
-            </button>
+            </RollButton>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -463,14 +464,14 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <RollButton
               type="button"
               className={MAIN_BUTTON}
               disabled={busy || missing.length > 0 || Boolean(data.not_seen)}
               onClick={check}
             >
               Check and preview
-            </button>
+            </RollButton>
             {missing.length > 0 && <span className="text-[12.5px] text-ink-secondary">{missing[0]}</span>}
           </div>
         </div>

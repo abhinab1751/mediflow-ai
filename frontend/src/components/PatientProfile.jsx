@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { SEX } from '../lib/prescription.js';
 import { BLOOD_GROUPS, LANGUAGES, profileForm, todayText } from '../lib/profile.js';
+import { RollButton } from './RollButton.jsx';
 
 const FIELD =
   'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink disabled:opacity-50';
@@ -72,13 +73,13 @@ export function PatientProfile({ profile, name, consentGranted, onSaved, onOpenC
       {!consentGranted && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
           <span>To save your profile, first give your consent.</span>
-          <button
+          <RollButton
             type="button"
             onClick={onOpenConsent}
             className="h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             Open Privacy &amp; consent
-          </button>
+          </RollButton>
         </div>
       )}
 
@@ -164,13 +165,13 @@ export function PatientProfile({ profile, name, consentGranted, onSaved, onOpenC
       </Section>
 
       <div>
-        <button
+        <RollButton
           type="submit"
           disabled={saving || !consentGranted}
           className="h-10 cursor-pointer rounded-lg bg-action px-5 text-[13.5px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
         >
           Save profile
-        </button>
+        </RollButton>
       </div>
     </form>
   );

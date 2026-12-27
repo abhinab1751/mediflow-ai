@@ -6,6 +6,7 @@ import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { HeroScene } from '../components/three/HeroScene.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { RollButton } from '../components/RollButton.jsx';
 
 export function LandingPage() {
   const { isDark } = useTheme();
@@ -33,11 +34,11 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="landing-bg min-h-screen text-ink">
       {/* Minimal Sticky Nav */}
       <header
-        className={`glass-bar sticky top-0 z-40 h-16 border-b transition-colors ${
-          scrolled ? 'border-line' : 'border-transparent'
+        className={`sticky top-0 z-40 h-16 border-b transition-colors ${
+          scrolled ? 'glass-bar border-line' : 'nav-top border-transparent'
         }`}
       >
         <div className="mx-auto grid h-full max-w-[1120px] grid-cols-2 items-center gap-4 px-6 md:grid-cols-3">
@@ -76,26 +77,29 @@ export function LandingPage() {
           <div className="flex items-center justify-end gap-2">
             <ThemeToggle />
             {session ? (
-              <Link
+              <RollButton
+                as={Link}
                 to={session.role === 'clinician' ? '/clinician' : '/patient'}
                 className="inline-flex h-8 items-center rounded-full bg-action px-4 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
               >
                 Dashboard
-              </Link>
+              </RollButton>
             ) : (
               <>
-                <Link
+                <RollButton
+                  as={Link}
                   to="/auth"
-                  className="hidden h-8 items-center rounded-full px-3 text-[13px] font-medium text-ink-secondary transition hover:bg-hover hover:text-ink sm:inline-flex"
+                  className="roll-plain hidden h-8 items-center rounded-full px-3 text-[13px] font-medium text-ink-secondary transition hover:bg-hover hover:text-ink sm:inline-flex"
                 >
                   Sign in
-                </Link>
-                <Link
+                </RollButton>
+                <RollButton
+                  as={Link}
                   to="/auth?mode=signup"
                   className="inline-flex h-8 items-center rounded-full bg-action px-4 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
                 >
                   Get started
-                </Link>
+                </RollButton>
               </>
             )}
           </div>
@@ -134,12 +138,12 @@ export function LandingPage() {
                 aria-label="Email address"
                 className="h-9 min-w-0 flex-1 bg-transparent pl-4 pr-2 text-[13.5px] text-ink outline-none placeholder:text-ink-muted"
               />
-              <button
+              <RollButton
                 type="submit"
                 className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
               >
                 Get started
-              </button>
+              </RollButton>
             </form>
 
             {/* Minimal social-proof row */}
@@ -371,10 +375,10 @@ export function LandingPage() {
                   </ul>
                 </div>
 
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium text-ink transition group-hover:bg-hover">
+                <RollButton as="span" className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium text-ink">
                   {cta}
                   <ArrowRight className="h-3.5 w-3.5" />
-                </span>
+                </RollButton>
               </Link>
             ))}
           </div>
@@ -388,12 +392,13 @@ export function LandingPage() {
                 MediFlow does not diagnose or prescribe. If you feel very unwell or have an emergency, call 112 immediately.
               </p>
             </div>
-            <Link
+            <RollButton
+              as={Link}
               to="/auth?mode=signup"
               className="inline-flex h-10 items-center rounded-full bg-action px-5 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
             >
               Continue to MediFlow
-            </Link>
+            </RollButton>
           </div>
         </section>
       </main>

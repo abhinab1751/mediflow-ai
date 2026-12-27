@@ -6,6 +6,7 @@ import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
 import { dueSoon } from '../lib/reminders.js';
 import { LabForm } from './LabForm.jsx';
 import { OrderPage } from './OrderPage.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover';
@@ -76,10 +77,10 @@ function Labs() {
             The clinic&apos;s own list. Every doctor here uses it and can change it.
           </p>
         </div>
-        <button type="button" className={BUTTON} onClick={() => setEditing('new')}>
+        <RollButton type="button" className={BUTTON} onClick={() => setEditing('new')}>
           <Plus className="h-3.5 w-3.5" />
           Add a lab
-        </button>
+        </RollButton>
       </div>
       {labs?.length ? (
         labs.map((lab) => (
@@ -93,9 +94,9 @@ function Labs() {
                 {lab.address} · {lab.tests.length} {lab.tests.length === 1 ? 'test' : 'tests'}
               </p>
             </div>
-            <button type="button" className={BUTTON} aria-label={`Change ${lab.name}`} onClick={() => setEditing(lab)}>
+            <RollButton type="button" className={BUTTON} aria-label={`Change ${lab.name}`} onClick={() => setEditing(lab)}>
               Change
-            </button>
+            </RollButton>
           </div>
         ))
       ) : (

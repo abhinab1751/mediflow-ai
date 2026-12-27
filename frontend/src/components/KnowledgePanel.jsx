@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { formatShortDate } from '../lib/utils.js';
+import { RollButton } from './RollButton.jsx';
 
 export function KnowledgePanel({ results, sourcesData, onSearch }) {
   const [query, setQuery] = useState('');
@@ -37,12 +38,12 @@ export function KnowledgePanel({ results, sourcesData, onSearch }) {
                 className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
               />
             </div>
-            <button
+            <RollButton
               type="submit"
               className="inline-flex h-10 cursor-pointer items-center rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:bg-action-hover"
             >
               Search
-            </button>
+            </RollButton>
           </form>
 
           {results && (

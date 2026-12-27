@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { openKeycloak } from '../lib/auth.js';
+import { RollButton } from '../components/RollButton.jsx';
 
 const NO_KEYCLOAK =
   'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.';
@@ -147,7 +148,7 @@ export function AuthPage() {
           {isSignup ? (
             <div className="mt-6 flex flex-col gap-4">
               {error && <ErrorBox text={error} />}
-              <button
+              <RollButton
                 type="button"
                 disabled={loading}
                 onClick={() => open('signup', { email: email.trim() })}
@@ -155,12 +156,12 @@ export function AuthPage() {
               >
                 <Mail className="h-3.5 w-3.5" />
                 Sign up with email
-              </button>
+              </RollButton>
               {google && (
-                <button type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
+                <RollButton type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
                   <GoogleLogo />
                   Continue with Google
-                </button>
+                </RollButton>
               )}
               <p className="text-[12.5px] leading-relaxed text-ink-secondary">
                 You get a patient account. Are you a doctor? Sign up here too, then ask the clinic to
@@ -249,13 +250,13 @@ export function AuthPage() {
                   </button>
                 </div>
 
-                <button
+                <RollButton
                   type="submit"
                   disabled={loading}
                   className="mt-1 inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-md bg-action text-[13.5px] font-medium text-action-ink transition hover:bg-action-hover disabled:opacity-50"
                 >
                   {loading ? 'Signing in…' : 'Sign in'}
-                </button>
+                </RollButton>
               </form>
 
               <div className="my-5 flex items-center gap-3 text-[12px] text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
@@ -264,15 +265,15 @@ export function AuthPage() {
 
               <div className={`grid gap-2.5 ${google ? 'grid-cols-2' : ''}`}>
                 {google && (
-                  <button type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
+                  <RollButton type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
                     <GoogleLogo />
                     <span>Google</span>
-                  </button>
+                  </RollButton>
                 )}
-                <button type="button" className={BUTTON} onClick={handleDemo}>
+                <RollButton type="button" className={BUTTON} onClick={handleDemo}>
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Demo {role}</span>
-                </button>
+                </RollButton>
               </div>
 
               <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
@@ -295,7 +296,7 @@ export function AuthPage() {
       {/* Right panel — Pure minimal centered brand wordmark + subtle Three.js orb */}
       <aside
         aria-hidden="true"
-        className="relative hidden flex-col items-center justify-center overflow-hidden border-l border-line bg-canvas p-12 md:flex"
+        className="relative hidden flex-col items-center justify-center panel-bg overflow-hidden border-l border-line p-12 md:flex"
       >
         <BrandOrbScene isDark={isDark} />
         <div className="relative z-10 inline-flex items-center gap-3.5 text-ink">

@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { addDays, dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
 import { HoursForm } from './HoursForm.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
@@ -25,17 +26,17 @@ function RequestRow({ row, busy, onMark, onOpen }) {
       </div>
       {reason === null ? (
         <div className="flex gap-2">
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => setReason('')}>
+          <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => setReason('')}>
             Reject
-          </button>
-          <button
+          </RollButton>
+          <RollButton
             type="button"
             className="h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
             disabled={busy || !row.patient}
             onClick={() => onMark(row, 'accept')}
           >
             Accept
-          </button>
+          </RollButton>
         </div>
       ) : (
         <div className="flex w-full flex-wrap items-center gap-2">
@@ -48,17 +49,17 @@ function RequestRow({ row, busy, onMark, onOpen }) {
             placeholder="Reason for the patient (optional), e.g. please see a skin doctor"
             className="h-9 min-w-[240px] flex-1 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
           />
-          <button type="button" className={BUTTON} onClick={() => setReason(null)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setReason(null)}>
             Go back
-          </button>
-          <button
+          </RollButton>
+          <RollButton
             type="button"
             className={`${BUTTON} text-danger`}
             disabled={busy}
             onClick={() => onMark(row, 'reject', reason.trim())}
           >
             Reject booking
-          </button>
+          </RollButton>
         </div>
       )}
     </article>
@@ -88,48 +89,48 @@ function BookedRow({ row, busy, onMark, onOpenBrief }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {row.intake_id && (
-          <button type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
+          <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
             Open brief
-          </button>
+          </RollButton>
         )}
         {open && !asking && (
           <>
             {!row.started && (
-              <button type="button" className={BUTTON} onClick={() => setAsking(true)}>
+              <RollButton type="button" className={BUTTON} onClick={() => setAsking(true)}>
                 Cancel
-              </button>
+              </RollButton>
             )}
             {row.started && (
               <>
-                <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'no_show')}>
+                <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'no_show')}>
                   Did not come
-                </button>
-                <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'done')}>
+                </RollButton>
+                <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'done')}>
                   Done
-                </button>
+                </RollButton>
               </>
             )}
           </>
         )}
         {open && asking && (
           <>
-            <button type="button" className={BUTTON} onClick={() => setAsking(false)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setAsking(false)}>
               Keep it
-            </button>
-            <button
+            </RollButton>
+            <RollButton
               type="button"
               className={`${BUTTON} text-danger`}
               disabled={busy}
               onClick={() => onMark(row, 'cancel')}
             >
               Yes, cancel
-            </button>
+            </RollButton>
           </>
         )}
         {marked && (
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'booked')}>
+          <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMark(row, 'booked')}>
             Undo
-          </button>
+          </RollButton>
         )}
       </div>
     </article>
@@ -236,25 +237,25 @@ export function SchedulePanel({ onOpenBrief }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Previous day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, -1))}>
+          <RollButton type="button" aria-label="Previous day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, -1))}>
             <ChevronLeft className="h-4 w-4" />
-          </button>
+          </RollButton>
           <span className="min-w-[150px] text-center text-[15px] font-semibold text-ink">
             {shown === data.today ? 'Today, ' : ''}
             {dayLabel(shown)}
           </span>
-          <button type="button" aria-label="Next day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, 1))}>
+          <RollButton type="button" aria-label="Next day" className={`${BUTTON} px-2.5`} onClick={() => setDay(addDays(shown, 1))}>
             <ChevronRight className="h-4 w-4" />
-          </button>
+          </RollButton>
           {shown !== data.today && (
-            <button type="button" className={BUTTON} onClick={() => setDay(null)}>
+            <RollButton type="button" className={BUTTON} onClick={() => setDay(null)}>
               Today
-            </button>
+            </RollButton>
           )}
         </div>
         <div className="flex gap-2">
           {shown >= data.today && current && (
-            <button
+            <RollButton
               type="button"
               className={BUTTON}
               disabled={busy}
@@ -263,11 +264,11 @@ export function SchedulePanel({ onOpenBrief }) {
               }
             >
               {data.day_off ? 'Open this day again' : 'Take this day off'}
-            </button>
+            </RollButton>
           )}
-          <button type="button" className={BUTTON} onClick={() => setEditing(true)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setEditing(true)}>
             Change hours
-          </button>
+          </RollButton>
         </div>
       </div>
 

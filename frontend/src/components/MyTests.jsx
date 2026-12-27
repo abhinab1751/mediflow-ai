@@ -5,6 +5,7 @@ import { dayLabel } from '../lib/appointments.js';
 import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
 import { TestReminders } from './TestReminders.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
+import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000; // the doctor may order or cancel while this page is open
 const BUTTON =
@@ -43,22 +44,22 @@ export function MyTests({ onSendResult, onCount }) {
       <>
         {warning}
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" className={BUTTON} onClick={() => setOpenId(null)}>
+          <RollButton type="button" className={BUTTON} onClick={() => setOpenId(null)}>
             <ArrowLeft className="h-3.5 w-3.5" />
             All tests
-          </button>
-          <button type="button" className={BUTTON} onClick={() => window.print()}>
+          </RollButton>
+          <RollButton type="button" className={BUTTON} onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" />
             Print or save as PDF
-          </button>
+          </RollButton>
           {isOpen(order) && (
-            <button
+            <RollButton
               type="button"
               onClick={() => onSendResult(order)}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90"
             >
               {isToDo(order) ? 'Send the result to your doctor' : 'Send another result'}
-            </button>
+            </RollButton>
           )}
         </div>
         <TestOrderSheet order={order} />
