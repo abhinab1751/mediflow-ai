@@ -1,17 +1,26 @@
 import React from 'react';
 import { dayLabel, timeLabel } from '../lib/appointments.js';
+import { daysText, howToTakeLines, htmlLang, say } from '../lib/patientText.js';
 import { FOOD, FREQUENCY, SEX, howLong } from '../lib/prescription.js';
 
 const LONG_DAY = { day: 'numeric', month: 'long', year: 'numeric' };
 
-/** The prescription as it is printed. Without a number it is a preview, not yet signed. */
-export function PrescriptionSheet({ page }) {
+/** The prescription as it is printed. Without a number it is a preview, not yet signed.
+    The signed English text is always there; another language only adds lines for the patient. */
+export function PrescriptionSheet({ page, lang = 'en' }) {
+  const added = (key, values) =>
+    lang !== 'en' && (
+      <span lang={htmlLang(lang)} className="mt-1 block">
+        {say(lang, key, values)}
+      </span>
+    );
   const { doctor, patient } = page;
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-elevated text-ink print:overflow-visible print:rounded-none print:border-0">
       {page.cancelled && (
         <p className="border-b border-danger-line bg-danger-soft px-6 py-3 text-[14px] font-semibold text-danger print:px-0">
           CANCELLED. Do not use this prescription. Reason: {page.cancel_reason}
+          {added('sheet_cancelled')}
         </p>
       )}
       <header className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-b border-line px-6 py-5 print:px-0">
@@ -50,6 +59,9 @@ export function PrescriptionSheet({ page }) {
         <div className="text-[20px] font-semibold" aria-label="Medicines">
           ℞
         </div>
+        {lang !== 'en' && !page.cancelled && (
+          <p className="text-[13px] text-ink-secondary">{added('sheet_intro')}</p>
+        )}
         <ol className="mt-1 flex flex-col">
           {page.medicines.map((m, index) => (
             <li
@@ -71,6 +83,13 @@ export function PrescriptionSheet({ page }) {
                   {m.food !== 'any' && ` · ${FOOD[m.food]}`}
                 </p>
                 {m.note && <p className="mt-0.5 text-[13px] text-ink-secondary">{m.note}</p>}
+                {lang !== 'en' && !page.cancelled && (
+                  <div lang={htmlLang(lang)} className="mt-2 rounded-lg bg-subtle px-3 py-2 text-[14.5px] font-medium leading-relaxed print:border print:border-line">
+                    {howToTakeLines(lang, m).map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="shrink-0 text-right text-[13px]">
                 <span className="block text-[11.5px] text-ink-muted">Total</span>
@@ -84,8 +103,12 @@ export function PrescriptionSheet({ page }) {
       {(page.advice || page.follow_up_days) && (
         <div className="border-t border-line px-6 py-4 text-[13.5px] print:px-0">
           {page.advice && <p className="whitespace-pre-wrap break-words">{page.advice}</p>}
+          {page.advice && <p className="text-[12.5px] text-ink-secondary">{added('sheet_advice')}</p>}
           {page.follow_up_days && (
-            <p className="mt-1 font-medium">Come back after {page.follow_up_days} {page.follow_up_days === 1 ? 'day' : 'days'}.</p>
+            <p className="mt-1 font-medium">
+              Come back after {page.follow_up_days} {page.follow_up_days === 1 ? 'day' : 'days'}.
+              {added('come_back', { days: daysText(lang, page.follow_up_days) })}
+            </p>
           )}
         </div>
       )}
@@ -94,6 +117,8 @@ export function PrescriptionSheet({ page }) {
         <p className="max-w-[380px] text-[12px] font-medium text-ink-secondary">
           TEST VERSION WITH MADE-UP DATA. Not valid for buying medicines. If you feel worse, call
           112 or see a doctor.
+          {added('sheet_footer')}
+          {added('ask_clinic')}
         </p>
         <div className="text-center">
           {page.number ? (

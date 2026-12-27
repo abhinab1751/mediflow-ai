@@ -35,6 +35,7 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
+import { LanguagePicker } from '../components/LanguagePicker.jsx';
 import { HandoverStatus } from '../components/HandoverStatus.jsx';
 import {
   PREGNANCY_OPTIONS,
@@ -42,7 +43,9 @@ import {
   WARNING_LABEL,
   WARNING_SIGNS,
 } from '../lib/safety.js';
+import { languageCode, languageName } from '../lib/patientText.js';
 import { pickedCheckup, pickedTime } from '../lib/pickedTime.js';
+import { readingLanguage } from '../lib/readingLanguage.js';
 import { isToDo, testNames } from '../lib/tests.js';
 import { formatDate } from '../lib/utils.js';
 import { RollButton } from '../components/RollButton.jsx';
@@ -54,6 +57,7 @@ export function PatientDashboard() {
     pickedTime.get() ? 'appointments' : pickedCheckup.get() ? 'checkups' : 'overview',
   );
   const [profile, setProfile] = useState(undefined); // undefined: loading, null: never saved
+  const [lang, setLang] = useState(readingLanguage.get);
   const [intakes, setIntakes] = useState([]);
   const [consent, setConsent] = useState({ granted: true, notice_version: '2026-12-01' });
 
@@ -113,6 +117,7 @@ export function PatientDashboard() {
       if (!next) return;
       rename(next.full_name);
       setAge(String(next.age_years));
+      setLang((before) => languageCode(next.language) || before);
     },
     [rename],
   );
@@ -122,6 +127,19 @@ export function PatientDashboard() {
       showToast(err.message || 'Could not load your profile.', 'danger');
     });
   }, [showProfile, showToast]);
+
+  const pickLanguage = async (code) => {
+    const language = languageName(code);
+    setLang(code);
+    readingLanguage.set(language);
+    if (!profile || !consent.granted) return;
+    try {
+      await api.saveLanguage(language);
+      setProfile((p) => ({ ...p, language }));
+    } catch (err) {
+      showToast(`${err.message} Your choice lasts until you close this page.`, 'danger');
+    }
+  };
 
   const loadData = useCallback(async () => {
     try {
@@ -414,6 +432,10 @@ export function PatientDashboard() {
         )
       }
     >
+      {['overview', 'prescriptions', 'tests'].includes(tab) && (
+        <LanguagePicker lang={lang} onPick={pickLanguage} />
+      )}
+
       {tab === 'overview' && (
         <>
           {!consent.granted && (
@@ -443,9 +465,9 @@ export function PatientDashboard() {
             </div>
           )}
 
-          <PatientSummary onOpen={setTab} />
+          <PatientSummary onOpen={setTab} lang={lang} />
 
-          <TestReminders orders={testOrders} onOpen={() => setTab('tests')} />
+          <TestReminders lang={lang} orders={testOrders} onOpen={() => setTab('tests')} />
 
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
             {[
@@ -563,7 +585,7 @@ export function PatientDashboard() {
         />
       )}
 
-      {tab === 'prescriptions' && <MyPrescriptions />}
+      {tab === 'prescriptions' && <MyPrescriptions lang={lang} />}
 
       {tab === 'intake' && (
         <div className="flex flex-col gap-5">
@@ -956,7 +978,7 @@ export function PatientDashboard() {
         <MyCheckups consentGranted={consent.granted} onCount={countCheckups} />
       )}
 
-      {tab === 'tests' && <MyTests onSendResult={sendResultFor} onCount={setTestOrders} />}
+      {tab === 'tests' && <MyTests lang={lang} onSendResult={sendResultFor} onCount={setTestOrders} />}
 
       {tab === 'reports' && (
         <div className="flex flex-col gap-5">
@@ -1230,6 +1252,7 @@ export function PatientDashboard() {
         <PatientProfile
           profile={profile}
           name={session?.name}
+          lang={lang}
           consentGranted={consent.granted}
           onSaved={showProfile}
           onOpenConsent={() => setTab('privacy')}

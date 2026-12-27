@@ -19,6 +19,7 @@ import {
 } from '../lib/tests.js';
 import { fillTests } from '../lib/doctorNotes.js';
 import { ageProblem, patientDetails } from '../lib/profile.js';
+import { PatientReads } from './LanguagePicker.jsx';
 import { NotesBox } from './NotesBox.jsx';
 import { OrderPage } from './OrderPage.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
@@ -168,6 +169,10 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
           {ageProblem(data)}
         </p>
       )}
+      <PatientReads language={data.profile?.language}>
+        Where to go and by when are translated. A preparation such as “Only water for 8 hours” is too,
+        but other words you type stay as you wrote them.
+      </PatientReads>
       <NotesBox
         intakeId={intakeId}
         notes={notes}
