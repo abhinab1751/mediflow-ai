@@ -126,7 +126,7 @@ export function AuthPage() {
         </div>
 
         <div className="mx-auto w-full max-w-[368px] py-8">
-          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+          <h1 className="font-serif text-[30px] font-normal leading-tight tracking-[-0.02em] text-ink">
             {isSignup ? 'Create an account' : 'Sign in'}
           </h1>
           <p className="mt-2 text-[13.5px] text-ink-secondary">

@@ -111,7 +111,7 @@ export function LandingPage() {
           <HeroScene isDark={isDark} />
 
           <div className="relative z-10 mx-auto flex max-w-[860px] flex-col items-center text-center">
-            <h1 className="max-w-[680px] text-[clamp(2.6rem,5.8vw,4.35rem)] font-medium leading-[1.03] tracking-[-0.04em] text-ink">
+            <h1 className="max-w-[680px] font-serif text-[clamp(2.75rem,6.2vw,4.75rem)] font-normal leading-[1.03] tracking-[-0.03em] text-ink">
               MediFlow is your
               <br />
               clinical memory
@@ -264,7 +264,7 @@ export function LandingPage() {
         <section id="workflow" className="mx-auto max-w-[1120px] px-6 py-20">
           <div className="mb-11 max-w-[540px]">
             <div className="mb-2.5 text-[12px] font-medium text-ink-muted">Workflow</div>
-            <h2 className="text-[clamp(1.75rem,3vw,2.35rem)] font-medium leading-[1.1] tracking-[-0.035em] text-ink">
+            <h2 className="font-serif text-[clamp(1.95rem,3.3vw,2.6rem)] font-normal leading-[1.1] tracking-[-0.025em] text-ink">
               Calm structure from intake to review
             </h2>
             <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-secondary">
@@ -312,7 +312,7 @@ export function LandingPage() {
         <section id="portals" className="mx-auto max-w-[1120px] border-t border-line px-6 py-20">
           <div className="mb-11 max-w-[540px]">
             <div className="mb-2.5 text-[12px] font-medium text-ink-muted">Two portals</div>
-            <h2 className="text-[clamp(1.75rem,3vw,2.35rem)] font-medium leading-[1.1] tracking-[-0.035em] text-ink">
+            <h2 className="font-serif text-[clamp(1.95rem,3.3vw,2.6rem)] font-normal leading-[1.1] tracking-[-0.025em] text-ink">
               Built for patients and clinicians
             </h2>
             <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-secondary">
