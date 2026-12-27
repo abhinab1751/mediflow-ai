@@ -116,6 +116,23 @@ def why_not(sentence: dict, facts: list[dict]) -> str | None:
     return None
 
 
+def _join_pieces(kept: list[dict], facts: list[dict]) -> list[dict]:
+    """Some models split one fact into pieces, such as "21-year-old." and "For 4 days."
+
+    The fact's own words then replace the pieces, so nothing new is written here.
+    """
+    text_of = {fact["id"]: fact["text"] for fact in facts}
+    named = [sentence["facts"] for sentence in kept]
+    joined = []
+    for sentence in kept:
+        ids = sentence["facts"]
+        if len(ids) == 1 and (named.count(ids) > 1 or len(_words(sentence["text"])) < 4):
+            sentence = {"text": text_of[ids[0]], "facts": ids}
+        if sentence not in joined:
+            joined.append(sentence)
+    return joined
+
+
 def check_sentences(sentences: list[dict], facts: list[dict]) -> tuple[list[dict], list[str]]:
     """Returns the sentences that may be shown, and why each of the others was dropped."""
     kept, dropped = [], []
@@ -126,4 +143,4 @@ def check_sentences(sentences: list[dict], facts: list[dict]) -> tuple[list[dict
         elif sentence["text"] not in [k["text"] for k in kept]:
             kept.append({"text": sentence["text"].strip(),
                          "facts": list(dict.fromkeys(sentence["facts"]))})
-    return kept, dropped
+    return _join_pieces(kept, facts), dropped

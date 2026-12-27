@@ -74,6 +74,25 @@ def test_one_wrong_sentence_does_not_remove_the_others():
     assert kept == [{"text": good["text"], "facts": ["F1"]}] and dropped == ["new_word"]
 
 
+def test_pieces_of_one_fact_become_one_sentence():
+    # What a free model really answered for a record with one fact.
+    facts = build_facts(EMPTY, age_years=21, main_concern="runny nose and sneezing",
+                        duration_days=4, pregnancy_status=None)
+    pieces = [{"text": text, "facts": ["F1"]} for text in (
+        'Today\'s form: "runny nose and sneezing".', "21-year-old.", "for 4 days.")]
+    whole = [{"text": 'Today\'s form: 21-year-old with "runny nose and sneezing" for 4 days.',
+              "facts": ["F1"]}]
+    assert check_sentences(pieces, facts) == (whole, [])
+    assert check_sentences(pieces[1:2], facts) == (whole, [])
+
+
+def test_a_wrong_piece_is_still_dropped():
+    facts = build_facts(EMPTY, **FORM)
+    pieces = [{"text": text, "facts": ["F1"]} for text in ("30-year-old.", "for 9 days.")]
+    kept, dropped = check_sentences(pieces, facts)
+    assert dropped == ["number"] and [k["text"] for k in kept] == [facts[0]["text"]]
+
+
 def test_facts_keep_the_warnings_and_leave_out_the_name():
     record = EMPTY | {"clinic_note": {"day": "2026-12-26", "text": "Asha, rest\nwell"}}
     facts = build_facts(record, **FORM | {"pregnancy_status": "pregnant"}, patient_name="Asha Roy")

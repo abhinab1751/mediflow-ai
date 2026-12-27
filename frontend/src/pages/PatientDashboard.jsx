@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FileText,
   FlaskConical,
+  HeartPulse,
   Home,
   Info,
   Lock,
@@ -22,6 +23,7 @@ import {
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
+import { MyCheckups } from '../components/MyCheckups.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { PatientProfile } from '../components/PatientProfile.jsx';
 import { PatientSummary } from '../components/PatientSummary.jsx';
@@ -40,7 +42,7 @@ import {
   WARNING_LABEL,
   WARNING_SIGNS,
 } from '../lib/safety.js';
-import { pickedTime } from '../lib/pickedTime.js';
+import { pickedCheckup, pickedTime } from '../lib/pickedTime.js';
 import { isToDo, testNames } from '../lib/tests.js';
 import { formatDate } from '../lib/utils.js';
 import { RollButton } from '../components/RollButton.jsx';
@@ -48,7 +50,9 @@ import { RollButton } from '../components/RollButton.jsx';
 export function PatientDashboard() {
   const { showToast } = useToast();
   const { session, rename } = useAuth();
-  const [tab, setTab] = useState(() => (pickedTime.get() ? 'appointments' : 'overview'));
+  const [tab, setTab] = useState(() =>
+    pickedTime.get() ? 'appointments' : pickedCheckup.get() ? 'checkups' : 'overview',
+  );
   const [profile, setProfile] = useState(undefined); // undefined: loading, null: never saved
   const [intakes, setIntakes] = useState([]);
   const [consent, setConsent] = useState({ granted: true, notice_version: '2026-12-01' });
@@ -77,6 +81,11 @@ export function PatientDashboard() {
   const [bookedCount, setBookedCount] = useState(0);
   const countBooked = useCallback((rows) => {
     setBookedCount(rows.filter((r) => ['requested', 'booked', 'form_sent'].includes(r.status)).length);
+  }, []);
+
+  const [checkupCount, setCheckupCount] = useState(0);
+  const countCheckups = useCallback((rows) => {
+    setCheckupCount(rows.filter((r) => r.can_cancel).length);
   }, []);
 
   // Knowledge state
@@ -124,12 +133,13 @@ export function PatientDashboard() {
       setIntakes(Array.isArray(list) ? list : []);
       if (cons) setConsent(cons);
       api.myAppointments().then(countBooked).catch(() => {});
+      api.myCheckups().then(countCheckups).catch(() => {});
       api.myTestOrders().then(setTestOrders).catch(() => {});
       setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
       showToast(err.message || 'Could not load intakes.', 'danger');
     }
-  }, [showToast, countBooked]);
+  }, [showToast, countBooked, countCheckups]);
 
   useEffect(() => {
     loadData();
@@ -339,6 +349,7 @@ export function PatientDashboard() {
   const navItems = [
     { key: 'overview', label: 'Overview', icon: Home },
     { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
+    { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkupCount },
     { key: 'intake', label: 'New intake', icon: Plus },
     { key: 'prescriptions', label: 'Prescriptions', icon: Pill },
     { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.filter(isToDo).length },
@@ -351,6 +362,7 @@ export function PatientDashboard() {
   const titles = {
     overview: 'Overview',
     appointments: 'Appointments',
+    checkups: 'Health check-ups',
     intake: 'New intake',
     detail: 'Intake details',
     prescriptions: 'Prescriptions',
@@ -938,6 +950,10 @@ export function PatientDashboard() {
             </div>
           </section>
         </div>
+      )}
+
+      {tab === 'checkups' && (
+        <MyCheckups consentGranted={consent.granted} onCount={countCheckups} />
       )}
 
       {tab === 'tests' && <MyTests onSendResult={sendResultFor} onCount={setTestOrders} />}

@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
+import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
@@ -170,6 +171,45 @@ export const api = {
     const res = await fetch(`${CONFIG.apiBaseUrl}/public/doctors`);
     if (!res.ok) throw await errorFrom(res, 'Could not load the doctors');
     return res.json();
+  },
+
+  // Free times for check-ups. Works without a session.
+  async checkupDays() {
+    if (!isLive()) return demoCheckups.days();
+    const res = await fetch(`${CONFIG.apiBaseUrl}/public/checkups/days`);
+    if (!res.ok) throw await errorFrom(res, 'Could not load the free times');
+    return res.json();
+  },
+
+  async myCheckups() {
+    if (!isLive()) return demoCheckups.mine();
+    return request('/checkups');
+  },
+
+  async bookCheckup(data) {
+    if (!isLive()) {
+      const { name, username } = getStoredSession();
+      return demoCheckups.book(data, name || username, demoStore.getConsent().granted);
+    }
+    return request('/checkups', { method: 'POST', body: JSON.stringify(data) });
+  },
+
+  async cancelCheckup(id) {
+    if (!isLive()) return demoCheckups.cancel(id);
+    return request(`/checkups/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+
+  async clinicCheckups() {
+    if (!isLive()) return demoCheckups.clinicList(demoStore.getConsent().granted);
+    return request('/review/checkups');
+  },
+
+  async markCheckup(id, step, reason = '') {
+    if (!isLive()) return demoCheckups.mark(id, step, reason);
+    return request(`/review/checkups/${encodeURIComponent(id)}/${step}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
   },
 
   async listDoctors() {

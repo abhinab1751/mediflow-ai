@@ -6,6 +6,8 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import { EmergencyBar } from './components/EmergencyBar.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
+import { CheckupPage } from './pages/CheckupPage.jsx';
+import { CheckupsPage } from './pages/CheckupsPage.jsx';
 import { DepartmentsPage } from './pages/DepartmentsPage.jsx';
 import { DoctorPage } from './pages/DoctorPage.jsx';
 import { DoctorsPage } from './pages/DoctorsPage.jsx';
@@ -57,6 +59,8 @@ export function App() {
                 <Route path="/departments/:department" element={<DoctorsPage />} />
                 <Route path="/doctors" element={<DoctorsPage />} />
                 <Route path="/doctors/:id" element={<DoctorPage />} />
+                <Route path="/checkups" element={<CheckupsPage />} />
+                <Route path="/checkups/:key" element={<CheckupPage />} />
                 <Route
                   path="/patient/*"
                   element={

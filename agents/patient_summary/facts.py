@@ -62,7 +62,7 @@ def build_facts(record: dict, *, age_years: int, main_concern: str, duration_day
         facts.append({"id": f"F{len(facts) + 1}", "kind": kind, "text": text,
                       "must": list(must), "important": important})
 
-    add("form", f'Today\'s form: {age_years}-year-old, "{typed(main_concern)}", '
+    add("form", f'Today\'s form: {age_years}-year-old with "{typed(main_concern)}" '
                 f"for {_days(duration_days)}.")
     if pregnancy_status in PREGNANCY:
         add("pregnancy", PREGNANCY[pregnancy_status], PREGNANCY_WORDS[pregnancy_status], True)
