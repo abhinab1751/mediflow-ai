@@ -11,9 +11,64 @@ const FIELDS = [
   ['qualification', 'Qualification', 'e.g. MBBS, MD', 2, 80],
   ['registration_number', 'Medical registration number', 'Made-up in this test version', 2, 40],
   ['council', 'Registered with', 'e.g. West Bengal Medical Council', 2, 80],
+  ['speciality', 'Speciality (patients see this)', 'e.g. General physician', 0, 60],
+  ['languages', 'Languages you speak (patients see this)', 'e.g. Bengali, Hindi, English', 0, 100],
   ['clinic_name', 'Clinic name', 'e.g. Demo Clinic', 2, 100],
   ['clinic_address', 'Clinic address', 'e.g. 1 Test Road, Kolkata', 5, 200],
 ];
+
+const PHOTO_SIZE = 160;
+
+/** Cuts the middle square out of a photo and makes it small. */
+async function smallPhoto(file) {
+  const picture = await createImageBitmap(file);
+  const side = Math.min(picture.width, picture.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PHOTO_SIZE;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff'; // behind a see-through picture
+  pen.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  pen.drawImage(
+    picture,
+    (picture.width - side) / 2, (picture.height - side) / 2, side, side,
+    0, 0, PHOTO_SIZE, PHOTO_SIZE,
+  );
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+function PhotoField({ photo, onChange }) {
+  const { showToast } = useToast();
+  const choose = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so that the same file can be chosen again
+    if (!file) return;
+    try {
+      onChange(await smallPhoto(file));
+    } catch {
+      showToast('This file is not a picture that can be used.', 'danger');
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      {photo ? (
+        <img src={photo} alt="You" className="h-16 w-16 rounded-full border border-line object-cover" />
+      ) : (
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-line-strong text-[11.5px] text-ink-muted">
+          No photo
+        </div>
+      )}
+      <label className={`${BUTTON} inline-flex items-center`}>
+        {photo ? 'Change photo' : 'Add a photo'}
+        <input type="file" accept="image/*" className="sr-only" onChange={choose} />
+      </label>
+      {photo && (
+        <button type="button" className={BUTTON} onClick={() => onChange('')}>
+          Remove
+        </button>
+      )}
+    </div>
+  );
+}
 
 function SignaturePad({ onChange }) {
   const canvas = useRef(null);
@@ -76,7 +131,7 @@ function SignaturePad({ onChange }) {
 export function PrescriberForm({ details, onSaved, onClose }) {
   const { showToast } = useToast();
   const [form, setForm] = useState(
-    details || Object.fromEntries([...FIELDS.map(([field]) => [field, '']), ['signature', '']]),
+    details || Object.fromEntries([...FIELDS.map(([field]) => [field, '']), ['signature', ''], ['photo', '']]),
   );
   const [redraw, setRedraw] = useState(!details);
   const [saving, setSaving] = useState(false);
@@ -100,10 +155,12 @@ export function PrescriberForm({ details, onSaved, onClose }) {
       <div className="border-b border-line px-6 py-4">
         <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Your details</h2>
         <p className="mt-0.5 text-[12.5px] text-ink-muted">
-          Printed on every prescription and test order you send. Use made-up details in this test version.
+          Your photo, speciality and languages help patients choose a doctor. The rest is printed on
+          every prescription and test order. Use made-up details in this test version.
         </p>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-5 p-6">
+        <PhotoField photo={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {FIELDS.map(([field, label, placeholder, minLength, maxLength]) => (
             <div key={field} className="flex flex-col gap-1.5">
@@ -112,7 +169,7 @@ export function PrescriberForm({ details, onSaved, onClose }) {
               </label>
               <input
                 id={field}
-                required
+                required={minLength > 0}
                 minLength={minLength}
                 maxLength={maxLength}
                 placeholder={placeholder}
@@ -153,7 +210,7 @@ export function PrescriberForm({ details, onSaved, onClose }) {
           >
             Save details
           </button>
-          {details && (
+          {details && onClose && (
             <button type="button" className={BUTTON} onClick={onClose}>
               Close
             </button>

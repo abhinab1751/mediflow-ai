@@ -20,6 +20,15 @@ def my_prescriptions(
     return service.my_prescriptions(factory, user)
 
 
+@router.get("/review/prescriber")
+def my_details(
+    clinician: User = Depends(current_clinician),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict | None:
+    """Nothing until the doctor has saved them once."""
+    return service.my_details(factory, clinician)
+
+
 @router.put("/review/prescriber")
 def save_prescriber(
     data: PrescriberIn,

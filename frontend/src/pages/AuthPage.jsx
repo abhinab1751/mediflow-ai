@@ -1,13 +1,41 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Sparkles } from 'lucide-react';
+import { ArrowLeft, Mail, Sparkles } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { BrandOrbScene } from '../components/three/BrandOrbScene.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { startKeycloakSSO } from '../lib/auth.js';
+import { api } from '../lib/api.js';
+import { openKeycloak } from '../lib/auth.js';
+
+const NO_KEYCLOAK =
+  'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.';
+const BUTTON =
+  'inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-elevated text-[13px] font-medium text-ink shadow-xs transition hover:border-line-strong hover:bg-hover disabled:opacity-50';
+
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+function ErrorBox({ text }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-md border border-danger-line bg-danger-soft px-3 py-2.5 text-[12.5px] leading-snug text-danger"
+    >
+      {text}
+    </div>
+  );
+}
 
 export function AuthPage() {
   const [params] = useSearchParams();
@@ -24,7 +52,27 @@ export function AuthPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [google, setGoogle] = useState(false);
+
   const isSignup = mode === 'signup';
+
+  useEffect(() => {
+    api.loginOptions().then((options) => setGoogle(options.google)).catch(() => {});
+    const onReturn = () => setLoading(false); // the browser's Back button
+    window.addEventListener('pageshow', onReturn);
+    return () => window.removeEventListener('pageshow', onReturn);
+  }, []);
+
+  const open = async (page, options) => {
+    setLoading(true);
+    setError('');
+    try {
+      await openKeycloak(page, options);
+    } catch {
+      setError(NO_KEYCLOAK);
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,19 +81,8 @@ export function AuthPage() {
       setError('Please enter your email or username.');
       return;
     }
-    if (isSignup && password.length < 12) {
-      setError('Password must be at least 12 characters to match the MediFlow realm policy.');
-      return;
-    }
     if (!password) {
       setError('Please enter your password.');
-      return;
-    }
-
-    if (isSignup) {
-      signInDemo(role, cleanEmail);
-      showToast(`Account ready in demo mode (${role})`);
-      navigate(role === 'clinician' ? '/clinician' : '/patient');
       return;
     }
 
@@ -53,12 +90,14 @@ export function AuthPage() {
     setError('');
     try {
       const session = await signInLive(cleanEmail, password);
-      showToast(`Signed in as ${session.username}`);
+      showToast(`Signed in as ${session.name || session.username}`);
       navigate(session.role === 'clinician' ? '/clinician' : '/patient');
     } catch (err) {
       setLoading(false);
       if (err instanceof TypeError) {
-        setError('Could not reach Keycloak (http://127.0.0.1:8080). Use Demo mode below to explore.');
+        setError(NO_KEYCLOAK);
+      } else if (/not fully set up/i.test(err.message)) {
+        open('signin', { email: cleanEmail }); // the email is not confirmed yet
       } else {
         setError(err.message || 'Sign-in failed.');
       }
@@ -69,14 +108,6 @@ export function AuthPage() {
     signInDemo(role, email.trim());
     showToast(`Signed in as demo ${role}`);
     navigate(role === 'clinician' ? '/clinician' : '/patient');
-  };
-
-  const handleSSO = async () => {
-    try {
-      await startKeycloakSSO();
-    } catch {
-      setError('Keycloak is not reachable at http://127.0.0.1:8080. Use Demo mode to preview.');
-    }
   };
 
   return (
@@ -113,135 +144,146 @@ export function AuthPage() {
             .
           </p>
 
-          {/* Compact role switcher */}
-          <div
-            role="tablist"
-            aria-label="Account role"
-            className="mt-5 grid grid-cols-2 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
-          >
-            {['patient', 'clinician'].map((r) => (
+          {isSignup ? (
+            <div className="mt-6 flex flex-col gap-4">
+              {error && <ErrorBox text={error} />}
               <button
-                key={r}
                 type="button"
-                role="tab"
-                aria-selected={role === r}
-                onClick={() => {
-                  setRole(r);
-                  setError('');
-                }}
-                className={`h-8 cursor-pointer rounded-[4px] text-[12.5px] font-medium capitalize transition ${
-                  role === r
-                    ? 'bg-elevated text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
+                disabled={loading}
+                onClick={() => open('signup', { email: email.trim() })}
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-action text-[13.5px] font-medium text-action-ink transition hover:bg-action-hover disabled:opacity-50"
               >
-                {r}
+                <Mail className="h-3.5 w-3.5" />
+                Sign up with email
               </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4" noValidate>
-            {error && (
+              {google && (
+                <button type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
+                  <GoogleLogo />
+                  Continue with Google
+                </button>
+              )}
+              <p className="text-[12.5px] leading-relaxed text-ink-secondary">
+                You get a patient account. Are you a doctor? Sign up here too, then ask the clinic to
+                make you a doctor.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Compact role switcher */}
               <div
-                role="alert"
-                className="rounded-md border border-danger-line bg-danger-soft px-3 py-2.5 text-[12.5px] leading-snug text-danger"
+                role="tablist"
+                aria-label="Account role"
+                className="mt-5 grid grid-cols-2 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
               >
-                {error}
+                {['patient', 'clinician'].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    role="tab"
+                    aria-selected={role === r}
+                    onClick={() => {
+                      setRole(r);
+                      setError('');
+                    }}
+                    className={`h-8 cursor-pointer rounded-[4px] text-[12.5px] font-medium capitalize transition ${
+                      role === r
+                        ? 'bg-elevated text-ink shadow-xs'
+                        : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
               </div>
-            )}
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="auth-email" className="text-[12.5px] font-medium text-ink">
-                {isSignup ? 'Email' : 'Email or username'}
-              </label>
-              <input
-                id="auth-email"
-                type="text"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
-                autoComplete="username"
-                className="h-10 w-full rounded-md border border-line bg-elevated px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
-              />
-            </div>
+              <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4" noValidate>
+                {error && <ErrorBox text={error} />}
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="auth-password" className="text-[12.5px] font-medium text-ink">
-                Password
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isSignup ? 'At least 12 characters' : 'Enter password'}
-                  autoComplete={isSignup ? 'new-password' : 'current-password'}
-                  className="h-10 w-full rounded-md border border-line bg-elevated pl-3 pr-14 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="auth-email" className="text-[12.5px] font-medium text-ink">
+                    Email or username
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="text"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
+                    autoComplete="username"
+                    className="h-10 w-full rounded-md border border-line bg-elevated px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="auth-password" className="text-[12.5px] font-medium text-ink">
+                    Password
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter password"
+                      autoComplete="current-password"
+                      className="h-10 w-full rounded-md border border-line bg-elevated pl-3 pr-14 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 cursor-pointer rounded px-1.5 py-1 text-[12px] font-medium text-ink-muted transition hover:text-ink"
+                    >
+                      {showPassword ? 'hide' : 'show'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="-mt-1">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => open('forgot', { email: email.trim() })}
+                    className="cursor-pointer text-[12.5px] text-ink-secondary transition hover:text-ink"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
                 <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 cursor-pointer rounded px-1.5 py-1 text-[12px] font-medium text-ink-muted transition hover:text-ink"
+                  type="submit"
+                  disabled={loading}
+                  className="mt-1 inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-md bg-action text-[13.5px] font-medium text-action-ink transition hover:bg-action-hover disabled:opacity-50"
                 >
-                  {showPassword ? 'hide' : 'show'}
+                  {loading ? 'Signing in…' : 'Sign in'}
+                </button>
+              </form>
+
+              <div className="my-5 flex items-center gap-3 text-[12px] text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                Or with
+              </div>
+
+              <div className={`grid gap-2.5 ${google ? 'grid-cols-2' : ''}`}>
+                {google && (
+                  <button type="button" disabled={loading} className={BUTTON} onClick={() => open('signin', { google: true })}>
+                    <GoogleLogo />
+                    <span>Google</span>
+                  </button>
+                )}
+                <button type="button" className={BUTTON} onClick={handleDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Demo {role}</span>
                 </button>
               </div>
-            </div>
 
-            {!isSignup && (
-              <div className="-mt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast('Password resets are handled by Keycloak SSO in live mode.')
-                  }
-                  className="cursor-pointer text-[12.5px] text-ink-secondary transition hover:text-ink"
-                >
-                  Forgot password?
-                </button>
+              <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
+                Demo account:{' '}
+                <code className="rounded border border-line bg-elevated px-1 py-0.5 text-[11px] text-ink">
+                  {role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
+                </code>{' '}
+                or click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately.
               </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-1 inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-md bg-action text-[13.5px] font-medium text-action-ink transition hover:bg-action-hover disabled:opacity-50"
-            >
-              {loading ? 'Signing in…' : isSignup ? 'Create account' : 'Sign in'}
-            </button>
-          </form>
-
-          <div className="my-5 flex items-center gap-3 text-[12px] text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-            Or with
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={handleSSO}
-              className="inline-flex h-9.5 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-elevated text-[13px] font-medium text-ink shadow-xs transition hover:border-line-strong hover:bg-hover"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span>Keycloak SSO</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDemo}
-              className="inline-flex h-9.5 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-elevated text-[13px] font-medium text-ink shadow-xs transition hover:border-line-strong hover:bg-hover"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Demo {role}</span>
-            </button>
-          </div>
-
-          <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
-            Demo account:{' '}
-            <code className="rounded border border-line bg-elevated px-1 py-0.5 text-[11px] text-ink">
-              {role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
-            </code>{' '}
-            or click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately.
-          </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center justify-between text-[12px] text-ink-muted">

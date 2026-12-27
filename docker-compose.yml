@@ -23,7 +23,15 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
+      - accounts:/opt/keycloak/data   # keeps the accounts when the container is replaced
       - ./infrastructure/keycloak/mediflow-realm.json:/opt/keycloak/data/import/mediflow-realm.json:ro
+      - ./infrastructure/keycloak/theme:/opt/keycloak/themes/mediflow:ro
+
+  mail:   # a test inbox: shows the emails at http://127.0.0.1:8025 and sends nothing out
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:
+  accounts:

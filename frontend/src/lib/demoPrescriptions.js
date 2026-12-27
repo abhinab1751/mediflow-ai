@@ -1,6 +1,8 @@
 // Made-up prescriptions for demo mode, kept in this browser. It follows the same rules as
 // backend/app/services/prescription_service.py.
 import { checkMedicines } from './medicines.js';
+import { demoProfile } from './demoProfile.js';
+import { listed } from './profile.js';
 
 const KEY = 'mediflow_demo_prescriptions_v1';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -56,10 +58,13 @@ export const demoPrescriptions = {
       main_concern: brief.note.patient_words,
       not_seen: brief.status === 'waiting' ? NOT_SEEN : null,
       prescriber,
+      profile: demoProfile.get(),
       last: last ? { ...last.patient, allergies: last.allergies } : null,
       prescriptions: rows.map((r) => ({ ...r, mine: true })),
     };
   },
+
+  details: () => load().prescriber,
 
   savePrescriber(details) {
     save({ ...load(), prescriber: details });
@@ -67,12 +72,31 @@ export const demoPrescriptions = {
   },
 
   check(brief, data) {
-    return checkMedicines(data.medicines, {
-      allergies: data.allergies,
+    const profile = demoProfile.get();
+    const saved = profile?.allergies || '';
+    const typed = data.allergies;
+    const result = checkMedicines(data.medicines, {
+      allergies: typed.toLowerCase().includes(saved.toLowerCase())
+        ? typed
+        : [typed, saved].filter(Boolean).join(', '),
       age_years: brief.note.age_years,
       pregnancy_status: brief.note.pregnancy_status,
-      current: stillTaking(load().rows),
+      current: [
+        ...stillTaking(load().rows),
+        ...listed(profile?.medicines || '').map((name) => ({
+          name,
+          where: " (from the patient's profile)",
+        })),
+      ],
     });
+    if (saved && data.no_allergies) {
+      result.warnings.unshift({
+        id: `profile:${saved.toLowerCase()}`,
+        kind: 'allergy',
+        message: `You ticked no known allergies, but the patient's profile says "${saved}".`,
+      });
+    }
+    return result;
   },
 
   sign(brief, { prescription_id, accepted, ...data }) {

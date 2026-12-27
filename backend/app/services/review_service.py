@@ -42,7 +42,7 @@ def review_history(factory: sessionmaker[Session], clinician: User) -> list[dict
     """Returns completed review decisions (approved or rejected), newest first."""
     with factory.begin() as session:
         rows = session.execute(
-            select(ReviewAction, DraftSummary, IntakeRecord, User.username)
+            select(ReviewAction, DraftSummary, IntakeRecord, User.name)
             .join(DraftSummary, DraftSummary.id == ReviewAction.draft_id)
             .join(IntakeRecord, IntakeRecord.id == DraftSummary.intake_id)
             .join(User, User.id == ReviewAction.clinician_id)
@@ -72,7 +72,7 @@ def review_escalated(factory: sessionmaker[Session], clinician: User) -> list[di
     """Read-only list of consented urgent/escalated intakes (no AI draft generated)."""
     with factory.begin() as session:
         rows = session.execute(
-            select(IntakeRecord, User.username)
+            select(IntakeRecord, User.name)
             .join(User, User.id == IntakeRecord.patient_id)
             .where(IntakeRecord.escalated.is_(True))
             .order_by(IntakeRecord.submitted_at.desc())
@@ -112,7 +112,7 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
         else:
             audit(session, clinician.id, "draft.review.view", draft_id)
             history = session.execute(
-                select(ReviewAction, User.username)
+                select(ReviewAction, User.name)
                 .join(User, User.id == ReviewAction.clinician_id)
                 .where(ReviewAction.draft_id == draft_id)
                 .order_by(ReviewAction.id)
@@ -122,7 +122,7 @@ def review_detail(factory: sessionmaker[Session], clinician: User,
                           "prompt_version": draft.prompt_version,
                           "final_content": draft.final_content},
                 "patient_input": {
-                    "patient": session.get(User, intake.patient_id).username,
+                    "patient": session.get(User, intake.patient_id).name,
                     "age_years": intake.age_years,
                     "main_concern": intake.main_concern,
                     "duration_days": intake.duration_days,

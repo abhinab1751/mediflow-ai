@@ -47,7 +47,7 @@ export function checkMedicines(medicines, { allergies, age_years, pregnancy_stat
     const name = m.name.toUpperCase();
     const others = [
       ...found.slice(index + 1).map((x) => ({ ...x, where: '' })),
-      ...earlier.map((x) => ({ ...x, where: ' (from an earlier prescription)' })),
+      ...earlier.map((x) => ({ ...x, where: x.m.where || ' (from an earlier prescription)' })),
     ];
     for (const other of others) {
       const otherName = `${other.m.name.toUpperCase()}${other.where}`;

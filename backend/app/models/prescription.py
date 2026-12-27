@@ -8,7 +8,7 @@ from backend.app.models.base import Base
 
 
 class Prescriber(Base):
-    """What must be printed on every prescription of one doctor."""
+    """One doctor's profile. The part up to the signature is printed on every prescription."""
 
     __tablename__ = "prescribers"
 
@@ -20,6 +20,10 @@ class Prescriber(Base):
     clinic_name: Mapped[str] = mapped_column(String(100))
     clinic_address: Mapped[str] = mapped_column(String(200))
     signature: Mapped[str] = mapped_column(Text)  # a small PNG picture, as a data URL
+    # Shown to patients who choose a doctor.
+    speciality: Mapped[str] = mapped_column(String(60), default="")
+    languages: Mapped[str] = mapped_column(String(100), default="")
+    photo: Mapped[str] = mapped_column(Text, default="")  # a small JPEG picture, as a data URL
 
 
 class Prescription(Base):

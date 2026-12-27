@@ -7,6 +7,7 @@ from backend.app.models.intake import IntakeRecord
 from backend.app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from backend.app.models.lab import Lab, TestOrder
 from backend.app.models.prescription import Prescriber, Prescription
+from backend.app.models.profile import PatientProfile
 from backend.app.models.report import PatientReport
 from backend.app.models.research import ResearchNote
 from backend.app.models.visit import Visit
@@ -15,6 +16,6 @@ from backend.app.models.workflow import WorkflowRun
 __all__ = [
     "Appointment", "AuditEvent", "Base", "ConsentRecord", "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
-    "PatientReport", "Prescriber", "Prescription", "ResearchNote", "ReviewAction", "TestOrder",
+    "PatientProfile", "PatientReport", "Prescriber", "Prescription", "ResearchNote", "ReviewAction", "TestOrder",
     "User", "Visit", "WorkflowRun",
 ]

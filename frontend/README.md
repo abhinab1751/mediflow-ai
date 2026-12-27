@@ -4,7 +4,7 @@ Modern, minimal frontend for MediFlow AI built with **React**, **Vite**, **Tailw
 
 ## Routes
 - `/` — Landing page (Torch-inspired minimal hero with subtle interactive Three.js 3D lattice)
-- `/auth` — Split-screen Sign in / Sign up (PlanetScale-inspired with subtle Three.js geometric orb, Keycloak SSO PKCE S256, and Demo mode)
+- `/auth` — Sign in, sign up, forgotten password and Google login (through Keycloak, PKCE S256), and Demo mode
 - `/patient` — Patient portal (Overview, New intake with deterministic red-flag safety checks, workflow timeline, Health guides, Privacy & consent)
 - `/clinician` — Clinician dashboard (Review queue, split-pane draft review with live editing/approve/reject, Knowledge library)
 

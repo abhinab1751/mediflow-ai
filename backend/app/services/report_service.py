@@ -145,7 +145,7 @@ def analyze_report(
         audit(session, user.id, "report.analyze", row.id)
         session.flush()
         session.refresh(row)
-        data = report_view(row, patient_name=user.username)
+        data = report_view(row, patient_name=user.name)
         data["safety"] = safety
         return data
 
@@ -170,7 +170,7 @@ def confirm_report(
         audit(session, user.id, "report.confirm", row.id)
         session.flush()
         session.refresh(row)
-        return report_view(row, patient_name=user.username)
+        return report_view(row, patient_name=user.name)
 
 
 def list_patient_reports(factory: sessionmaker[Session], user: User) -> list[dict]:
@@ -186,15 +186,15 @@ def list_patient_reports(factory: sessionmaker[Session], user: User) -> list[dic
             clinician_name = None
             if row.clinician_id:
                 c = session.get(User, row.clinician_id)
-                clinician_name = c.username if c else None
-            result.append(report_view(row, patient_name=user.username, clinician_name=clinician_name))
+                clinician_name = c.name if c else None
+            result.append(report_view(row, patient_name=user.name, clinician_name=clinician_name))
         return result
 
 
 def list_clinic_reports(factory: sessionmaker[Session], clinician: User) -> list[dict]:
     with factory.begin() as session:
         rows = session.execute(
-            select(PatientReport, User.username)
+            select(PatientReport, User.name)
             .join(User, User.id == PatientReport.patient_id)
             .where(PatientReport.status != "pending_confirmation")
             .order_by(PatientReport.confirmed_at.desc(), PatientReport.created_at.desc())
@@ -207,7 +207,7 @@ def list_clinic_reports(factory: sessionmaker[Session], clinician: User) -> list
             clinician_name = None
             if row.clinician_id:
                 c = session.get(User, row.clinician_id)
-                clinician_name = c.username if c else None
+                clinician_name = c.name if c else None
             result.append(report_view(row, patient_name=patient_name, clinician_name=clinician_name))
         return result
 
@@ -233,8 +233,8 @@ def decide_report(
         session.flush()
         session.refresh(row)
         patient = session.get(User, row.patient_id)
-        return report_view(row, patient_name=patient.username if patient else None,
-                           clinician_name=clinician.username)
+        return report_view(row, patient_name=patient.name if patient else None,
+                           clinician_name=clinician.name)
 
 
 def attach_report_file(
@@ -258,7 +258,7 @@ def attach_report_file(
         audit(session, user.id, "report.file.upload", row.id)
         session.flush()
         session.refresh(row)
-        return report_view(row, patient_name=user.username)
+        return report_view(row, patient_name=user.name)
 
 
 def get_report_file(

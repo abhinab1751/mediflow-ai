@@ -95,7 +95,7 @@ def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dic
     _give_missing_tokens(factory, start)
     with factory.begin() as session:
         rows = session.execute(
-            select(IntakeRecord, Visit, User.username)
+            select(IntakeRecord, Visit, User.name)
             .join(User, User.id == IntakeRecord.patient_id)
             .outerjoin(Visit, Visit.intake_id == IntakeRecord.id)
             .where(or_(
@@ -110,7 +110,7 @@ def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dic
             .order_by(DraftSummary.version))}  # later versions replace earlier ones
         called_by = [visit.called_by for _, visit, _ in rows if visit and visit.called_by]
         doctors = {user_id: name for user_id, name in session.execute(
-            select(User.id, User.username).where(User.id.in_(called_by)))}
+            select(User.id, User.name).where(User.id.in_(called_by)))}
         booked = booked_times(session, [intake for intake, _, _ in rows])
         audit(session, clinician.id, "visit.list")
         patients = [_view(intake, visit, name, drafts.get(intake.id), doctors, today,

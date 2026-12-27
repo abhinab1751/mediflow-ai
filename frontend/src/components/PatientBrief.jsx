@@ -10,6 +10,8 @@ import {
   startedText,
 } from '../lib/brief.js';
 import { pregnancyLine } from '../lib/handover.js';
+import { ProfileFacts } from './ProfileFacts.jsx';
+import { ageProblem } from '../lib/profile.js';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate, formatShortDate } from '../lib/utils.js';
 
@@ -193,6 +195,18 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
             </p>
           )}
         </Part>
+
+        {brief.profile && (
+          <Part title="From the patient's profile" note="Written by the patient. Ask again before you prescribe.">
+            {ageProblem({ ...note, profile: brief.profile }) && (
+              <p className="mb-2 font-medium text-warn">
+                The form says {note.age_years} years, but the profile says {brief.profile.age_years}.
+                The form may be about someone else.
+              </p>
+            )}
+            <ProfileFacts profile={brief.profile} />
+          </Part>
+        )}
 
         <Part title="Worth asking" note="From what the form did not say.">
           <ul className="grid list-disc gap-x-8 pl-4 sm:grid-cols-2 print:grid-cols-2">

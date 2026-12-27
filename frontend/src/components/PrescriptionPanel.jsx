@@ -11,6 +11,7 @@ import {
   worthAdding,
 } from '../lib/prescription.js';
 import { fillPrescription } from '../lib/doctorNotes.js';
+import { ageProblem, allergyText, patientDetails } from '../lib/profile.js';
 import { NotesBox } from './NotesBox.jsx';
 import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
@@ -144,8 +145,9 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
       const next = await api.startPrescription(intakeId);
       setData(next);
       setProblem('');
-      if (!filled.current && next.last) {
-        const { name, address, sex } = next.last;
+      const details = patientDetails(next);
+      if (!filled.current && details) {
+        const { name, address, sex } = details;
         setForm((f) => ({ ...f, patient_name: name, patient_address: address, sex }));
       }
       filled.current = true;
@@ -321,6 +323,11 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
           {data.not_seen}
         </p>
       )}
+      {ageProblem(data) && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          {ageProblem(data)}
+        </p>
+      )}
       <NotesBox
         intakeId={intakeId}
         notes={notes}
@@ -391,6 +398,16 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
                 placeholder="e.g. penicillin"
               />
             </Field>
+            {data.profile && (
+              <span className={`text-[12.5px] ${data.profile.allergies ? 'font-medium text-danger' : 'text-ink-secondary'}`}>
+                In the patient&apos;s profile: {allergyText(data.profile)}
+              </span>
+            )}
+            {data.profile?.medicines && (
+              <span className="text-[12.5px] text-ink-secondary">
+                Medicines in the profile: {data.profile.medicines.replace(/\s*\n\s*/g, ', ')}
+              </span>
+            )}
             {data.last && (
               <span className="text-[12.5px] text-ink-secondary">
                 Last time: {data.last.allergies || 'none known'}

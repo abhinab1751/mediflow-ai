@@ -11,6 +11,7 @@ from agents.care_coordination.handover import build_note
 from backend.app.models import (
     DraftSummary, Handover, IntakeRecord, PatientReport, ReviewAction, User, Visit)
 from backend.app.services.accounts import audit, has_consent
+from backend.app.services.profile_service import for_doctor
 from backend.app.services.report_service import current_summary
 from backend.app.services.visit_service import ai_check, visit_status
 
@@ -51,7 +52,8 @@ def _brief(session: Session, intake: IntakeRecord) -> dict:
         started=handover.started if handover else None)
     return {
         "intake_id": str(intake.id),
-        "patient": session.get(User, intake.patient_id).username,
+        "patient": session.get(User, intake.patient_id).name,
+        "profile": for_doctor(session, intake.patient_id),
         "token": visit.token if visit else None,
         "status": visit_status(visit),
         "urgent": intake.escalated,

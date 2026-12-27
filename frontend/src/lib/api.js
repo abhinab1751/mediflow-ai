@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
+import { demoProfile } from './demoProfile.js';
 import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
 import { demoTests } from './demoTests.js';
@@ -141,7 +142,7 @@ export const api = {
   },
 
   async patientBrief(intakeId) {
-    if (!isLive()) return demoStore.getBrief(intakeId);
+    if (!isLive()) return { ...demoStore.getBrief(intakeId), profile: demoProfile.get() };
     return request(`/review/today/${encodeURIComponent(intakeId)}/brief`);
   },
 
@@ -212,6 +213,29 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ reason: reason || null }),
     });
+  },
+
+  // Which buttons the sign-in page can show. Works without a session.
+  async loginOptions() {
+    const res = await fetch(`${CONFIG.apiBaseUrl}/login/options`);
+    return res.ok ? res.json() : { google: false };
+  },
+
+  // The patient's own profile, or null until it is saved once.
+  async myProfile() {
+    if (!isLive()) return demoProfile.get();
+    return request('/profile');
+  },
+
+  async saveProfile(profile) {
+    if (!isLive()) return demoProfile.save(profile, demoStore.getConsent().granted);
+    return request('/profile', { method: 'PUT', body: JSON.stringify(profile) });
+  },
+
+  // The doctor's own profile, or null until it is saved once.
+  async myDetails() {
+    if (!isLive()) return demoPrescriptions.details();
+    return request('/review/prescriber');
   },
 
   async myPrescriptions() {

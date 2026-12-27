@@ -81,19 +81,27 @@ export function DashboardShell({
         </nav>
 
         <div className="mt-auto flex flex-col gap-2.5 border-t border-line pt-3.5">
-          <div className="flex items-center gap-2.5 px-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onNav('profile');
+            }}
+            aria-label="Open your profile"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition hover:bg-hover"
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action text-[11.5px] font-semibold text-action-ink">
-              {initials(session?.username)}
+              {initials(session?.name || session?.username)}
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-medium text-ink">
-                {session?.username || 'user'}
+                {session?.name || session?.username || 'user'}
               </div>
               <div className="text-[11.5px] capitalize text-ink-muted">
                 {session?.role || roleLabel.toLowerCase()}
               </div>
             </div>
-          </div>
+          </button>
 
           <div className="flex items-center gap-1.5">
             <ThemeToggle className="flex-1" />

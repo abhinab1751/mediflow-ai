@@ -1,4 +1,5 @@
 import { FOUND_BY, pregnancyLine } from './handover.js';
+import { allergyText } from './profile.js';
 import { WARNING_LABEL } from './safety.js';
 import { formatShortDate } from './utils.js';
 
@@ -59,6 +60,13 @@ export function briefAsText(brief) {
     `Started: ${startedText(note)}`,
     `Pregnancy: ${pregnancyLine(note)}`,
     `Warning signs: ${note.signs.length ? note.signs.map(signText).join('; ') : noSignsText(brief)}`,
+    ...(brief.profile
+      ? [
+          `Allergies (from the profile): ${allergyText(brief.profile)}`,
+          `Medicines (from the profile): ${brief.profile.medicines.replace(/\s*\n\s*/g, ', ') || 'none written'}`,
+          `Long-term illnesses (from the profile): ${brief.profile.conditions.replace(/\s*\n\s*/g, ', ') || 'none written'}`,
+        ]
+      : []),
     '',
     'Worth asking:',
     ...list(brief.questions),
