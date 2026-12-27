@@ -3,6 +3,8 @@ import { AlertTriangle, CalendarDays, Check } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
+import { DEPARTMENTS, languageList, nextDay } from '../lib/departments.js';
+import { pickedTime } from '../lib/pickedTime.js';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000;
@@ -96,9 +98,11 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
   const [mine, setMine] = useState([]);
   const [doctors, setDoctors] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [doctorId, setDoctorId] = useState(null);
+  // What was chosen on the doctor's page, before signing in.
+  const [doctorId, setDoctorId] = useState(() => pickedTime.get()?.doctor_id || null);
+  const [startsAt, setStartsAt] = useState(() => pickedTime.get()?.starts_at || null);
+  const [department, setDepartment] = useState(null);
   const [day, setDay] = useState(null);
-  const [startsAt, setStartsAt] = useState(null);
   const [reason, setReason] = useState('');
   const [urgent, setUrgent] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -123,8 +127,24 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
 
   const doctor = doctors?.find((d) => d.doctor_id === doctorId);
   const openDays = doctor?.days.filter((d) => d.times.length > 0) || [];
-  const chosenDay = openDays.find((d) => d.day === day) || openDays[0];
+  const chosenDay =
+    openDays.find((d) => d.day === day) ||
+    openDays.find((d) => d.times.some((t) => t.starts_at === startsAt)) ||
+    openDays[0];
   const chosenTime = chosenDay?.times.find((t) => t.starts_at === startsAt);
+
+  // Doctors who have not chosen a department yet are under "Other doctors".
+  const groupOf = (d) => (DEPARTMENTS.some((x) => x.key === d.department) ? d.department : 'other');
+  const groups = [...DEPARTMENTS, { key: 'other', name: 'Other doctors' }].filter((group) =>
+    doctors?.some((d) => groupOf(d) === group.key),
+  );
+  const shownGroup = department || (doctor && groupOf(doctor));
+  const choose = (id) => {
+    pickedTime.clear();
+    setDoctorId(id);
+    setDay(null);
+    setStartsAt(null);
+  };
 
   const today = new Date();
   const live = (row) => !['cancelled', 'past', 'done', 'no_show', 'expired'].includes(row.status) || row.can_send_form;
@@ -152,6 +172,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
             ? `Request sent for ${when}. The doctor will answer.`
             : `Booked for ${when}.`,
         );
+        pickedTime.clear();
         setDoctorId(null);
         setReason('');
       } else {
@@ -228,45 +249,64 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
         ) : (
           <form onSubmit={book} className="flex flex-col gap-5 p-6">
             <div className="flex flex-col gap-2">
-              <span className="text-[12.5px] font-medium text-ink">Doctor</span>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {(doctors || []).map((d) => {
-                  const next = d.days.find((x) => x.times.length > 0);
-                  return (
-                    <button
-                      key={d.doctor_id}
-                      type="button"
-                      aria-pressed={d.doctor_id === doctorId}
-                      disabled={!next}
-                      onClick={() => {
-                        setDoctorId(d.doctor_id);
-                        setDay(null);
-                        setStartsAt(null);
-                      }}
-                      className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
-                    >
-                      <span className="flex items-center gap-3">
-                        {d.photo && (
-                          <img src={d.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                        )}
-                        <span className="min-w-0 break-words">
-                          <span className="block text-[14px] font-medium text-ink">{d.name}</span>
-                          <span className="block text-[12.5px]">
-                            {[d.speciality, d.qualification].filter(Boolean).join(' · ')}
-                          </span>
-                          {d.languages && <span className="block text-[12px]">Speaks {d.languages}</span>}
-                        </span>
-                      </span>
-                      <span className="mt-1 block text-[12px]">
-                        {next
-                          ? `Next free: ${dayLabel(next.day)}, ${timeLabel(next.times[0].time)}`
-                          : 'No free times in the next 14 days'}
-                      </span>
-                    </button>
-                  );
-                })}
+              <span className="text-[12.5px] font-medium text-ink">Department</span>
+              <div className="flex flex-wrap gap-2">
+                {groups.map((group) => (
+                  <button
+                    key={group.key}
+                    type="button"
+                    aria-pressed={group.key === shownGroup}
+                    onClick={() => {
+                      setDepartment(group.key);
+                      if (!doctor || groupOf(doctor) !== group.key) choose(null);
+                    }}
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-[13px] font-medium transition ${chosen(group.key === shownGroup)}`}
+                  >
+                    {group.name}
+                  </button>
+                ))}
               </div>
             </div>
+
+            {shownGroup && (
+              <div className="flex flex-col gap-2">
+                <span className="text-[12.5px] font-medium text-ink">Doctor</span>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {doctors.filter((d) => groupOf(d) === shownGroup).map((d) => {
+                    const next = nextDay(d);
+                    const languages = languageList(d.languages).join(', ');
+                    return (
+                      <button
+                        key={d.doctor_id}
+                        type="button"
+                        aria-pressed={d.doctor_id === doctorId}
+                        disabled={!next}
+                        onClick={() => choose(d.doctor_id)}
+                        className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
+                      >
+                        <span className="flex items-center gap-3">
+                          {d.photo && (
+                            <img src={d.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                          )}
+                          <span className="min-w-0 break-words">
+                            <span className="block text-[14px] font-medium text-ink">{d.name}</span>
+                            <span className="block text-[12.5px]">
+                              {[d.speciality, d.qualification].filter(Boolean).join(' · ')}
+                            </span>
+                            {languages && <span className="block text-[12px]">Speaks {languages}</span>}
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-[12px]">
+                          {next
+                            ? `Next free: ${dayLabel(next.day)}, ${timeLabel(next.times[0].time)}`
+                            : 'No free times in the next 14 days'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {chosenDay && (
               <>

@@ -6,6 +6,10 @@ export const CONFIG = {
   keycloakRealm: overrides.keycloakRealm || import.meta.env.VITE_KEYCLOAK_REALM || 'mediflow',
   keycloakClientId: overrides.keycloakClientId || import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'mediflow-web',
   noticeVersion: '0.1-draft',
+  emergency: {
+    phone: '112', // India's emergency number. It works from any phone.
+    address: '', // your emergency department, or empty to show the nearest hospitals
+  },
 };
 
 export function oidcEndpoint(path) {

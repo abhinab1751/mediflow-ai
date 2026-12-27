@@ -1,10 +1,14 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import { EmergencyBar } from './components/EmergencyBar.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
+import { DepartmentsPage } from './pages/DepartmentsPage.jsx';
+import { DoctorPage } from './pages/DoctorPage.jsx';
+import { DoctorsPage } from './pages/DoctorsPage.jsx';
 import { PatientDashboard } from './pages/PatientDashboard.jsx';
 import { ClinicianDashboard } from './pages/ClinicianDashboard.jsx';
 
@@ -27,6 +31,17 @@ function CallbackRedirect() {
   return null;
 }
 
+/** Patients and visitors always see the emergency bar. Doctors do not need it. */
+function PageFrame({ children }) {
+  const shown = !useLocation().pathname.startsWith('/clinician');
+  return (
+    <div style={{ '--bar-h': shown ? '44px' : '0px' }}>
+      {shown && <EmergencyBar />}
+      {children}
+    </div>
+  );
+}
+
 export function App() {
   return (
     <ThemeProvider>
@@ -34,27 +49,33 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <CallbackRedirect />
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route
-                path="/patient/*"
-                element={
-                  <RequireAuth fallbackRole="patient">
-                    <PatientDashboard />
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path="/clinician/*"
-                element={
-                  <RequireAuth fallbackRole="clinician">
-                    <ClinicianDashboard />
-                  </RequireAuth>
-                }
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <PageFrame>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/departments" element={<DepartmentsPage />} />
+                <Route path="/departments/:department" element={<DoctorsPage />} />
+                <Route path="/doctors" element={<DoctorsPage />} />
+                <Route path="/doctors/:id" element={<DoctorPage />} />
+                <Route
+                  path="/patient/*"
+                  element={
+                    <RequireAuth fallbackRole="patient">
+                      <PatientDashboard />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/clinician/*"
+                  element={
+                    <RequireAuth fallbackRole="clinician">
+                      <ClinicianDashboard />
+                    </RequireAuth>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </PageFrame>
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>

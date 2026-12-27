@@ -112,7 +112,7 @@ export function AuthPage() {
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-surface text-ink md:grid-cols-[1.08fr_0.92fr]">
+    <div className="grid min-h-[calc(100vh-var(--bar-h))] grid-cols-1 bg-surface text-ink md:grid-cols-[1.08fr_0.92fr]">
       {/* Left panel — PlanetScale-inspired minimal split sign-in */}
       <section className="flex flex-col justify-between bg-surface px-6 pb-8 pt-6 sm:px-10">
         <div className="flex items-center justify-between">

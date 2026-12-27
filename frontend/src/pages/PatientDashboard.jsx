@@ -40,6 +40,7 @@ import {
   WARNING_LABEL,
   WARNING_SIGNS,
 } from '../lib/safety.js';
+import { pickedTime } from '../lib/pickedTime.js';
 import { isToDo, testNames } from '../lib/tests.js';
 import { formatDate } from '../lib/utils.js';
 import { RollButton } from '../components/RollButton.jsx';
@@ -47,7 +48,7 @@ import { RollButton } from '../components/RollButton.jsx';
 export function PatientDashboard() {
   const { showToast } = useToast();
   const { session, rename } = useAuth();
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState(() => (pickedTime.get() ? 'appointments' : 'overview'));
   const [profile, setProfile] = useState(undefined); // undefined: loading, null: never saved
   const [intakes, setIntakes] = useState([]);
   const [consent, setConsent] = useState({ granted: true, notice_version: '2026-12-01' });

@@ -27,6 +27,7 @@ from safety_lab.lab import BASELINE, load, problems, run, score_with_ai, unseen_
 from safety_lab.pregnancy import (
     AI_RESULTS as PREGNANCY_AI_RESULTS, pregnancy_problems, pregnancy_section,
     unseen_pregnancy_cases_for_ai)
+from safety_lab.summaries import summary_problems, summary_section
 
 REPORT = Path(__file__).parent.parent / "docs" / "safety-report.md"
 AI_RESULTS = Path(__file__).parent / "ai_results.json"
@@ -140,7 +141,8 @@ def render(before: dict, after: dict) -> str:
             lines += [f"- False alarm: \"{texts[i]}\"" for i in score["false_alarm_ids"]]
     lines += ["", "A warning sign after \"no\" still raises an alert on purpose: a false alarm is "
               "safer than a missed emergency. The AI text filter only understands English."]
-    lines += [*ai_section(texts, after), *pregnancy_section(), *injury_section(), ""]
+    lines += [*ai_section(texts, after), *pregnancy_section(), *injury_section(),
+              *summary_section(), ""]
     return "\n".join(lines)
 
 
@@ -169,7 +171,8 @@ def main() -> None:
     if args.write:
         REPORT.write_text(report, encoding="utf-8")
         print(f"Saved {REPORT}")
-    found = problems(after, before) + pregnancy_problems() + injury_problems()
+    found = (problems(after, before) + pregnancy_problems() + injury_problems()
+             + summary_problems())
     if found:
         sys.exit("SAFETY CHECK FAILED\n" + "\n".join(found))
     print("SAFETY CHECK PASSED")

@@ -110,7 +110,7 @@ def test_medicines_in_the_profile_are_checked_too():
 def test_the_doctors_profile_shows_when_booking_but_the_photo_is_not_printed():
     headers, intake_id = seen()
     client.put("/review/schedule/hours", json=HOURS, headers=doctor())
-    extra = {"speciality": "Dermatologist", "languages": "Bengali, Hindi", "photo": PHOTO}
+    extra = {"speciality": "Dermatologist", "languages": "English, Hindi", "photo": PHOTO}
     assert client.put("/review/prescriber", json=DETAILS | extra,
                       headers=doctor()).json() == DETAILS | extra
     assert client.get("/review/prescriber", headers=doctor()).json() == DETAILS | extra

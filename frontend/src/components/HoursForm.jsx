@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { WEEKDAYS } from '../lib/appointments.js';
+import { DEPARTMENTS } from '../lib/departments.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { RollButton } from './RollButton.jsx';
 
@@ -9,6 +10,7 @@ const FIELD =
 const EMPTY = {
   display_name: '',
   speciality: '',
+  department: '',
   weekdays: [0, 1, 2, 3, 4, 5],
   start_time: '10:00',
   end_time: '17:00',
@@ -115,6 +117,16 @@ export function HoursForm({ hours, onSaved, onClose }) {
           {text('speciality', 'Speciality', {
             required: true, minLength: 2, maxLength: 60, placeholder: 'e.g. General physician',
           })}
+          <Field id="department" label="Department (patients choose this first)">
+            <select id="department" required className={FIELD} value={form.department} onChange={set('department')}>
+              <option value="">Choose one</option>
+              {DEPARTMENTS.map(({ key, name }) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[12.5px] font-medium text-ink">Working days</span>

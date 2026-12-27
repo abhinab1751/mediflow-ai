@@ -1,6 +1,7 @@
 // Made-up doctors and bookings for demo mode, kept in this browser. It follows the same rules
 // as backend/app/services/appointment_service.py.
 import { addDays } from './appointments.js';
+import { demoPrescriptions } from './demoPrescriptions.js';
 import { checkSafetyLocal } from './safety.js';
 
 const KEY = 'mediflow_demo_appointments_v1';
@@ -36,31 +37,58 @@ function initialState() {
     accepting: true,
     auto_confirm: false,
   };
+  const doctor = (n, name, speciality, department, qualification, languages, own = {}) => ({
+    id: `doc-${n}`,
+    display_name: `Dr Demo ${name}`,
+    speciality,
+    department,
+    qualification,
+    languages,
+    photo: '',
+    days_off: [],
+    ...hours,
+    ...own,
+  });
   return {
     doctors: [
-      { id: ME, display_name: 'Dr Demo Sen', speciality: 'General physician', days_off: [], ...hours },
-      {
-        id: 'doc-2',
-        display_name: 'Dr Demo Rao',
-        speciality: 'Obstetrics and gynaecology',
-        days_off: [],
-        ...hours,
+      doctor(1, 'Sen', 'General physician', 'general', 'MBBS, MD', 'English, Hindi, Hinglish'),
+      doctor(2, 'Rao', 'Obstetrics and gynaecology', 'gynaecology', 'MBBS, MS', 'English, Hindi', {
         weekdays: [0, 2, 4],
         slot_minutes: 20,
-      },
+      }),
+      doctor(3, 'Mehta', 'Cardiologist', 'cardiology', 'MBBS, MD, DM', 'English, Hindi, Hinglish', {
+        weekdays: [0, 1, 2, 3, 4],
+      }),
+      doctor(4, 'Kapoor', 'Cardiologist', 'cardiology', 'MBBS, MD, DNB', 'English, Hindi', {
+        weekdays: [1, 3, 5],
+        slot_minutes: 30,
+      }),
+      doctor(5, 'Nair', 'Oncologist', 'oncology', 'MBBS, MD, DM', 'English, Hindi', { weekdays: [1, 4] }),
+      doctor(6, 'Khan', 'Orthopedic surgeon', 'orthopedics', 'MBBS, MS', 'Hindi, Hinglish'),
+      doctor(7, 'Verma', 'Pediatrician', 'pediatrics', 'MBBS, MD', 'English, Hindi, Hinglish'),
+      doctor(8, 'Iyer', 'Dermatologist', 'dermatology', 'MBBS, MD', 'English', { weekdays: [2, 5] }),
+      doctor(9, 'Gill', 'ENT surgeon', 'ent', 'MBBS, MS', 'English, Hindi', { weekdays: [0, 3] }),
+      doctor(10, 'Joshi', 'Neurologist', 'neurology', 'MBBS, MD, DM', 'English, Hinglish', {
+        weekdays: [0, 2, 4],
+      }),
     ],
     bookings: [],
   };
 }
 
 function load() {
+  const fresh = initialState();
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved) {
+      // Adds the doctors and details that are newer than what this browser saved.
+      const doctors = fresh.doctors.map((d) => ({ ...d, ...saved.doctors.find((x) => x.id === d.id) }));
+      return { ...saved, doctors };
+    }
   } catch {
     // ignore
   }
-  return initialState();
+  return fresh;
 }
 
 function save(state) {
@@ -139,6 +167,13 @@ function patientView(state, booking, intakes) {
   };
 }
 
+/** The demo clinician can change these under "Your profile". */
+function profileOf(doctor) {
+  const { qualification, languages, photo } =
+    (doctor.id === ME && demoPrescriptions.details()) || doctor;
+  return { qualification, languages, photo: photo || '' };
+}
+
 export const demoAppointments = {
   doctors() {
     const state = load();
@@ -149,6 +184,13 @@ export const demoAppointments = {
         doctor_id: d.id,
         name: d.display_name,
         speciality: d.speciality,
+        department: d.department,
+        ...profileOf(d),
+        weekdays: d.weekdays,
+        start_time: d.start_time,
+        end_time: d.end_time,
+        break_start: d.break_start,
+        break_end: d.break_end,
         minutes: d.slot_minutes,
         days: Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today, n)).map((day) => ({
           day,
@@ -254,7 +296,9 @@ export const demoAppointments = {
     const state = load();
     const today = dayOf(Date.now());
     const shownDay = day || today;
-    const { id, days_off, ...hours } = state.doctors.find((d) => d.id === ME);
+    const { id, days_off, qualification, languages, photo, ...hours } = state.doctors.find(
+      (d) => d.id === ME,
+    );
     return {
       day: shownDay,
       today,

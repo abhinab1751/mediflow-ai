@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.rules import check_safety_text
 from backend.app.models import Appointment, DoctorHours, Prescriber, User, Visit
+from backend.app.schemas.departments import known_languages
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import (
     as_utc, clinic_day, clinic_zone, clock, day_start, first_forms)
@@ -18,7 +19,7 @@ from backend.app.services.visit_service import visit_status
 BOOKING_DAYS = 14  # today and the next 13 days
 COMING_UP_NAMES = 3  # patients named for each day in the "Coming up" list
 MAX_UPCOMING = 3  # so that one patient cannot take every time
-SHOWN = ("qualification", "languages", "photo")  # of the doctor's profile, to patients
+SHOWN = ("qualification", "languages", "photo")  # of the doctor's profile, to everyone
 TAKEN = (409, "This time has just been taken. Please choose another one.")
 NOT_FOUND = (404, "Not found.")
 
@@ -66,33 +67,54 @@ def _free(hours: DoctorHours, day: date, taken: list[tuple[datetime, datetime]])
             if at > now and not any(at < end and start < at + step for start, end in taken)]
 
 
-def list_doctors(factory: sessionmaker[Session], user: User) -> list[dict]:
+def _profile(row: Prescriber | None) -> dict:
+    if row is None:
+        return dict.fromkeys(SHOWN, "")
+    return {**{field: getattr(row, field) for field in SHOWN},
+            "languages": known_languages(row.languages)}
+
+
+def _doctors(session: Session) -> list[dict]:
     """Every doctor who takes bookings, with the free times of the next days."""
     first = clinic_day()
     days = [first + timedelta(days=n) for n in range(BOOKING_DAYS)]
+    doctors = session.scalars(
+        select(DoctorHours).join(User, User.id == DoctorHours.doctor_id)
+        .where(DoctorHours.accepting.is_(True), User.is_active.is_(True),
+               User.role == "clinician")
+        .order_by(DoctorHours.display_name)).all()
+    ids = [d.doctor_id for d in doctors]
+    taken = _taken(session, ids, first, days[-1])
+    profiles = {row.doctor_id: row for row in session.scalars(
+        select(Prescriber).where(Prescriber.doctor_id.in_(ids)))}
+    return [{
+        "doctor_id": str(doctor.doctor_id),
+        "name": doctor.display_name,
+        "speciality": doctor.speciality,
+        "department": doctor.department,
+        **_profile(profiles.get(doctor.doctor_id)),
+        "weekdays": doctor.weekdays,
+        "start_time": _show(doctor.start_time),
+        "end_time": _show(doctor.end_time),
+        "break_start": _show(doctor.break_start),
+        "break_end": _show(doctor.break_end),
+        "minutes": doctor.slot_minutes,
+        "days": [{"day": day.isoformat(),
+                  "times": [{"starts_at": at, "time": clock(at)}
+                            for at in _free(doctor, day, taken[doctor.doctor_id])]}
+                 for day in days],
+    } for doctor in doctors]
+
+
+def list_doctors(factory: sessionmaker[Session], user: User) -> list[dict]:
     with factory.begin() as session:
-        doctors = session.scalars(
-            select(DoctorHours).join(User, User.id == DoctorHours.doctor_id)
-            .where(DoctorHours.accepting.is_(True), User.is_active.is_(True),
-                   User.role == "clinician")
-            .order_by(DoctorHours.display_name)).all()
-        ids = [d.doctor_id for d in doctors]
-        taken = _taken(session, ids, first, days[-1])
-        profiles = {row.doctor_id: {field: getattr(row, field) for field in SHOWN}
-                    for row in session.scalars(
-                        select(Prescriber).where(Prescriber.doctor_id.in_(ids)))}
         audit(session, user.id, "doctor.list")
-        return [{
-            "doctor_id": str(doctor.doctor_id),
-            "name": doctor.display_name,
-            "speciality": doctor.speciality,
-            **(profiles.get(doctor.doctor_id) or dict.fromkeys(SHOWN, "")),
-            "minutes": doctor.slot_minutes,
-            "days": [{"day": day.isoformat(),
-                      "times": [{"starts_at": at, "time": clock(at)}
-                                for at in _free(doctor, day, taken[doctor.doctor_id])]}
-                     for day in days],
-        } for doctor in doctors]
+        return _doctors(session)
+
+
+def public_doctors(factory: sessionmaker[Session]) -> list[dict]:
+    with factory.begin() as session:
+        return _doctors(session)
 
 
 def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
@@ -245,19 +267,22 @@ def _locked(session: Session, appointment_id: uuid.UUID) -> Appointment | None:
         select(Appointment).where(Appointment.id == appointment_id).with_for_update())
 
 
+def _show(value: time | None) -> str | None:
+    return value.strftime("%H:%M") if value else None
+
+
 def _hours_view(hours: DoctorHours | None) -> dict | None:
     if hours is None:
         return None
-    def show(value: time | None) -> str | None:
-        return value.strftime("%H:%M") if value else None
     return {
         "display_name": hours.display_name,
         "speciality": hours.speciality,
+        "department": hours.department,
         "weekdays": hours.weekdays,
-        "start_time": show(hours.start_time),
-        "end_time": show(hours.end_time),
-        "break_start": show(hours.break_start),
-        "break_end": show(hours.break_end),
+        "start_time": _show(hours.start_time),
+        "end_time": _show(hours.end_time),
+        "break_start": _show(hours.break_start),
+        "break_end": _show(hours.break_end),
         "slot_minutes": hours.slot_minutes,
         "accepting": hours.accepting,
         "auto_confirm": hours.auto_confirm,

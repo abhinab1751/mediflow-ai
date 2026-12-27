@@ -17,6 +17,8 @@ class DoctorHours(Base):
     doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     display_name: Mapped[str] = mapped_column(String(80))
     speciality: Mapped[str] = mapped_column(String(60))
+    # A key from schemas/departments.py, or empty until the doctor chooses one.
+    department: Mapped[str] = mapped_column(String(20), default="")
     weekdays: Mapped[list[int]] = mapped_column(JSON)  # 0 is Monday, 6 is Sunday
     start_time: Mapped[time] = mapped_column(Time)
     end_time: Mapped[time] = mapped_column(Time)

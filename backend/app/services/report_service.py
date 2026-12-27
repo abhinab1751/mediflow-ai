@@ -45,6 +45,38 @@ def current_summary(source: str, document_type: str, title: str, raw_text: str,
     return extract_deterministic_summary(document_type, title, raw_text).model_dump()
 
 
+def sent_reports(session: Session, patient_id: uuid.UUID) -> list[dict]:
+    """Only reports the patient checked and sent to the clinic, newest first."""
+    rows = session.execute(
+        select(PatientReport.id, PatientReport.title, PatientReport.document_type,
+               PatientReport.report_date, PatientReport.summary, PatientReport.status,
+               PatientReport.raw_text, PatientReport.summary_source,
+               PatientReport.patient_note, PatientReport.safety_flags, PatientReport.confirmed_at)
+        .where(PatientReport.patient_id == patient_id,
+               PatientReport.status != "pending_confirmation")
+        .order_by(PatientReport.confirmed_at.desc())).all()
+    summaries = [current_summary(row.summary_source, row.document_type, row.title, row.raw_text,
+                                 row.summary) for row in rows]
+    return [{
+        "report_id": str(row.id),
+        "title": row.title,
+        "document_type": row.document_type,
+        "report_date": row.report_date,
+        "sent_at": row.confirmed_at,
+        "status": row.status,
+        "patient_note": row.patient_note,
+        "safety_flags": row.safety_flags,
+        "flagged_values": summary.get("flagged_values", []),
+        "flagged_text": summary.get("flagged_text", []),
+        "medications": summary.get("medications", []),
+    } for row, summary in zip(rows, summaries)]
+
+
+def flagged_values(reports: list[dict]) -> dict[str, list[str]]:
+    """The values that each report itself marks as high or low, by report id."""
+    return {report["report_id"]: report["flagged_values"] for report in reports}
+
+
 def report_view(row: PatientReport, *, patient_name: str | None = None,
                 clinician_name: str | None = None) -> dict:
     return {
