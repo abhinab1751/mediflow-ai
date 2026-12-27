@@ -4,6 +4,7 @@
 
 @theme {
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
 
   --color-canvas: var(--bg);
   --color-surface: var(--bg-page);
