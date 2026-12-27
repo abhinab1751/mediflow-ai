@@ -1,6 +1,7 @@
 import { FOUND_BY, pregnancyLine } from './handover.js';
 import { allergyText } from './profile.js';
 import { WARNING_LABEL } from './safety.js';
+import { doctorLines } from './summaryText.js';
 import { formatShortDate } from './utils.js';
 
 // Demo mode only. The live list comes from agents/care_coordination/brief.py.
@@ -56,6 +57,7 @@ export function briefAsText(brief) {
   return [
     `PATIENT BRIEF (test version, made-up data)${brief.urgent ? ' - URGENT' : ''}`,
     `Token ${brief.token ?? 'not given'} · ${brief.patient} · ${note.age_years} years`,
+    ...doctorLines(brief.record).map((line) => `${line.label}: ${line.items.join('; ')}`),
     `Patient's words: "${note.patient_words}"`,
     `Started: ${startedText(note)}`,
     `Pregnancy: ${pregnancyLine(note)}`,

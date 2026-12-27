@@ -257,11 +257,16 @@ def doctor_orders(factory: sessionmaker[Session], doctor: User) -> list[dict]:
         return [{**view, "username": name} for view, (_, name) in zip(views, rows)]
 
 
+def orders_of(session: Session, patient_id: uuid.UUID) -> list[dict]:
+    """Every test order of one patient, newest first. A doctor needs the patient's consent."""
+    return _views(session, _of_patient(session, patient_id))
+
+
 def my_orders(factory: sessionmaker[Session], patient: User) -> list[dict]:
     """A patient always sees their own, also after withdrawing consent."""
     with factory.begin() as session:
         audit(session, patient.id, "test_order.mine")
-        return _views(session, _of_patient(session, patient.id))
+        return orders_of(session, patient.id)
 
 
 def open_order_problem(session: Session, patient: User,

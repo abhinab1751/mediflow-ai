@@ -24,6 +24,7 @@ import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { PatientProfile } from '../components/PatientProfile.jsx';
+import { PatientSummary } from '../components/PatientSummary.jsx';
 import { MyTests } from '../components/MyTests.jsx';
 import { TestReminders } from '../components/TestReminders.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
@@ -428,6 +429,8 @@ export function PatientDashboard() {
               </RollButton>
             </div>
           )}
+
+          <PatientSummary onOpen={setTab} />
 
           <TestReminders orders={testOrders} onOpen={() => setTab('tests')} />
 

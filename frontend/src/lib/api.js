@@ -5,6 +5,7 @@ import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
 import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
+import { demoRecord, demoSummary } from './demoSummary.js';
 import { demoTests } from './demoTests.js';
 
 function httpError(status, message) {
@@ -99,6 +100,12 @@ export const api = {
     });
   },
 
+  // The patient's own newest facts. This never uses the AI.
+  async mySummary() {
+    if (!isLive()) return demoSummary();
+    return request('/summary');
+  },
+
   async listIntakes() {
     if (!isLive()) return demoStore.listIntakes();
     return request('/intakes');
@@ -142,7 +149,10 @@ export const api = {
   },
 
   async patientBrief(intakeId) {
-    if (!isLive()) return { ...demoStore.getBrief(intakeId), profile: demoProfile.get() };
+    if (!isLive()) {
+      const brief = demoStore.getBrief(intakeId);
+      return { ...brief, profile: demoProfile.get(), record: demoRecord(intakeId) };
+    }
     return request(`/review/today/${encodeURIComponent(intakeId)}/brief`);
   },
 

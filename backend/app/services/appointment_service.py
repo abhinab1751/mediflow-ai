@@ -203,13 +203,18 @@ def _patient_views(session: Session, appointments: list[Appointment]) -> list[di
     return views
 
 
+def appointments_of(session: Session, patient_id: uuid.UUID) -> list[dict]:
+    """Every appointment of one patient, by time. A doctor needs the patient's consent."""
+    rows = session.scalars(
+        select(Appointment).where(Appointment.patient_id == patient_id)
+        .order_by(Appointment.starts_at)).all()
+    return _patient_views(session, list(rows))
+
+
 def my_appointments(factory: sessionmaker[Session], patient: User) -> list[dict]:
     with factory.begin() as session:
-        rows = session.scalars(
-            select(Appointment).where(Appointment.patient_id == patient.id)
-            .order_by(Appointment.starts_at)).all()
         audit(session, patient.id, "appointment.list")
-        return _patient_views(session, list(rows))
+        return appointments_of(session, patient.id)
 
 
 def cancel_mine(factory: sessionmaker[Session], patient: User,

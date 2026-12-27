@@ -175,7 +175,7 @@ html.dark {
   box-shadow: var(--shadow-float);
 }
 
-/* Buttons that turn like a block on hover (components/RollButton.jsx) */
+/* Buttons that turn like a block when pressed (components/RollButton.jsx) */
 .roll {
   --roll-bg: var(--bg-elevated);
   --roll-line: var(--border);
@@ -289,28 +289,34 @@ html.dark .roll.bg-action {
   transition: background-position 300ms ease-out;
 }
 
-.roll:focus-visible .roll-block {
+/* Pressed: turn to the back face. It turns back when the press is over. */
+.roll.is-rolling .roll-block,
+.roll:active:not(:disabled) .roll-block,
+.group:active .roll-block {
   transform: translateZ(-50cqh) rotateX(90deg);
 }
 
-.roll:focus-visible .roll-label {
+.roll.is-rolling .roll-label,
+.roll:active:not(:disabled) .roll-label,
+.group:active .roll-label {
   background-position: 0 100%;
+  transition-delay: 180ms;
 }
 
+/* Hover only changes the color. */
 @media (hover: hover) {
   .roll:hover:not(:disabled) {
+    --roll-bg: var(--bg-hover);
     opacity: 1;
   }
 
-  .roll:hover:not(:disabled) .roll-block,
-  .group:hover .roll-block {
-    transform: translateZ(-50cqh) rotateX(90deg);
+  .roll.bg-action:hover:not(:disabled) {
+    --roll-bg: var(--primary-hover);
   }
 
-  .roll:hover:not(:disabled) .roll-label,
-  .group:hover .roll-label {
-    background-position: 0 100%;
-    transition-delay: 180ms;
+  .roll.bg-danger-soft:hover:not(:disabled) {
+    --roll-bg: var(--danger-bg);
+    --roll-line: var(--danger);
   }
 }
 

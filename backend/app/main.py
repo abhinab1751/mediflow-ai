@@ -16,6 +16,7 @@ from backend.app.api.notes import router as notes_router
 from backend.app.api.prescriptions import router as prescriptions_router
 from backend.app.api.profile import router as profile_router
 from backend.app.api.reports import router as reports_router
+from backend.app.api.summary import router as summary_router
 from backend.app.api.visits import router as visits_router
 from backend.app.services.llm_gateway import GatewayError
 
@@ -52,6 +53,7 @@ app.include_router(prescriptions_router)
 app.include_router(labs_router)
 app.include_router(notes_router)
 app.include_router(profile_router)
+app.include_router(summary_router)
 
 
 @app.exception_handler(GatewayError)

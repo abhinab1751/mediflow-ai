@@ -10,6 +10,7 @@ import {
   startedText,
 } from '../lib/brief.js';
 import { pregnancyLine } from '../lib/handover.js';
+import { DoctorSummary } from './DoctorSummary.jsx';
 import { ProfileFacts } from './ProfileFacts.jsx';
 import { ageProblem } from '../lib/profile.js';
 import { WARNING_LABEL } from '../lib/safety.js';
@@ -175,6 +176,10 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
             </strong>
           )}
         </header>
+
+        <Part title="At a glance" note="Copied from MediFlow's records. No AI is used here.">
+          <DoctorSummary record={brief.record} />
+        </Part>
 
         <Part title="In the patient's own words">
           <p className="whitespace-pre-wrap break-words text-[16px]">“{note.patient_words}”</p>

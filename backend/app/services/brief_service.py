@@ -12,6 +12,7 @@ from backend.app.models import (
     DraftSummary, Handover, IntakeRecord, PatientReport, ReviewAction, User, Visit)
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.profile_service import for_doctor
+from backend.app.services.record_service import doctor_record
 from backend.app.services.report_service import current_summary
 from backend.app.services.visit_service import ai_check, visit_status
 
@@ -59,6 +60,8 @@ def _brief(session: Session, intake: IntakeRecord) -> dict:
         "urgent": intake.escalated,
         "ai_check": ai_check(intake),
         "submitted_at": intake.submitted_at,
+        "record": doctor_record(session, intake, {
+            report["report_id"]: report["flagged_values"] for report in reports}),
         "note": note,
         "questions": questions_to_ask(
             pregnancy_status=intake.pregnancy_status, weeks_pregnant=note["weeks_pregnant"],
