@@ -1,61 +1,57 @@
 // The fixed sentences of both summaries. Every fact comes from the record, and no AI is used.
-// The patient's sentences are together in PATIENT_TEXT, so other languages can be added there.
+// The patient's sentences are in patientWords.json, in three languages.
 import { dayLabel, timeLabel } from './appointments.js';
+import { dayText, daysText, say } from './patientText.js';
 import { FOOD, FREQUENCY, howLong } from './prescription.js';
 
-const DAY = { weekday: 'long', day: 'numeric', month: 'long' };
-const longDay = (day) => dayLabel(day, DAY);
 const names = (test) => test.names.join(', ');
 
-const PATIENT_TEXT = {
-  en: {
-    visit: (v) => `Your appointment with ${v.doctor} is on ${longDay(v.day)} at ${timeLabel(v.time)}.`,
-    visitRequested: (v) =>
-      `You asked for an appointment with ${v.doctor} on ${longDay(v.day)} at ${timeLabel(v.time)}. The doctor has not accepted it yet.`,
-    followUp: (f) =>
-      `${f.doctor} asked you to come back ${f.days} ${f.days === 1 ? 'day' : 'days'} after ${longDay(f.from_day)}. You have no appointment yet.`,
-    testLate: (t) =>
-      `Your test (${names(t)}) was due on ${longDay(t.due_day)}. Please do it now, or send the result if you have it.`,
-    testToDo: (t) =>
-      `Do your test (${names(t)})${t.lab ? ` at ${t.lab}` : ''} by ${longDay(t.due_day)}. Then send the result here.`,
-    resultWaiting: (t) => `You sent the result of ${names(t)}. Your doctor has not read it yet.`,
-    resultRead: (t) => `Your doctor has read the result of ${names(t)}.`,
-    resultQuestion: (t) => `Your doctor has a question about the result of ${names(t)}. Open Reports to read it.`,
-    cancelled: (p) => `Prescription ${p.number} from ${longDay(p.day)} was cancelled. Do not use it.`,
-    lastVisit: (v) => `You saw ${v.doctor} on ${longDay(v.day)} for: ${v.reason}`,
-  },
-};
-
 /** What the patient should do or know next. The most important lines come first. */
-export function nextSteps(summary, language = 'en') {
-  const text = PATIENT_TEXT[language];
-  const testLine = (t) => {
-    if (t.question) return { text: text.resultQuestion(t), tone: 'warn', tab: 'reports' };
-    if (t.status === 'result_in') return { text: text.resultWaiting(t), tab: 'tests' };
-    if (t.status === 'result_seen') return { text: text.resultRead(t), tab: 'tests' };
-    return t.late
-      ? { text: text.testLate(t), tone: 'warn', tab: 'tests' }
-      : { text: text.testToDo(t), tab: 'tests' };
+export function nextSteps(summary, lang = 'en') {
+  const t = (key, values) => say(lang, key, values);
+  const day = (value) => dayText(lang, value);
+  const testLine = (test) => {
+    const tests = names(test);
+    if (test.question) return { text: t('result_question', { tests }), tone: 'warn', tab: 'reports' };
+    if (test.status === 'result_in') return { text: t('result_waiting', { tests }), tab: 'tests' };
+    if (test.status === 'result_seen') return { text: t('result_read', { tests }), tab: 'tests' };
+    if (test.late) return { text: t('test_late', { tests, day: day(test.due_day) }), tone: 'warn', tab: 'tests' };
+    const where = test.lab ? t('at_lab', { lab: test.lab }) : '';
+    return { text: t('test_to_do', { tests, where, day: day(test.due_day) }), tab: 'tests' };
   };
-  const visit = summary.next_visit;
+  const { next_visit: visit, follow_up: back } = summary;
   const lines = [
     ...summary.cancelled_prescriptions.map((p) => ({
-      text: text.cancelled(p),
+      text: t('cancelled_prescription', { number: p.number, day: day(p.day) }),
       tone: 'danger',
       tab: 'prescriptions',
     })),
     ...summary.tests.map(testLine),
     ...(visit
-      ? [{ text: (visit.status === 'requested' ? text.visitRequested : text.visit)(visit), tab: 'appointments' }]
+      ? [{
+          text: t(visit.status === 'requested' ? 'visit_requested' : 'visit', {
+            doctor: visit.doctor,
+            day: day(visit.day),
+            time: timeLabel(visit.time),
+          }),
+          tab: 'appointments',
+        }]
       : []),
-    ...(summary.follow_up ? [{ text: text.followUp(summary.follow_up), tab: 'appointments' }] : []),
+    ...(back
+      ? [{
+          text: t('follow_up', { doctor: back.doctor, days: daysText(lang, back.days), day: day(back.from_day) }),
+          tab: 'appointments',
+        }]
+      : []),
   ];
   const order = { danger: 0, warn: 1 };
   return lines.sort((a, b) => (order[a.tone] ?? 2) - (order[b.tone] ?? 2));
 }
 
-export const lastVisitText = (summary, language = 'en') =>
-  summary.last_visit && PATIENT_TEXT[language].lastVisit(summary.last_visit);
+export function lastVisitText(summary, lang = 'en') {
+  const visit = summary.last_visit;
+  return visit && say(lang, 'last_visit', { ...visit, day: dayText(lang, visit.day) });
+}
 
 /** How to take one medicine, in the doctor's own amounts. No end date is worked out here. */
 export function howToTake(medicine) {

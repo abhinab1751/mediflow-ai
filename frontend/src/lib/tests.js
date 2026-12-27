@@ -1,4 +1,5 @@
 import RULES from '../../../agents/safety/radiation_rules.json';
+import { say } from './patientText.js';
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -62,16 +63,17 @@ const TONES = {
 };
 
 /** The label for a badge. The doctor and the patient read it from their own side. */
-export function orderBadge(order, forDoctor) {
-  const [label, tone] = order.late
-    ? [forDoctor ? 'No result yet, late' : 'Not done yet, late', 'warn']
-    : {
-        ordered: [forDoctor ? 'Waiting for the result' : 'To do', 'plain'],
-        result_in: forDoctor ? ['Result to read', 'bad'] : ['Result sent', 'good'],
-        result_seen: [forDoctor ? 'Result read' : 'Your doctor has read it', 'good'],
-        complete: ['Complete', 'quiet'],
-        cancelled: ['Cancelled', 'quiet'],
-      }[order.status];
+export function orderBadge(order, forDoctor, lang = 'en') {
+  const status = order.late ? 'late' : order.status;
+  const [doctorLabel, tone] = {
+    late: ['No result yet, late', 'warn'],
+    ordered: ['Waiting for the result', 'plain'],
+    result_in: ['Result to read', forDoctor ? 'bad' : 'good'],
+    result_seen: ['Result read', 'good'],
+    complete: ['Complete', 'quiet'],
+    cancelled: ['Cancelled', 'quiet'],
+  }[status];
+  const label = forDoctor ? doctorLabel : say(lang, `badge_${status}`);
   return { label, className: `shrink-0 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${TONES[tone]}` };
 }
 

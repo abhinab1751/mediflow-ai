@@ -1,0 +1,580 @@
+{
+  "note": "Fixed wording for patients. No AI translates here. A person who reads Hindi well, and a clinician, must check it before real patients use it. Words in {curly brackets} are filled in from the record.",
+  "weekdays": {
+    "hi": ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"],
+    "hinglish": ["Somvaar", "Mangalvaar", "Budhvaar", "Guruvaar", "Shukravaar", "Shanivaar", "Ravivaar"]
+  },
+  "months": {
+    "hi": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+    "hinglish": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  },
+  "words": {
+    "day": {
+      "en": "{n} day",
+      "hi": "{n} दिन",
+      "hinglish": "{n} din"
+    },
+    "days": {
+      "en": "{n} days",
+      "hi": "{n} दिन",
+      "hinglish": "{n} din"
+    },
+    "loading": {
+      "en": "Loading…",
+      "hi": "लोड हो रहा है…",
+      "hinglish": "Load ho raha hai…"
+    },
+    "not_available": {
+      "en": "Not available.",
+      "hi": "अभी नहीं दिख सकता।",
+      "hinglish": "Abhi nahi dikh sakta."
+    },
+    "print": {
+      "en": "Print or save as PDF",
+      "hi": "प्रिंट करें या PDF सेव करें",
+      "hinglish": "Print karein ya PDF save karein"
+    },
+    "own_words": {
+      "en": "In the doctor's own words, not translated:",
+      "hi": "डॉक्टर के अपने शब्द, अनुवाद नहीं किया गया:",
+      "hinglish": "Doctor ke apne shabd, translate nahi kiya gaya:"
+    },
+    "ask_clinic": {
+      "en": "If you do not understand something, ask your clinic before you take the medicine.",
+      "hi": "कुछ समझ न आए तो दवा लेने से पहले अपने क्लिनिक से पूछें।",
+      "hinglish": "Kuch samajh na aaye to dawa lene se pehle apne clinic se poochhein."
+    },
+    "summary_title": {
+      "en": "Your health summary",
+      "hi": "आपकी सेहत की जानकारी",
+      "hinglish": "Aapki sehat ki jaankari"
+    },
+    "summary_note": {
+      "en": "Copied from your clinic's records. No AI is used here.",
+      "hi": "यह आपके क्लिनिक के रिकॉर्ड से लिया गया है। इसमें AI का इस्तेमाल नहीं हुआ है।",
+      "hinglish": "Yeh aapke clinic ke record se liya gaya hai. Ismein AI ka istemal nahi hua hai."
+    },
+    "summary_stale": {
+      "en": "Could not refresh. Something here may have changed.",
+      "hi": "नई जानकारी नहीं आ सकी। यहाँ कुछ बदल गया हो सकता है।",
+      "hinglish": "Nayi jaankari nahi aa saki. Yahan kuch badal gaya ho sakta hai."
+    },
+    "summary_failed": {
+      "en": "Your summary could not be loaded.",
+      "hi": "आपकी जानकारी लोड नहीं हो सकी।",
+      "hinglish": "Aapki jaankari load nahi ho saki."
+    },
+    "summary_empty": {
+      "en": "Nothing here yet. After a visit you will find your medicines, tests and next steps here.",
+      "hi": "अभी यहाँ कुछ नहीं है। डॉक्टर से मिलने के बाद आपकी दवाएँ, टेस्ट और आगे क्या करना है, यहाँ दिखेगा।",
+      "hinglish": "Abhi yahan kuch nahi hai. Doctor se milne ke baad aapki dawaiyan, test aur aage kya karna hai, yahan dikhega."
+    },
+    "next": {
+      "en": "What is next",
+      "hi": "आगे क्या करना है",
+      "hinglish": "Aage kya karna hai"
+    },
+    "medicines_now": {
+      "en": "Your medicines now",
+      "hi": "आपकी अभी की दवाएँ",
+      "hinglish": "Aapki abhi ki dawaiyan"
+    },
+    "last_visit_title": {
+      "en": "Your last visit",
+      "hi": "डॉक्टर से आपकी पिछली मुलाकात",
+      "hinglish": "Doctor se aapki pichhli mulaqat"
+    },
+    "from_clinic": {
+      "en": "From your clinic, {day}",
+      "hi": "आपके क्लिनिक की ओर से, {day}",
+      "hinglish": "Aapke clinic ki taraf se, {day}"
+    },
+    "visit": {
+      "en": "Your appointment with {doctor} is on {day} at {time}.",
+      "hi": "{doctor} के साथ आपका अपॉइंटमेंट {day} को है, समय {time}।",
+      "hinglish": "{doctor} ke saath aapka appointment {day} ko hai, samay {time}."
+    },
+    "visit_requested": {
+      "en": "You asked for an appointment with {doctor} on {day} at {time}. The doctor has not accepted it yet.",
+      "hi": "आपने {doctor} से {day} को {time} का अपॉइंटमेंट माँगा है। डॉक्टर ने इसे अभी मंज़ूर नहीं किया है।",
+      "hinglish": "Aapne {doctor} se {day} ko {time} ka appointment maanga hai. Doctor ne ise abhi manzoor nahi kiya hai."
+    },
+    "follow_up": {
+      "en": "{doctor} asked you to come back {days} after {day}. You have no appointment yet.",
+      "hi": "{doctor} ने आपको {day} के {days} बाद फिर आने को कहा है। आपका अभी कोई अपॉइंटमेंट नहीं है।",
+      "hinglish": "{doctor} ne aapko {day} ke {days} baad phir aane ko kaha hai. Aapka abhi koi appointment nahi hai."
+    },
+    "test_late": {
+      "en": "Your test ({tests}) was due on {day}. Please do it now, or send the result if you have it.",
+      "hi": "आपका टेस्ट ({tests}) {day} तक होना था। कृपया इसे अभी करा लें, या रिज़ल्ट आ गया हो तो भेज दें।",
+      "hinglish": "Aapka test ({tests}) {day} tak hona tha. Please ise abhi kara lein, ya result aa gaya ho to bhej dein."
+    },
+    "test_to_do": {
+      "en": "Do your test ({tests}){where} by {day}. Then send the result here.",
+      "hi": "आपका टेस्ट: {tests}{where}। इसे {day} तक करा लें, फिर रिज़ल्ट यहाँ भेजें।",
+      "hinglish": "Aapka test: {tests}{where}. Ise {day} tak kara lein, phir result yahan bhejein."
+    },
+    "at_lab": {
+      "en": " at {lab}",
+      "hi": " ({lab} में)",
+      "hinglish": " ({lab} mein)"
+    },
+    "result_waiting": {
+      "en": "You sent the result of {tests}. Your doctor has not read it yet.",
+      "hi": "आपने {tests} का रिज़ल्ट भेज दिया है। डॉक्टर ने इसे अभी नहीं पढ़ा है।",
+      "hinglish": "Aapne {tests} ka result bhej diya hai. Doctor ne ise abhi nahi padha hai."
+    },
+    "result_read": {
+      "en": "Your doctor has read the result of {tests}.",
+      "hi": "डॉक्टर ने {tests} का रिज़ल्ट पढ़ लिया है।",
+      "hinglish": "Doctor ne {tests} ka result padh liya hai."
+    },
+    "result_question": {
+      "en": "Your doctor has a question about the result of {tests}. Open Reports to read it.",
+      "hi": "{tests} के रिज़ल्ट के बारे में डॉक्टर का एक सवाल है। उसे पढ़ने के लिए Reports खोलें।",
+      "hinglish": "{tests} ke result ke baare mein doctor ka ek sawaal hai. Use padhne ke liye Reports kholein."
+    },
+    "cancelled_prescription": {
+      "en": "Prescription {number} from {day} was cancelled. Do not use it.",
+      "hi": "{day} का पर्चा {number} रद्द कर दिया गया है। इसका इस्तेमाल न करें।",
+      "hinglish": "{day} ka parcha {number} cancel kar diya gaya hai. Iska istemal na karein."
+    },
+    "last_visit": {
+      "en": "You saw {doctor} on {day} for: {reason}",
+      "hi": "{day} को {doctor} से आपकी मुलाकात हुई थी। वजह: {reason}",
+      "hinglish": "{day} ko {doctor} se aapki mulaqat hui thi. Wajah: {reason}"
+    },
+    "when_morning": {
+      "en": "Morning",
+      "hi": "सुबह",
+      "hinglish": "Subah"
+    },
+    "when_night": {
+      "en": "Night",
+      "hi": "रात को",
+      "hinglish": "Raat ko"
+    },
+    "when_twice": {
+      "en": "Morning and night",
+      "hi": "सुबह और रात को",
+      "hinglish": "Subah aur raat ko"
+    },
+    "when_three": {
+      "en": "Morning, afternoon and night",
+      "hi": "सुबह, दोपहर और रात को",
+      "hinglish": "Subah, dopahar aur raat ko"
+    },
+    "when_four": {
+      "en": "4 times a day",
+      "hi": "दिन में 4 बार",
+      "hinglish": "Din mein 4 baar"
+    },
+    "when_weekly": {
+      "en": "Once a WEEK, not every day",
+      "hi": "हफ़्ते में सिर्फ़ एक बार, रोज़ नहीं",
+      "hinglish": "HAFTE mein sirf ek baar, roz nahi"
+    },
+    "when_once": {
+      "en": "One time only",
+      "hi": "सिर्फ़ एक बार",
+      "hinglish": "Sirf ek baar"
+    },
+    "when_needed": {
+      "en": "Only when needed",
+      "hi": "सिर्फ़ ज़रूरत पड़ने पर",
+      "hinglish": "Sirf zaroorat padne par"
+    },
+    "food_before": {
+      "en": "Before food",
+      "hi": "खाने से पहले",
+      "hinglish": "Khane se pehle"
+    },
+    "food_after": {
+      "en": "After food",
+      "hi": "खाने के बाद",
+      "hinglish": "Khane ke baad"
+    },
+    "for_days": {
+      "en": "for {days}",
+      "hi": "{days} तक",
+      "hinglish": "{days} tak"
+    },
+    "from_day": {
+      "en": "from {day}",
+      "hi": "{day} से",
+      "hinglish": "{day} se"
+    },
+    "dose_as_written": {
+      "en": "Each time: {text}",
+      "hi": "हर बार की मात्रा: {text}",
+      "hinglish": "Har baar ki matra: {text}"
+    },
+    "prescriptions_title": {
+      "en": "Your prescriptions",
+      "hi": "आपके पर्चे",
+      "hinglish": "Aapke parche"
+    },
+    "prescriptions_note": {
+      "en": "Written and signed by your doctor.",
+      "hi": "आपके डॉक्टर ने लिखे और साइन किए हैं।",
+      "hinglish": "Aapke doctor ne likhe aur sign kiye hain."
+    },
+    "prescriptions_none": {
+      "en": "No prescriptions yet.",
+      "hi": "अभी कोई पर्चा नहीं है।",
+      "hinglish": "Abhi koi parcha nahi hai."
+    },
+    "prescriptions_all": {
+      "en": "All prescriptions",
+      "hi": "सभी पर्चे",
+      "hinglish": "Sabhi parche"
+    },
+    "prescriptions_stale": {
+      "en": "Could not refresh. A prescription may have changed.",
+      "hi": "नई जानकारी नहीं आ सकी। कोई पर्चा बदल गया हो सकता है।",
+      "hinglish": "Nayi jaankari nahi aa saki. Koi parcha badal gaya ho sakta hai."
+    },
+    "prescriptions_failed": {
+      "en": "Prescriptions could not be loaded.",
+      "hi": "पर्चे लोड नहीं हो सके।",
+      "hinglish": "Parche load nahi ho sake."
+    },
+    "cancelled_do_not_use": {
+      "en": "Cancelled, do not use",
+      "hi": "रद्द, इस्तेमाल न करें",
+      "hinglish": "Cancelled, istemal na karein"
+    },
+    "sheet_intro": {
+      "en": "The signed prescription stays in English for the pharmacy. How to take each medicine is also written in English.",
+      "hi": "साइन किया हुआ पर्चा दवा की दुकान के लिए अंग्रेज़ी में ही रहता है। हर दवा कैसे लेनी है, यह उसके नीचे हिन्दी में लिखा है।",
+      "hinglish": "Sign kiya hua parcha dawa ki dukaan ke liye English mein hi rehta hai. Har dawa kaise leni hai, yeh uske neeche Hinglish mein likha hai."
+    },
+    "sheet_cancelled": {
+      "en": "CANCELLED. Do not use this prescription.",
+      "hi": "यह पर्चा रद्द है। इसका इस्तेमाल न करें।",
+      "hinglish": "Yeh parcha CANCELLED hai. Iska istemal na karein."
+    },
+    "sheet_advice": {
+      "en": "The advice above is in the doctor's own words, so it is not translated.",
+      "hi": "ऊपर लिखी सलाह डॉक्टर के अपने शब्दों में है, इसलिए उसका अनुवाद नहीं किया गया।",
+      "hinglish": "Upar likhi salah doctor ke apne shabdon mein hai, isliye use translate nahi kiya gaya."
+    },
+    "come_back": {
+      "en": "Come back after {days}.",
+      "hi": "{days} बाद फिर आएँ।",
+      "hinglish": "{days} baad phir aayein."
+    },
+    "sheet_footer": {
+      "en": "Test version with made-up data. Not valid for buying medicines. If you feel worse, call 112 or see a doctor.",
+      "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। इससे दवा नहीं खरीदी जा सकती। तबीयत बिगड़े तो 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
+      "hinglish": "Yeh test version hai aur jaankari banawati hai. Isse dawa nahi kharidi ja sakti. Tabiyat bigde to 112 par call karein ya doctor ko dikhayein."
+    },
+    "tests_title": {
+      "en": "Your tests",
+      "hi": "आपके टेस्ट",
+      "hinglish": "Aapke test"
+    },
+    "tests_note": {
+      "en": "Ordered by your doctor. Open one to see where to go and how to prepare.",
+      "hi": "आपके डॉक्टर ने लिखे हैं। कहाँ जाना है और कैसे तैयारी करनी है, यह देखने के लिए टेस्ट खोलें।",
+      "hinglish": "Aapke doctor ne likhe hain. Kahan jaana hai aur kaise taiyari karni hai, yeh dekhne ke liye test kholein."
+    },
+    "tests_none": {
+      "en": "No tests ordered.",
+      "hi": "कोई टेस्ट नहीं लिखा गया है।",
+      "hinglish": "Koi test nahi likha gaya hai."
+    },
+    "tests_all": {
+      "en": "All tests",
+      "hi": "सभी टेस्ट",
+      "hinglish": "Sabhi test"
+    },
+    "tests_stale": {
+      "en": "Could not refresh. An order may have changed.",
+      "hi": "नई जानकारी नहीं आ सकी। कोई टेस्ट बदल गया हो सकता है।",
+      "hinglish": "Nayi jaankari nahi aa saki. Koi test badal gaya ho sakta hai."
+    },
+    "tests_failed": {
+      "en": "Your tests could not be loaded.",
+      "hi": "आपके टेस्ट लोड नहीं हो सके।",
+      "hinglish": "Aapke test load nahi ho sake."
+    },
+    "send_result": {
+      "en": "Send the result to your doctor",
+      "hi": "डॉक्टर को रिज़ल्ट भेजें",
+      "hinglish": "Doctor ko result bhejein"
+    },
+    "send_another": {
+      "en": "Send another result",
+      "hi": "एक और रिज़ल्ट भेजें",
+      "hinglish": "Ek aur result bhejein"
+    },
+    "any_lab": {
+      "en": "Any lab you like",
+      "hi": "अपनी पसंद की कोई भी लैब",
+      "hinglish": "Apni pasand ki koi bhi lab"
+    },
+    "by_day": {
+      "en": "by {day}",
+      "hi": "{day} तक",
+      "hinglish": "{day} tak"
+    },
+    "badge_late": {
+      "en": "Not done yet, late",
+      "hi": "अभी नहीं हुआ, देर हो गई",
+      "hinglish": "Abhi nahi hua, late"
+    },
+    "badge_ordered": {
+      "en": "To do",
+      "hi": "कराना है",
+      "hinglish": "Karana hai"
+    },
+    "badge_result_in": {
+      "en": "Result sent",
+      "hi": "रिज़ल्ट भेज दिया",
+      "hinglish": "Result bhej diya"
+    },
+    "badge_result_seen": {
+      "en": "Your doctor has read it",
+      "hi": "डॉक्टर ने पढ़ लिया",
+      "hinglish": "Doctor ne padh liya"
+    },
+    "badge_complete": {
+      "en": "Complete",
+      "hi": "पूरा हुआ",
+      "hinglish": "Poora hua"
+    },
+    "badge_cancelled": {
+      "en": "Cancelled",
+      "hi": "रद्द",
+      "hinglish": "Cancelled"
+    },
+    "order_cancelled": {
+      "en": "CANCELLED. You do not need these tests.",
+      "hi": "रद्द। आपको ये टेस्ट कराने की ज़रूरत नहीं है।",
+      "hinglish": "CANCELLED. Aapko yeh test karane ki zaroorat nahi hai."
+    },
+    "reason": {
+      "en": "Reason: {text}",
+      "hi": "वजह: {text}",
+      "hinglish": "Wajah: {text}"
+    },
+    "where_to_go": {
+      "en": "Where to go",
+      "hi": "कहाँ जाना है",
+      "hinglish": "Kahan jaana hai"
+    },
+    "open_hours": {
+      "en": "Open: {text}",
+      "hi": "खुलने का समय: {text}",
+      "hinglish": "Khulne ka samay: {text}"
+    },
+    "phone": {
+      "en": "Phone: {text}",
+      "hi": "फ़ोन: {text}",
+      "hinglish": "Phone: {text}"
+    },
+    "open_map": {
+      "en": "Open in Google Maps",
+      "hi": "Google Maps में खोलें",
+      "hinglish": "Google Maps mein kholein"
+    },
+    "another_lab": {
+      "en": "You can also use another lab. Show them this page.",
+      "hi": "आप किसी दूसरी लैब में भी जा सकते हैं। उन्हें यह पेज दिखाएँ।",
+      "hinglish": "Aap kisi doosri lab mein bhi ja sakte hain. Unhe yeh page dikhayein."
+    },
+    "show_page": {
+      "en": "Show them this page.",
+      "hi": "उन्हें यह पेज दिखाएँ।",
+      "hinglish": "Unhe yeh page dikhayein."
+    },
+    "when": {
+      "en": "When",
+      "hi": "कब तक",
+      "hinglish": "Kab tak"
+    },
+    "by_day_title": {
+      "en": "By {day}",
+      "hi": "{day} तक",
+      "hinglish": "{day} tak"
+    },
+    "day_passed": {
+      "en": "This day has passed.",
+      "hi": "यह तारीख निकल चुकी है।",
+      "hinglish": "Yeh tareekh nikal chuki hai."
+    },
+    "before_test": {
+      "en": "Before the test:",
+      "hi": "टेस्ट की तैयारी:",
+      "hinglish": "Test ki taiyari:"
+    },
+    "total": {
+      "en": "Total. The lab may have changed its prices.",
+      "hi": "कुल। लैब ने अपने दाम बदले हो सकते हैं।",
+      "hinglish": "Total. Lab ne apne daam badle ho sakte hain."
+    },
+    "order_footer": {
+      "en": "TEST VERSION WITH MADE-UP DATA. Do not take this to a real lab. If you feel worse, do not wait for a test: call 112 or see a doctor.",
+      "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। इसे किसी असली लैब में न ले जाएँ। तबीयत बिगड़े तो टेस्ट का इंतज़ार न करें: 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
+      "hinglish": "YEH TEST VERSION HAI AUR JAANKARI BANAWATI HAI. Ise kisi asli lab mein na le jaayein. Tabiyat bigde to test ka intezaar na karein: 112 par call karein ya doctor ko dikhayein."
+    },
+    "reminder_title": {
+      "en": "Reminder about your tests",
+      "hi": "आपके टेस्ट की याद दिलाने के लिए",
+      "hinglish": "Aapke test ka reminder"
+    },
+    "due_late": {
+      "en": "{tests}{where}: the day to do this was {day}.",
+      "hi": "{tests}{where}: इसे कराने की तारीख {day} थी।",
+      "hinglish": "{tests}{where}: ise karane ki tareekh {day} thi."
+    },
+    "due_today": {
+      "en": "{tests}{where}: please do this today.",
+      "hi": "{tests}{where}: कृपया इसे आज, {day} को ही करा लें।",
+      "hinglish": "{tests}{where}: please ise aaj, {day} ko hi kara lein."
+    },
+    "due_tomorrow": {
+      "en": "{tests}{where}: please do this by tomorrow.",
+      "hi": "{tests}{where}: कृपया इसे कल, {day} तक करा लें।",
+      "hinglish": "{tests}{where}: please ise kal, {day} tak kara lein."
+    },
+    "before_named": {
+      "en": "Before {test}: {prep}",
+      "hi": "{test} की तैयारी: {prep}",
+      "hinglish": "{test} ki taiyari: {prep}"
+    },
+    "reminder_from": {
+      "en": "{doctor}, {day}:",
+      "hi": "{doctor}, {day}:",
+      "hinglish": "{doctor}, {day}:"
+    },
+    "open_tests": {
+      "en": "Open your tests",
+      "hi": "अपने टेस्ट देखें",
+      "hinglish": "Apne test dekhein"
+    }
+  },
+  "phrases": {
+    "dose": [
+      {
+        "pattern": "([1-9]\\d?) tablets?",
+        "example": "2 tablets",
+        "hi": "{1} गोली",
+        "hinglish": "{1} goli"
+      },
+      {
+        "pattern": "(?:1/2|half|half a|0\\.5) tablet",
+        "example": "1/2 tablet",
+        "hi": "आधी (1/2) गोली",
+        "hinglish": "Aadhi (1/2) goli"
+      },
+      {
+        "pattern": "([1-9]\\d?) capsules?",
+        "example": "1 capsule",
+        "hi": "{1} कैप्सूल",
+        "hinglish": "{1} capsule"
+      },
+      {
+        "pattern": "(\\d{1,3}(?:\\.\\d{1,2})?) ?ml",
+        "example": "2.5 ml",
+        "hi": "{1} ml",
+        "hinglish": "{1} ml"
+      },
+      {
+        "pattern": "([1-9]\\d?) drops?",
+        "example": "3 drops",
+        "hi": "{1} बूँद",
+        "hinglish": "{1} boond"
+      },
+      {
+        "pattern": "([1-9]\\d?) puffs?",
+        "example": "2 puffs",
+        "hi": "{1} पफ़",
+        "hinglish": "{1} puff"
+      }
+    ],
+    "prep": [
+      {
+        "pattern": "only water for ([1-9]\\d?) hours(?: before(?: the test)?)?",
+        "example": "Only water for 8 hours",
+        "hi": "{1} घंटे पहले से सिर्फ़ पानी पिएँ, और कुछ न खाएँ-पिएँ",
+        "hinglish": "{1} ghante pehle se sirf paani piyein, aur kuch na khayein-piyein"
+      },
+      {
+        "pattern": "(?:nothing to eat or drink|do not eat or drink(?: anything)?|no food or (?:drink|water)) for ([1-9]\\d?) hours(?: before(?: the test)?)?",
+        "example": "Nothing to eat or drink for 6 hours",
+        "hi": "{1} घंटे पहले से कुछ न खाएँ और कुछ न पिएँ",
+        "hinglish": "{1} ghante pehle se kuch na khayein aur kuch na piyein"
+      },
+      {
+        "pattern": "(?:nothing to eat|do not eat(?: anything)?|no food) for ([1-9]\\d?) hours(?: before(?: the test)?)?",
+        "example": "Nothing to eat for 8 hours",
+        "hi": "{1} घंटे पहले से कुछ न खाएँ",
+        "hinglish": "{1} ghante pehle se kuch na khayein"
+      },
+      {
+        "pattern": "ask the lab how to prepare",
+        "example": "Ask the lab how to prepare",
+        "hi": "तैयारी कैसे करनी है, यह लैब से पूछें",
+        "hinglish": "Taiyari kaise karni hai, yeh lab se poochhein"
+      },
+      {
+        "pattern": "no preparation(?: is)? needed",
+        "example": "No preparation needed",
+        "hi": "कोई तैयारी ज़रूरी नहीं है",
+        "hinglish": "Koi taiyari zaroori nahi hai"
+      }
+    ],
+    "note": [
+      {
+        "pattern": "(?:at most|max|maximum|no more than|not more than) ([1-9]\\d?) tablets? (?:in (?:one|a|1) day|a day|per day|in 24 hours)",
+        "example": "At most 3 tablets in one day",
+        "hi": "एक दिन में {1} गोली से ज़्यादा न लें",
+        "hinglish": "Ek din mein {1} goli se zyada na lein"
+      },
+      {
+        "pattern": "(?:at most|max|maximum|no more than|not more than) ([1-9]\\d?) capsules? (?:in (?:one|a|1) day|a day|per day|in 24 hours)",
+        "example": "At most 2 capsules in one day",
+        "hi": "एक दिन में {1} कैप्सूल से ज़्यादा न लें",
+        "hinglish": "Ek din mein {1} capsule se zyada na lein"
+      },
+      {
+        "pattern": "(?:at most|max|maximum|no more than|not more than) ([1-9]\\d?) times (?:in (?:one|a|1) day|a day|per day|in 24 hours)",
+        "example": "At most 3 times a day",
+        "hi": "एक दिन में {1} बार से ज़्यादा न लें",
+        "hinglish": "Ek din mein {1} baar se zyada na lein"
+      },
+      {
+        "pattern": "for fever",
+        "example": "For fever",
+        "hi": "बुखार होने पर",
+        "hinglish": "Bukhar hone par"
+      },
+      {
+        "pattern": "for pain",
+        "example": "For pain",
+        "hi": "दर्द होने पर",
+        "hinglish": "Dard hone par"
+      },
+      {
+        "pattern": "for (?:fever or pain|pain or fever)",
+        "example": "For fever or pain",
+        "hi": "बुखार या दर्द होने पर",
+        "hinglish": "Bukhar ya dard hone par"
+      }
+    ],
+    "urgent": [
+      {
+        "en": "This may need urgent help. Call 112 now or go to the nearest emergency department. If you are thinking about harming yourself, you can also call Tele-MANAS on 14416. Do not wait for a reply from this app.",
+        "hi": "आपको तुरंत मदद की ज़रूरत हो सकती है। अभी 112 पर कॉल करें या सबसे नज़दीकी अस्पताल की इमरजेंसी में जाएँ। अगर आपके मन में खुद को नुकसान पहुँचाने के विचार आ रहे हैं, तो आप 14416 पर Tele-MANAS को भी कॉल कर सकते हैं। इस ऐप से जवाब आने का इंतज़ार न करें।",
+        "hinglish": "Aapko turant madad ki zaroorat ho sakti hai. Abhi 112 par call karein ya sabse nazdeeki hospital ki emergency mein jaayein. Agar aapke mann mein khud ko nuksaan pahunchane ke vichaar aa rahe hain, to aap 14416 par Tele-MANAS ko bhi call kar sakte hain. Is app se jawab aane ka intezaar na karein."
+      },
+      {
+        "en": "This may be a serious injury. Do not wait for an appointment. Go to the nearest hospital emergency department now, and do not drive yourself. Keep the injured part still. Call 112 instead if a bone is showing, the bleeding is heavy, the burn is large, or the person hurt their head, neck or back, cannot move, or is confused or very sleepy.",
+        "hi": "यह गंभीर चोट हो सकती है। अपॉइंटमेंट का इंतज़ार न करें। अभी सबसे नज़दीकी अस्पताल की इमरजेंसी में जाएँ, और गाड़ी खुद न चलाएँ। चोट वाले हिस्से को हिलाएँ नहीं। लेकिन इन हालात में खुद जाने के बजाय 112 पर कॉल करें: हड्डी दिख रही हो, खून ज़्यादा बह रहा हो, जला हुआ हिस्सा बड़ा हो, सिर, गर्दन या पीठ में चोट हो, घायल व्यक्ति हिल न पा रहा हो, या वह उलझन में हो या बहुत ज़्यादा नींद में हो।",
+        "hinglish": "Yeh gambhir chot ho sakti hai. Appointment ka intezaar na karein. Abhi sabse nazdeeki hospital ki emergency mein jaayein, aur gaadi khud na chalayein. Chot wale hisse ko hilayein nahi. Lekin in haalaat mein khud jaane ke bajay 112 par call karein: haddi dikh rahi ho, khoon zyada beh raha ho, jala hua hissa bada ho, sir, gardan ya peeth mein chot ho, ghayal vyakti hil na pa raha ho, ya woh uljhan mein ho ya bahut zyada neend mein ho."
+      }
+    ]
+  }
+}

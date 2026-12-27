@@ -3,7 +3,8 @@ import { ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { SEX } from '../lib/prescription.js';
-import { BLOOD_GROUPS, LANGUAGES, profileForm, todayText } from '../lib/profile.js';
+import { READING_LANGUAGES, languageName } from '../lib/patientText.js';
+import { BLOOD_GROUPS, profileForm, todayText } from '../lib/profile.js';
 import { RollButton } from './RollButton.jsx';
 
 const FIELD =
@@ -34,11 +35,11 @@ function Field({ id, label, wide, children }) {
 }
 
 /** Who the patient is. The doctor sees it, and prescriptions are filled in from it. */
-export function PatientProfile({ profile, name, consentGranted, onSaved, onOpenConsent }) {
+export function PatientProfile({ profile, name, lang, consentGranted, onSaved, onOpenConsent }) {
   const { showToast } = useToast();
   const [form, setForm] = useState(() => {
     const start = profileForm(profile);
-    return { ...start, full_name: start.full_name || name || '' };
+    return { ...start, full_name: start.full_name || name || '', language: languageName(lang) };
   });
   const [saving, setSaving] = useState(false);
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
@@ -100,13 +101,14 @@ export function PatientProfile({ profile, name, consentGranted, onSaved, onOpenC
             ))}
           </select>
         </Field>
-        <Field id="language" label="Language you speak best (optional)">
-          {input('language', { maxLength: 60, list: 'languages' })}
-          <datalist id="languages">
-            {LANGUAGES.map((language) => (
-              <option key={language} value={language} />
+        <Field id="language" label="Language for your medicines, tests and reminders">
+          <select id="language" className={FIELD} value={form.language} onChange={set('language')}>
+            {READING_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.name}>
+                {l.label}
+              </option>
             ))}
-          </datalist>
+          </select>
         </Field>
         <Field id="phone" label="Phone (optional)">
           {input('phone', { type: 'tel', maxLength: 20, pattern: '\\+?[0-9][0-9 \\(\\)\\-]{5,18}', title: 'Numbers only, such as +91 90000 00000' })}

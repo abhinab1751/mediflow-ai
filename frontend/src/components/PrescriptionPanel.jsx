@@ -12,6 +12,7 @@ import {
 } from '../lib/prescription.js';
 import { fillPrescription } from '../lib/doctorNotes.js';
 import { ageProblem, allergyText, patientDetails } from '../lib/profile.js';
+import { PatientReads } from './LanguagePicker.jsx';
 import { NotesBox } from './NotesBox.jsx';
 import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
@@ -329,6 +330,10 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
           {ageProblem(data)}
         </p>
       )}
+      <PatientReads language={data.profile?.language}>
+        How much, when and for how many days are translated. The signed page stays in English, and most
+        notes and advice you type stay as you wrote them.
+      </PatientReads>
       <NotesBox
         intakeId={intakeId}
         notes={notes}

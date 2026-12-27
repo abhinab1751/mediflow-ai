@@ -12,6 +12,7 @@ from backend.app.schemas.profile import ProfileIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import clinic_day
 
+NO_CONSENT = (403, "Consent is required. You can give it under Privacy & consent.")
 FIELDS = tuple(ProfileIn.model_fields)
 
 
@@ -53,8 +54,27 @@ def save_profile(factory: sessionmaker[Session], patient: User, data: ProfileIn)
             session.flush()
             result = _view(row)
         else:
-            problem = (403, "Consent is required. You can give it under Privacy & consent.")
+            problem = NO_CONSENT
         audit(session, patient.id, "profile.save", outcome="denied" if problem else "ok")
+    if problem:
+        raise HTTPException(*problem)
+    return result
+
+
+def save_language(factory: sessionmaker[Session], patient: User, language: str) -> dict:
+    """Changes nothing else, so an old page can never bring back old allergies."""
+    problem, result = None, None
+    with factory.begin() as session:
+        row = session.get(PatientProfile, patient.id)
+        if not has_consent(session, patient.id):
+            problem = NO_CONSENT
+        elif row is None:
+            problem = (404, "Save your profile first.")
+        else:
+            row.language = language
+            session.flush()
+            result = _view(row)
+        audit(session, patient.id, "profile.language", outcome="denied" if problem else "ok")
     if problem:
         raise HTTPException(*problem)
     return result

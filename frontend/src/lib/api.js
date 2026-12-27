@@ -290,6 +290,12 @@ export const api = {
     return request('/profile', { method: 'PUT', body: JSON.stringify(profile) });
   },
 
+  // Only the language, so that nothing else in the profile can be overwritten.
+  async saveLanguage(language) {
+    if (!isLive()) return demoProfile.saveLanguage(language, demoStore.getConsent().granted);
+    return request('/profile/language', { method: 'PUT', body: JSON.stringify({ language }) });
+  },
+
   // The doctor's own profile, or null until it is saved once.
   async myDetails() {
     if (!isLive()) return demoPrescriptions.details();

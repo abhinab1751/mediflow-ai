@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, FlaskConical, Printer } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { dayLabel } from '../lib/appointments.js';
+import { htmlLang, listDay, say } from '../lib/patientText.js';
 import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
 import { TestReminders } from './TestReminders.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
@@ -12,7 +12,8 @@ const BUTTON =
   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover';
 
 /** The tests this patient's doctors ordered: what, where, by when, and sending the result. */
-export function MyTests({ onSendResult, onCount }) {
+export function MyTests({ onSendResult, onCount, lang = 'en' }) {
+  const t = (key, values) => say(lang, key, values);
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState(null);
@@ -35,7 +36,7 @@ export function MyTests({ onSendResult, onCount }) {
 
   const warning = failed && (
     <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger print:hidden">
-      {rows ? 'Could not refresh. An order may have changed.' : 'Your tests could not be loaded.'}
+      {t(rows ? 'tests_stale' : 'tests_failed')}
     </p>
   );
   const order = rows?.find((r) => r.id === openId);
@@ -46,11 +47,11 @@ export function MyTests({ onSendResult, onCount }) {
         <div className="flex flex-wrap gap-2 print:hidden">
           <RollButton type="button" className={BUTTON} onClick={() => setOpenId(null)}>
             <ArrowLeft className="h-3.5 w-3.5" />
-            All tests
+            {t('tests_all')}
           </RollButton>
           <RollButton type="button" className={BUTTON} onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" />
-            Print or save as PDF
+            {t('print')}
           </RollButton>
           {isOpen(order) && (
             <RollButton
@@ -58,23 +59,23 @@ export function MyTests({ onSendResult, onCount }) {
               onClick={() => onSendResult(order)}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90"
             >
-              {isToDo(order) ? 'Send the result to your doctor' : 'Send another result'}
+              {t(isToDo(order) ? 'send_result' : 'send_another')}
             </RollButton>
           )}
         </div>
-        <TestOrderSheet order={order} />
+        <TestOrderSheet order={order} lang={lang} />
       </>
     );
   }
   return (
     <>
       {warning}
-      <TestReminders orders={rows} />
-      <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+      <TestReminders orders={rows} lang={lang} />
+      <section lang={htmlLang(lang)} className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line px-6 py-4">
-          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Your tests</h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">{t('tests_title')}</h2>
           <p className="mt-0.5 text-[12.5px] text-ink-muted">
-            Ordered by your doctor. Open one to see where to go and how to prepare.
+            {t('tests_note')}
           </p>
         </div>
         {rows?.length ? (
@@ -88,18 +89,18 @@ export function MyTests({ onSendResult, onCount }) {
               <span className="min-w-0 flex-1 break-words font-medium text-ink">
                 {testNames(row)}
                 <span className="block text-[12.5px] font-normal text-ink-secondary">
-                  {row.lab ? row.lab.name : 'Any lab you like'} · by {dayLabel(row.due_day)} ·{' '}
+                  {row.lab ? row.lab.name : t('any_lab')} · {t('by_day', { day: listDay(lang, row.due_day) })} ·{' '}
                   {row.doctor.full_name}
                 </span>
               </span>
-              <span className={orderBadge(row, false).className}>{orderBadge(row, false).label}</span>
+              <span className={orderBadge(row, false).className}>{orderBadge(row, false, lang).label}</span>
             </button>
           ))
         ) : (
           <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
             <FlaskConical className="h-5 w-5 text-ink-muted" />
             <p className="text-[13px] text-ink-secondary">
-              {rows ? 'No tests ordered.' : failed ? 'Not available.' : 'Loading…'}
+              {t(rows ? 'tests_none' : failed ? 'not_available' : 'loading')}
             </p>
           </div>
         )}

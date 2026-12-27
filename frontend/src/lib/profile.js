@@ -1,8 +1,4 @@
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-export const LANGUAGES = [
-  'English', 'Hindi', 'Bengali', 'Marathi', 'Telugu', 'Tamil', 'Gujarati', 'Urdu', 'Kannada',
-  'Odia', 'Malayalam', 'Punjabi', 'Assamese',
-];
 
 export const EMPTY_PROFILE = {
   full_name: '',

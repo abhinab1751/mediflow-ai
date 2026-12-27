@@ -1,4 +1,5 @@
 import { dayLabel } from './appointments.js';
+import { dayText, knownPhrase, say, typedText } from './patientText.js';
 import { isToDo, testNames } from './tests.js';
 
 const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long' };
@@ -10,11 +11,22 @@ const daysText = (days) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in
 export const dueSoon = (orders) => (orders || []).filter((o) => isToDo(o) && o.days_left <= 1);
 
 /** What the patient reads by itself, from the facts of the order only. */
-export function dueText(order) {
-  const where = order.lab ? ` at ${order.lab.name}` : '';
-  if (order.late) return `${testNames(order)}${where}: the day to do this was ${dayLabel(order.due_day, LONG_DAY)}.`;
-  return `${testNames(order)}${where}: please do this ${order.days_left === 1 ? 'by tomorrow' : 'today'}.`;
+export function dueText(order, lang = 'en') {
+  const key = order.late ? 'due_late' : { 0: 'due_today', 1: 'due_tomorrow' }[order.days_left];
+  return say(lang, key || 'test_to_do', {
+    tests: testNames(order),
+    where: order.lab ? say(lang, 'at_lab', { lab: order.lab.name }) : '',
+    day: dayText(lang, order.due_day),
+  });
 }
+
+/** The preparation in the patient's language. A doctor's own reminder may have changed it, so
+    then only a translation of what that reminder still says is added. */
+export const patientPrepLines = (order, lang) =>
+  order.tests
+    .filter((t) => t.prep)
+    .filter((t) => !order.reminder || (order.reminder.includes(t.prep) && knownPhrase(lang, 'prep', t.prep)))
+    .map((t) => say(lang, 'before_named', { test: t.name, prep: typedText(lang, 'prep', t.prep) }));
 
 export const prepLines = (order) =>
   order.tests.filter((t) => t.prep).map((t) => `Before ${t.name}: ${t.prep}`);

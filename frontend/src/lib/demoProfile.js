@@ -21,4 +21,8 @@ export const demoProfile = {
     localStorage.setItem(KEY, JSON.stringify(data));
     return this.get();
   },
+
+  saveLanguage(language, granted) {
+    return this.save({ ...this.get(), language }, granted);
+  },
 };
