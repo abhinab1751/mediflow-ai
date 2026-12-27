@@ -47,7 +47,15 @@ A warning sign after "no" still raises an alert on purpose: a false alarm is saf
 
 ## With the AI second check
 
-The checks changed since the last AI run. Run `python -m safety_lab --ai` again.
+Unseen cases only. Model nvidia/nemotron-3.5-super-vl:free, prompt v4. One run: AI answers can change between runs.
+
+| Check | Rules only | Rules and AI |
+|---|---|---|
+| Emergencies caught | 9/24 (38%) | 24/24 (100%) |
+| False alarms | 0/9 (0%) | 0/9 (0%) |
+
+Cases the AI could not check: 0.
+
 
 ## Pregnancy and after birth
 
@@ -91,7 +99,18 @@ When the pregnancy question on the form is answered too, the rules catch 2/14 (1
 - Still missed: "प्रसव के तीन दिन बाद खून के बड़े थक्के आ रहे हैं"
 - Still missed: "गर्भवती हूं, शरीर पीला पड़ गया है और खड़े होते ही हांफने लगती हूं"
 
-The checks changed since the last pregnancy AI run. Run `python -m safety_lab --ai-pregnancy` again.
+### With the AI second check
+
+Unseen messages only. Model nvidia/nemotron-3.5-super-vl:free, prompt v4. One run: AI answers can change between runs.
+
+| Check | Rules only | Rules and AI |
+|---|---|---|
+| Emergencies caught | 2/14 (14%) | 14/14 (100%) |
+| False alarms | 0/8 (0%) | 1/8 (12%) |
+
+Messages the AI could not check: 0.
+
+- False alarm: "धूप में घूमने से थोड़ा सिर भारी है"
 
 ## Serious injuries
 
