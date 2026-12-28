@@ -1,18 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { UserRound } from 'lucide-react';
 import { WEEKDAYS, dayLabel, timeLabel } from '../lib/appointments.js';
 import { languageList, nextDay } from '../lib/departments.js';
 import { RollButton } from './RollButton.jsx';
 
+/** The first letter of the last name: "Dr Demo Sen" gives S. */
+const initial = (name) => (name || '').trim().split(/\s+/).at(-1).charAt(0).toUpperCase();
+
+/** Without a photo: the doctor's initial. */
 export function DoctorPhoto({ doctor, className }) {
   const shape = `shrink-0 rounded-2xl border border-line ${className}`;
   if (doctor.photo) {
     return <img src={doctor.photo} alt={doctor.name} className={`${shape} object-cover`} />;
   }
   return (
-    <span aria-hidden="true" className={`${shape} inline-flex items-center justify-center bg-hover text-ink-muted`}>
-      <UserRound className="h-1/2 w-1/2" strokeWidth={1.4} />
+    <span aria-hidden="true" className={`${shape} [container-type:size] inline-flex items-center justify-center bg-active text-ink`}>
+      <span className="font-serif text-[48cqh] leading-none">{initial(doctor.name)}</span>
     </span>
   );
 }

@@ -74,7 +74,9 @@ html[data-theme='light'] {
   --success-bg: #e9f8f0;
   --success-border: #a9dcc1;
 
-  --hero-gradient: linear-gradient(180deg, #83bbef 0%, #9dcaf2 24%, #cae1f4 50%, #e5e7e5 68%, #f7e7d7 86%, #fbf0e4 100%);
+  --icon-tone: #3b66e0;
+
+  --hero-gradient: linear-gradient(180deg, #83bbef 0%, #9dcaf2 24%, #cae1f4 50%, #e5e7e5 68%, #f7e7d7 86%, #fdf6ee 100%);
   --nav-top: #83bbef;
   --landing-bg: #fdf6ee;
   --panel-bg: var(--hero-gradient);
@@ -118,6 +120,8 @@ html.dark {
   --success: #63c08e;
   --success-bg: rgba(34, 102, 70, 0.18);
   --success-border: rgba(99, 192, 142, 0.32);
+
+  --icon-tone: #8fb4ff;
 
   --hero-gradient: radial-gradient(75% 58% at 50% 38%, #1b1a17 0%, #111110 55%, #0e0e0d 100%);
   --nav-top: var(--bg-glass);
@@ -328,26 +332,112 @@ html.dark .roll.bg-action {
   }
 }
 
-@keyframes gentleFloat {
-  0%,
-  100% {
-    transform: translateY(0px);
+/* Two-color icons (components/ClinicIcon.jsx). They move once when they come into view, and
+   again when the pointer comes to their link or button. */
+.clinic-icon {
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-tone {
+  stroke: var(--icon-tone);
+}
+
+.icon-draw {
+  stroke-dasharray: 1 0;
+  transition: stroke-dasharray 900ms ease-out 150ms, opacity 100ms linear 150ms;
+}
+
+.icon-pop,
+.icon-tilt,
+.icon-beat {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 700ms cubic-bezier(0.3, 1.6, 0.5, 1) 150ms;
+}
+
+.is-waiting .icon-draw {
+  stroke-dasharray: 0 1;
+  opacity: 0;
+}
+
+.is-waiting .icon-pop {
+  transform: scale(0);
+}
+
+.is-waiting .icon-tilt {
+  transform: rotate(-24deg);
+}
+
+.is-waiting .icon-beat {
+  transform: scale(0.82);
+}
+
+@media (hover: hover) {
+  :is(a, button):hover .icon-draw {
+    animation: icon-draw 800ms ease-out;
   }
-  50% {
-    transform: translateY(-7px);
+
+  :is(a, button):hover .icon-pop {
+    animation: icon-pop 600ms ease-out;
+  }
+
+  :is(a, button):hover .icon-tilt {
+    animation: icon-tilt 800ms ease-out;
+  }
+
+  :is(a, button):hover .icon-beat {
+    animation: icon-beat 800ms ease-in-out;
   }
 }
 
-.animate-float {
-  animation: gentleFloat 6.5s ease-in-out infinite;
+@keyframes icon-draw {
+  from {
+    stroke-dasharray: 0 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
 }
 
-.animate-float-slow {
-  animation: gentleFloat 8s ease-in-out infinite;
+@keyframes icon-pop {
+  from {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.25);
+  }
 }
 
-.animate-float-delayed {
-  animation: gentleFloat 7s ease-in-out -2.2s infinite;
+@keyframes icon-tilt {
+  30% {
+    transform: rotate(-14deg);
+  }
+  65% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes icon-beat {
+  25%,
+  65% {
+    transform: scale(1.1);
+  }
+  45% {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinic-icon * {
+    transition: none;
+    animation: none !important;
+  }
 }
 
 /* Paper is white, so a page printed from dark mode needs dark text. */

@@ -3,7 +3,7 @@
 Modern, minimal frontend for MediFlow AI built with **React**, **Vite**, **Tailwind CSS v4**, **Three.js**, and **DM Sans** (Light & Dark mode only).
 
 ## Routes
-- `/` — Landing page (Torch-inspired minimal hero with subtle interactive Three.js 3D lattice)
+- `/` — Home page (booking card with free times, departments, doctors, check-ups, how the AI stays safe, and demo buttons)
 - `/auth` — Sign in, sign up, forgotten password and Google login (through Keycloak, PKCE S256), and Demo mode
 - `/patient` — Patient portal (Overview, New intake with deterministic red-flag safety checks, workflow timeline, Health guides, Privacy & consent)
 - `/clinician` — Clinician dashboard (Review queue, split-pane draft review with live editing/approve/reject, Knowledge library)
