@@ -179,8 +179,11 @@ export function HoursForm({ hours, onSaved, onClose }) {
             onChange={(e) => setForm({ ...form, auto_confirm: e.target.checked })}
             className="h-4 w-4"
           />
-          Accept every new booking automatically, without asking me
+          Accept every new online booking automatically, without asking me
         </label>
+        <p className="text-[12.5px] text-ink-muted">
+          Reception can book any free time for a patient. You do not need to accept those bookings.
+        </p>
         {problem && <p className="text-[12.5px] font-medium text-danger">{problem}</p>}
         <div className="flex gap-2">
           <RollButton

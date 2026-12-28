@@ -1302,7 +1302,8 @@ export function PatientDashboard() {
               <li className="flex items-center gap-2.5">
                 <Lock className="h-4 w-4 shrink-0 text-ink" />
                 Your name, phone, address and health details are kept only in your profile. Doctors see
-                it while your consent is active. No AI reads it.
+                it while your consent is active. Reception sees only your name and phone number, to
+                book for you. No AI reads it.
               </li>
               <li className="flex items-center gap-2.5">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-ink" />

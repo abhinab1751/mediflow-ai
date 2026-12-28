@@ -6,6 +6,7 @@ import { PageTitle, PublicLayout, ServerNotice } from '../components/PublicLayou
 import { RollButton } from '../components/RollButton.jsx';
 import { TimePicker, findTime } from '../components/TimePicker.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { ROLE_NAMES } from '../lib/auth.js';
 import { api } from '../lib/api.js';
 import { findPackage, hasXray, whenText } from '../lib/checkups.js';
 import { priceText, usePrices } from '../lib/usePrices.js';
@@ -90,7 +91,7 @@ export function CheckupPage() {
               <TimePicker days={days} startsAt={startsAt} onPick={setStartsAt} />
               {session && session.role !== 'patient' ? (
                 <p className="mt-4 text-[13px] text-ink-secondary">
-                  You are signed in as {session.role === 'admin' ? 'an admin' : 'a doctor'}. Only patients can book.
+                  You are signed in as {ROLE_NAMES[session.role]}. Only patients can book.
                 </p>
               ) : (
                 <>

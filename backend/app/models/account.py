@@ -13,7 +13,10 @@ def timestamp() -> Mapped[datetime]:
 
 
 class User(Base):
-    """Created on first login. Keycloak owns passwords and roles."""
+    """Created on first login. Keycloak owns passwords and roles.
+
+    A patient whom reception added has no oidc_subject, so nobody can sign in as them.
+    """
 
     __tablename__ = "users"
 
@@ -24,7 +27,7 @@ class User(Base):
     full_name: Mapped[str | None] = mapped_column(String(80))
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(default=True)
-    # Set when an admin removes a doctor. Older sign-ins stop working at once.
+    # Set when an admin removes a doctor or a receptionist. Older sign-ins stop working at once.
     signed_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = timestamp()
 
@@ -48,6 +51,8 @@ class ConsentRecord(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     notice_version: Mapped[str] = mapped_column(String(20))
     granted: Mapped[bool]
+    # The receptionist who heard the patient's answer. Empty when the patient answered online.
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = timestamp()
 
 

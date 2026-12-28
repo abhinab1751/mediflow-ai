@@ -5,6 +5,7 @@ import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
+import { demoReception } from './demoReception.js';
 import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
 import { demoRecord, demoSummary } from './demoSummary.js';
@@ -209,6 +210,76 @@ export const api = {
   async removeDoctor(id) {
     if (!isLive()) return demoAdmin.remove(id);
     return request(`/admin/doctors/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async adminReception() {
+    if (!isLive()) return demoAdmin.reception();
+    return request('/admin/reception');
+  },
+
+  // Answers like addDoctor.
+  async addReceptionist(data) {
+    if (!isLive()) return demoAdmin.addReceptionist(data);
+    return request('/admin/reception', { method: 'POST', body: JSON.stringify(data) });
+  },
+
+  async inviteReceptionist(id) {
+    if (!isLive()) return { email_sent: true };
+    return request(`/admin/reception/${encodeURIComponent(id)}/invite`, { method: 'POST' });
+  },
+
+  async removeReceptionist(id) {
+    if (!isLive()) return demoAdmin.removeReceptionist(id);
+    return request(`/admin/reception/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  // Also the doctors whom patients cannot book online.
+  async receptionDoctors() {
+    if (!isLive()) return demoAppointments.doctors(false);
+    return request('/reception/doctors');
+  },
+
+  // By a part of the name or the phone number.
+  async findPatients(text) {
+    if (!isLive()) return demoReception.find(text, demoStore.getConsent().granted, demoStore.listIntakes());
+    return request(`/reception/patients?q=${encodeURIComponent(text)}`);
+  },
+
+  async addDeskPatient(patient) {
+    if (!isLive()) return demoReception.add(patient);
+    return request('/reception/patients', { method: 'POST', body: JSON.stringify(patient) });
+  },
+
+  // A patient without an account no longer agrees that the clinic keeps the name and phone.
+  async withdrawDeskPatient(id) {
+    if (!isLive()) return demoReception.withdraw(id);
+    return request(`/reception/patients/${encodeURIComponent(id)}/withdraw`, { method: 'POST' });
+  },
+
+  // Without a day the clinic's own today is used.
+  async receptionDay(day) {
+    if (!isLive()) {
+      return demoReception.day(day, demoStore.getConsent().granted, demoStore.listIntakes());
+    }
+    return request(`/reception/day${day ? `?day=${encodeURIComponent(day)}` : ''}`);
+  },
+
+  async bookForPatient(booking) {
+    if (!isLive()) {
+      return demoReception.book(booking, demoStore.getConsent().granted, demoStore.listIntakes());
+    }
+    return request('/reception/appointments', { method: 'POST', body: JSON.stringify(booking) });
+  },
+
+  async cancelForPatient(id) {
+    if (!isLive()) return demoAppointments.cancel(id, demoStore.listIntakes());
+    return request(`/reception/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+
+  // Reception has called a patient without an account about a cancelled appointment.
+  async markTold(id) {
+    if (!isLive()) return demoAppointments.told(id);
+    return request(`/reception/appointments/${encodeURIComponent(id)}/told`, { method: 'POST' });
   },
 
   async adminPrices() {

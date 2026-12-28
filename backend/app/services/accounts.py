@@ -9,7 +9,7 @@ from backend.app.core.security import read_token
 from backend.app.models import AuditEvent, ConsentRecord, User
 
 NOTICE_VERSION = "0.1-draft"
-ROLE_ORDER = ("admin", "clinician", "patient")  # highest first
+ROLE_ORDER = ("admin", "clinician", "reception", "patient")  # highest first
 
 
 def audit(session: Session, actor, action: str, resource=None, outcome="ok") -> None:
@@ -25,7 +25,7 @@ def role_from(claims: dict) -> str | None:
 
 
 def _ended(user: User, claims: dict) -> bool:
-    """Was this token made before an admin removed the doctor? Tokens last five minutes."""
+    """Was this token made before an admin removed this person? Tokens last five minutes."""
     at = user.signed_out_at
     if at is None:
         return False

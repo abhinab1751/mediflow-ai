@@ -7,12 +7,12 @@ from fastapi import HTTPException
 
 from backend.app.core.config import get_settings
 
-NOT_SET_UP = (503, "Adding doctors is not set up yet. Run python -m scripts.setup_login once, "
+NOT_SET_UP = (503, "Adding staff is not set up yet. Run python -m scripts.setup_login once, "
                    "then start the server again.")
 NO_ANSWER = (503, "The login service did not answer. Please try again in a minute.")
 REFUSED = (502, "The login service refused this. Please try again.")
 INVITE_SECONDS = 3 * 24 * 60 * 60
-MOST = 1000  # doctors in one list
+MOST = 1000  # people in one list
 
 
 class Keycloak:
@@ -49,8 +49,15 @@ class Keycloak:
             raise HTTPException(*REFUSED)
         return reply
 
-    def doctors(self) -> list[dict]:
-        return self._call("GET", "/roles/clinician/users", params={"max": MOST}).json()
+    def _role(self, path: str, **kwargs):
+        reply = self._call("GET", f"/roles/{path}", allowed=(404,), **kwargs)
+        if reply.status_code == 404:  # an older setup has no reception role
+            raise HTTPException(*NOT_SET_UP)
+        return reply.json()
+
+    def members(self, role: str) -> list[dict]:
+        """Everyone with this role: clinician or reception."""
+        return self._role(f"{role}/users", params={"max": MOST})
 
     def find(self, email: str) -> dict | None:
         found = self._call("GET", "/users", params={"email": email, "exact": "true"}).json()
@@ -69,10 +76,9 @@ class Keycloak:
     def delete(self, account_id: str) -> None:
         self._call("DELETE", f"/users/{account_id}", allowed=(404,))
 
-    def set_doctor(self, account_id: str, on: bool) -> None:
-        role = self._call("GET", "/roles/clinician").json()
+    def set_role(self, account_id: str, role: str, on: bool) -> None:
         self._call("POST" if on else "DELETE", f"/users/{account_id}/role-mappings/realm",
-                   json=[role])
+                   json=[self._role(role)])
 
     def sign_out(self, account_id: str) -> None:
         self._call("POST", f"/users/{account_id}/logout")

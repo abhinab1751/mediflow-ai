@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from backend.app.schemas.prescription import Line
 
 
-class DoctorIn(BaseModel):
+class StaffIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: Line(5, 100)

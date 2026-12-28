@@ -18,6 +18,10 @@
         "description": "Can review records (review step comes later)"
       },
       {
+        "name": "reception",
+        "description": "Books for walk-in patients and people who phone"
+      },
+      {
         "name": "admin",
         "description": "Administration"
       }

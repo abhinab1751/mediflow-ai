@@ -99,9 +99,9 @@ function save(state) {
   }
 }
 
-function freeTimes(state, doctor, day) {
+function freeTimes(state, doctor, day, online = true) {
   const weekday = (new Date(at(day, '12:00')).getDay() + 6) % 7;
-  if (!doctor.accepting || !doctor.weekdays.includes(weekday) || doctor.days_off.includes(day)) return [];
+  if ((online && !doctor.accepting) || !doctor.weekdays.includes(weekday) || doctor.days_off.includes(day)) return [];
   const parts = doctor.break_start
     ? [[doctor.start_time, doctor.break_start], [doctor.break_end, doctor.end_time]]
     : [[doctor.start_time, doctor.end_time]];
@@ -120,6 +120,7 @@ function freeTimes(state, doctor, day) {
 
 /** The first form sent on the day of the appointment, after booking it. */
 function formFor(booking, intakes) {
+  if (booking.desk_id) return undefined; // a patient without an account sends no form
   return intakes
     .filter(
       (i) =>
@@ -174,6 +175,18 @@ function profileOf(doctor) {
   return { qualification, languages, photo: photo || '' };
 }
 
+/** Can the patient be shown? desk_id: a patient whom reception added, who has their own consent. */
+const isShown = (booking, consent) => (booking.desk_id ? !booking.hidden : consent);
+
+const byTime = (a, b) => a.starts_at.localeCompare(b.starts_at);
+const toCall = (b) =>
+  b.desk_id &&
+  !b.hidden &&
+  !b.told &&
+  b.status === 'cancelled' &&
+  b.cancelled_by === 'clinic' &&
+  Date.parse(b.starts_at) > Date.now();
+
 const comingUp = (state, id) =>
   state.bookings.filter(
     (b) =>
@@ -215,11 +228,12 @@ export const demoAppointments = {
     return { cancelled: rows.length };
   },
 
-  doctors() {
+  /** Reception (online is false) also gets the doctors whom patients cannot book online. */
+  doctors(online = true) {
     const state = load();
     const today = dayOf(Date.now());
     return state.doctors
-      .filter((d) => d.accepting)
+      .filter((d) => (online ? d.accepting : !d.left))
       .map((d) => ({
         doctor_id: d.id,
         name: d.display_name,
@@ -234,37 +248,41 @@ export const demoAppointments = {
         minutes: d.slot_minutes,
         days: Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today, n)).map((day) => ({
           day,
-          times: freeTimes(state, d, day),
+          times: freeTimes(state, d, day, online),
         })),
       }));
   },
 
   mine(intakes) {
     const state = load();
-    return [...state.bookings]
-      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    return state.bookings
+      .filter((b) => !b.desk_id)
+      .sort(byTime)
       .map((b) => patientView(state, b, intakes));
   },
 
-  book({ doctor_id, starts_at, reason }, patient, consent, intakes) {
+  /** desk: how reception books, as { id, via, phone }. The id is empty for the demo patient. */
+  book({ doctor_id, starts_at, reason }, patient, consent, intakes, desk = null) {
     const safety = checkSafetyLocal({ main_concern: reason });
     if (safety.escalate) return { booked: false, ...safety };
     if (!consent) throw fail(403, 'Consent is required. You can give it under Privacy & consent.');
     const state = load();
     const day = dayOf(starts_at);
+    const deskId = desk?.id || null;
     const upcoming = state.bookings.filter(
       (b) =>
-        (b.status === 'booked' && dayOf(b.starts_at) >= dayOf(Date.now())) ||
-        (b.status === 'requested' && Date.parse(b.starts_at) > Date.now()),
+        (b.desk_id || null) === deskId &&
+        ((b.status === 'booked' && dayOf(b.starts_at) >= dayOf(Date.now())) ||
+          (b.status === 'requested' && Date.parse(b.starts_at) > Date.now())),
     );
     if (upcoming.some((b) => dayOf(b.starts_at) === day)) {
-      throw fail(409, 'You already have an appointment on this day. Cancel it first to change the time.');
+      throw fail(409, `${desk ? 'This patient already has' : 'You already have'} an appointment on this day. Cancel it first to change the time.`);
     }
     if (upcoming.length >= MAX_UPCOMING) {
-      throw fail(409, `You can have ${MAX_UPCOMING} upcoming appointments at a time.`);
+      throw fail(409, `${desk ? 'A patient' : 'You'} can have ${MAX_UPCOMING} upcoming appointments at a time.`);
     }
     const doctor = state.doctors.find((d) => d.id === doctor_id);
-    if (!doctor || !freeTimes(state, doctor, day).some((t) => t.starts_at === starts_at)) {
+    if (!doctor || !freeTimes(state, doctor, day, !desk).some((t) => t.starts_at === starts_at)) {
       throw fail(409, 'This time has just been taken. Please choose another one.');
     }
     const booking = {
@@ -274,8 +292,9 @@ export const demoAppointments = {
       starts_at,
       minutes: doctor.slot_minutes,
       reason,
-      status: doctor.auto_confirm ? 'booked' : 'requested',
+      status: desk || doctor.auto_confirm ? 'booked' : 'requested',
       created_at: new Date().toISOString(),
+      ...(desk && { desk_id: deskId, booked_via: desk.via, phone: desk.phone }),
     };
     state.bookings.push(booking);
     save(state);
@@ -295,6 +314,82 @@ export const demoAppointments = {
     return patientView(state, booking, intakes);
   },
 
+  /** For reception: the coming appointments of one patient without an account. */
+  ofDeskPatient(deskId, intakes) {
+    const state = load();
+    return state.bookings
+      .filter((b) => b.desk_id === deskId)
+      .sort(byTime)
+      .map((b) => patientView(state, b, intakes));
+  },
+
+  /** For reception: every doctor's appointments on one day, and the patients to call. */
+  clinicDay(day, consent, myPhone, intakes) {
+    const state = load();
+    const today = dayOf(Date.now());
+    const shownDay = day || today;
+    const nameOf = (b) => state.doctors.find((d) => d.id === b.doctor_id).display_name;
+    return {
+      day: shownDay,
+      today,
+      appointments: state.bookings
+        .filter((b) => b.status !== 'cancelled' && dayOf(b.starts_at) === shownDay)
+        .sort(byTime)
+        .map((b) => {
+          const shown = isShown(b, consent);
+          const { status } = progress(b, intakes);
+          return {
+            id: b.id,
+            time: timeOf(b.starts_at),
+            doctor: nameOf(b),
+            patient: shown ? b.patient : null,
+            phone: shown ? (b.desk_id ? b.phone : myPhone) : null,
+            status,
+            booked_via: b.booked_via || null,
+            can_cancel:
+              ['requested', 'booked'].includes(status) && Date.parse(b.starts_at) > Date.now(),
+          };
+        }),
+      to_call: state.bookings
+        .filter(toCall)
+        .sort(byTime)
+        .map((b) => ({
+          id: b.id,
+          day: dayOf(b.starts_at),
+          time: timeOf(b.starts_at),
+          doctor: nameOf(b),
+          patient: b.patient,
+          phone: b.phone,
+          clinic_reason: b.clinic_reason || null,
+        })),
+    };
+  },
+
+  told(id) {
+    const state = load();
+    const booking = state.bookings.find((b) => b.id === id);
+    if (booking) booking.told = true;
+    save(state);
+    return { id };
+  },
+
+  /** The patient took the consent back: coming bookings end, and earlier ones hide the name. */
+  hideDeskPatient(deskId) {
+    const state = load();
+    const rows = state.bookings.filter((b) => b.desk_id === deskId);
+    const coming = rows.filter((b) => b.status === 'booked' && Date.parse(b.starts_at) > Date.now());
+    coming.forEach((b) => Object.assign(b, { status: 'cancelled', cancelled_by: 'patient' }));
+    rows.forEach((b) => Object.assign(b, { hidden: true }));
+    save(state);
+    return { cancelled: coming.length };
+  },
+
+  showDeskPatient(deskId) {
+    const state = load();
+    state.bookings.filter((b) => b.desk_id === deskId).forEach((b) => Object.assign(b, { hidden: false }));
+    save(state);
+  },
+
   /** Every booking on any day that still needs an answer. */
   requests(consent) {
     return [...load().bookings]
@@ -308,8 +403,8 @@ export const demoAppointments = {
         day: dayOf(b.starts_at),
         time: timeOf(b.starts_at),
         minutes: b.minutes,
-        patient: consent ? b.patient : null,
-        reason: consent ? b.reason : null,
+        patient: isShown(b, consent) ? b.patient : null,
+        reason: isShown(b, consent) ? b.reason : null,
       }));
   },
 
@@ -323,7 +418,7 @@ export const demoAppointments = {
       .forEach((b) => {
         const day = dayOf(b.starts_at);
         if (day < today || day === shownDay) return;
-        (days[day] ||= []).push({ time: timeOf(b.starts_at), patient: consent ? b.patient : null });
+        (days[day] ||= []).push({ time: timeOf(b.starts_at), patient: isShown(b, consent) ? b.patient : null });
       });
     return Object.entries(days).map(([day, booked]) => ({
       day,
@@ -359,9 +454,11 @@ export const demoAppointments = {
             time: timeOf(b.starts_at),
             minutes: b.minutes,
             started: Date.parse(b.starts_at) <= Date.now(),
-            patient: consent ? b.patient : null,
-            reason: consent ? b.reason : null,
+            patient: isShown(b, consent) ? b.patient : null,
+            reason: isShown(b, consent) ? b.reason : null,
             status,
+            booked_via: b.booked_via || null,
+            has_account: !b.desk_id,
             intake_id: consent ? intake_id : null,
             token: consent ? token : null,
           };

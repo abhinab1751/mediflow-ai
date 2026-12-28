@@ -37,8 +37,8 @@ class FakeKeycloak:
         self.role_names[account_id] = set(roles)
         return account_id
 
-    def doctors(self):
-        return [a for a in self.accounts.values() if "clinician" in self.role_names[a["id"]]]
+    def members(self, role):
+        return [a for a in self.accounts.values() if role in self.role_names[a["id"]]]
 
     def find(self, email):
         return next((a for a in self.accounts.values() if a["email"] == email), None)
@@ -52,11 +52,10 @@ class FakeKeycloak:
     def delete(self, account_id):
         del self.accounts[account_id]
 
-    def set_doctor(self, account_id, on):
+    def set_role(self, account_id, role, on):
         if self.down:
             raise HTTPException(*NO_ANSWER)
-        (self.role_names[account_id].add if on else self.role_names[account_id].discard)(
-            "clinician")
+        (self.role_names[account_id].add if on else self.role_names[account_id].discard)(role)
 
     def sign_out(self, account_id):
         self.signed_out.append(account_id)
@@ -107,10 +106,13 @@ def working_doctor(keycloak, db):
     ("GET", "/admin/doctors"), ("POST", "/admin/doctors"),
     ("POST", f"/admin/doctors/{NOBODY}/invite"),
     ("DELETE", f"/admin/doctors/{NOBODY}"),
+    ("GET", "/admin/reception"), ("POST", "/admin/reception"),
+    ("POST", f"/admin/reception/{NOBODY}/invite"),
+    ("DELETE", f"/admin/reception/{NOBODY}"),
     ("GET", "/admin/prices"), ("PUT", "/admin/prices/basic")])
 def test_only_an_admin_can_open_any_of_it(method, path):
     assert client.request(method, path).status_code == 401
-    for role in ("patient", "clinician"):
+    for role in ("patient", "clinician", "reception"):
         assert client.request(method, path, headers=auth("sam", (role,))).status_code == 403
 
 
@@ -161,7 +163,8 @@ def test_an_account_that_exists_is_changed_only_after_a_yes(keycloak):
 
 @pytest.mark.parametrize(("account", "words"), [
     ({"verified": False}, "not confirmed"), ({"roles": ("patient", "admin")}, "admin account"),
-    ({"roles": ("clinician",)}, "already a doctor")])
+    ({"roles": ("clinician",)}, "already a doctor"),
+    ({"roles": ("reception",)}, "is reception staff")])
 def test_some_accounts_are_refused(keycloak, account, words):
     keycloak.add("new.doctor@example.com", **account)
     reply = add(confirmed=True)
@@ -220,6 +223,29 @@ def test_nothing_is_saved_when_keycloak_does_not_answer(keycloak, db):
         assert session.scalars(select(Appointment)).one().status == "booked"
         assert session.scalars(select(User).where(User.username == "doc_a")).one().role == (
             "clinician")
+
+
+def test_reception_staff_are_added_and_removed_like_doctors(keycloak):
+    def people():
+        return client.get("/admin/reception", headers=ADMIN).json()
+
+    reply = client.post("/admin/reception", json=NEW, headers=ADMIN).json()
+    assert (reply["result"], reply["email_sent"]) == ("invited", True)
+    (person,) = people()
+    assert (person["email"], person["status"]) == ("new.doctor@example.com", "invited")
+    assert doctors() == []
+    assert client.post("/admin/reception", json=NEW, headers=ADMIN).json()["detail"] == (
+        "This person is already reception staff.")
+    path = f"/admin/reception/{person['id']}"
+    assert client.post(f"{path}/invite", headers=ADMIN).json() == {"email_sent": True}
+    assert client.post(f"/admin/doctors/{person['id']}/invite", headers=ADMIN).status_code == 404
+    keycloak.accounts[person["id"]]["emailVerified"] = True
+    assert people()[0]["status"] == "active"
+    old = auth("desk", ("reception",), sub=person["id"], iat=int(time.time()) - 60)
+    assert client.get("/reception/day", headers=old).status_code == 200
+    assert client.delete(path, headers=ADMIN).json() == {"removed": True}
+    assert client.get("/reception/day", headers=old).status_code == 401
+    assert people() == [] and client.delete(path, headers=ADMIN).status_code == 404
 
 
 def test_without_the_secret_the_page_says_what_to_do(monkeypatch):

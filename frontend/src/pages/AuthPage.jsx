@@ -11,7 +11,8 @@ import { api } from '../lib/api.js';
 import { homeFor, openKeycloak } from '../lib/auth.js';
 import { RollButton } from '../components/RollButton.jsx';
 
-const ROLES = ['patient', 'clinician', 'admin'];
+const ROLES = ['patient', 'clinician', 'reception', 'admin'];
+const STAFF_HINTS = { reception: 'Your reception email', admin: 'Your admin email' }; // no demo account
 const NO_KEYCLOAK =
   'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.';
 const BUTTON =
@@ -165,8 +166,8 @@ export function AuthPage() {
                 </RollButton>
               )}
               <p className="text-[12.5px] leading-relaxed text-ink-secondary">
-                You get a patient account. Are you a doctor? Sign up here too, then ask the clinic to
-                make you a doctor.
+                You get a patient account. Do you work at the clinic? Sign up here too, then ask the
+                clinic's admin to open your pages.
               </p>
             </div>
           ) : (
@@ -175,7 +176,7 @@ export function AuthPage() {
               <div
                 role="tablist"
                 aria-label="Account role"
-                className="mt-5 grid grid-cols-3 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
+                className="mt-5 grid grid-cols-4 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
               >
                 {ROLES.map((r) => (
                   <button
@@ -210,7 +211,7 @@ export function AuthPage() {
                     type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={role === 'admin' ? 'Your admin email' : `${role}_demo`}
+                    placeholder={STAFF_HINTS[role] || `${role}_demo`}
                     autoComplete="username"
                     className="h-10 w-full rounded-md border border-line bg-elevated px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
                   />
@@ -278,8 +279,8 @@ export function AuthPage() {
               </div>
 
               <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
-                {role === 'admin' ? (
-                  'Admins sign in with their own account, or'
+                {STAFF_HINTS[role] ? (
+                  `${role === 'admin' ? 'Admins' : 'Reception staff'} sign in with their own account, or`
                 ) : (
                   <>
                     Demo account:{' '}

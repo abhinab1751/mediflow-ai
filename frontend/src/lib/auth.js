@@ -28,10 +28,22 @@ function roleFromClaims(claims) {
   // The highest role first, as in backend/app/services/accounts.py.
   if (roles.includes('admin')) return 'admin';
   if (roles.includes('clinician')) return 'clinician';
+  if (roles.includes('reception')) return 'reception';
   return 'patient';
 }
 
-const HOMES = { admin: '/admin', clinician: '/clinician', patient: '/patient' };
+const HOMES = {
+  admin: '/admin',
+  clinician: '/clinician',
+  reception: '/reception',
+  patient: '/patient',
+};
+export const ROLE_NAMES = {
+  admin: 'an admin',
+  clinician: 'a doctor',
+  reception: 'reception staff',
+  patient: 'a patient',
+};
 /** The page that a person sees after signing in. */
 export const homeFor = (role) => HOMES[role] || HOMES.patient;
 

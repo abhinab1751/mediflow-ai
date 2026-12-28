@@ -23,14 +23,18 @@ Then start the web app as described in `frontend/README.md`. AI drafts also need
 `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`.
 
 ## Accounts
-New sign-ups are always patients. An admin adds and removes doctors, and changes the check-up
-prices, on the admin page at `/admin`. The first admin signs up on the website, confirms the email,
+New sign-ups are always patients. An admin adds and removes doctors and reception staff, and changes
+the check-up prices, on the admin page at `/admin`. The first admin signs up on the website, confirms the email,
 and is then made an admin here. Use a separate account, because an admin has no patient or doctor
 pages:
 
     python -m scripts.admin add someone@example.com
 
-The same for doctors, without the admin page:
+Reception staff book at `/reception` for walk-in patients and people who phone. A patient without an
+account is saved only after saying yes to reception. Reception never sees the reason of a visit or
+any health details.
+
+Doctors can also be added without the admin page:
 
     python -m scripts.doctor add someone@example.com
     python -m scripts.doctor remove someone@example.com

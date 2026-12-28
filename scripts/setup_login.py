@@ -73,6 +73,9 @@ def set_up_realm(keycloak: Keycloak) -> None:
         "resetPasswordAllowed": True,
         "smtpServer": smtp,
     })
+    if not keycloak.call("GET", "/roles/reception", missing_ok=True):
+        keycloak.call("POST", "/roles", json={
+            "name": "reception", "description": "Books for walk-in patients and people who phone"})
     client = keycloak.call("GET", "/clients", params={"clientId": "mediflow-web"})[0]
     keycloak.call("PUT", f"/clients/{client['id']}", json={**client, "baseUrl": WEB_APP})
     # Many people have one name only.
@@ -124,7 +127,7 @@ def server_secret() -> str:
 
 
 def set_up_server_access(keycloak: Keycloak) -> None:
-    """Lets the admin page make someone a doctor. It can manage users and read settings."""
+    """Lets the admin page add doctors and reception staff. It can manage users and read settings."""
     wanted = {"clientId": "mediflow-server", "name": "MediFlow server", "enabled": True,
               "publicClient": False, "secret": server_secret(), "serviceAccountsEnabled": True,
               "standardFlowEnabled": False, "directAccessGrantsEnabled": False,
@@ -180,7 +183,7 @@ def main() -> None:
     print("\nLogin is ready.")
     print("  Sign-up and forgotten passwords: on")
     print(f"  Google: {google}")
-    print("  Adding doctors on the admin page: on. Start the website's server again now")
+    print("  Adding doctors and reception staff on the admin page: on. Start the website's server again now")
     print("  Emails: " + (f"sent with {settings.smtp_host}" if settings.smtp_user
                           else "test inbox at http://127.0.0.1:8025"))
 

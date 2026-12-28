@@ -56,5 +56,10 @@ class Appointment(Base):
     # patient, clinic, or rejected (the clinic never accepted the request)
     cancelled_by: Mapped[str | None] = mapped_column(String(10))
     clinic_reason: Mapped[str | None] = mapped_column(String(200))  # shown to the patient
+    # walk_in or phone when a receptionist booked it. Empty when the patient did it online.
+    booked_via: Mapped[str | None] = mapped_column(String(10))
+    booked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # When reception told a patient without an account that the clinic had cancelled.
+    told_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())

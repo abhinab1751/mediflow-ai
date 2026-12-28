@@ -17,6 +17,7 @@ from backend.app.api.labs import router as labs_router
 from backend.app.api.notes import router as notes_router
 from backend.app.api.prescriptions import router as prescriptions_router
 from backend.app.api.profile import router as profile_router
+from backend.app.api.reception import router as reception_router
 from backend.app.api.reports import router as reports_router
 from backend.app.api.summary import router as summary_router
 from backend.app.api.visits import router as visits_router
@@ -58,6 +59,7 @@ app.include_router(notes_router)
 app.include_router(profile_router)
 app.include_router(summary_router)
 app.include_router(admin_router)
+app.include_router(reception_router)
 
 
 @app.exception_handler(GatewayError)
