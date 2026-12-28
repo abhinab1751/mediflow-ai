@@ -68,6 +68,15 @@ export function WorkingDays({ doctor }) {
   );
 }
 
+export function VideoVisits({ doctor }) {
+  if (!doctor.video) return null;
+  return (
+    <Fact label="Visits">
+      <Pills items={[{ label: 'At the clinic' }, { label: 'By video' }]} />
+    </Fact>
+  );
+}
+
 export function DoctorCard({ doctor }) {
   const next = nextDay(doctor);
   return (
@@ -82,6 +91,7 @@ export function DoctorCard({ doctor }) {
       </div>
       <Languages doctor={doctor} />
       <WorkingDays doctor={doctor} />
+      <VideoVisits doctor={doctor} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <span className="text-[13px] text-ink-secondary">
           {next

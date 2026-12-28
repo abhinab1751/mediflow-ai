@@ -8,6 +8,7 @@ import { DoctorPhoto } from './DoctorCard.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 import { TimePicker, findTime } from './TimePicker.jsx';
+import { VisitKind } from './VisitKind.jsx';
 
 const FIELD =
   'h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
@@ -224,6 +225,7 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
         <div key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-canvas px-4 py-2.5 text-[15px] text-ink">
           <span>
             Already booked: {dayLabel(row.day)}, {timeLabel(row.time)} with {row.doctor}
+            {row.video && ', by video'}
           </span>
           <div className="ml-auto flex gap-2">
             {asking === row.id ? (
@@ -273,6 +275,7 @@ export function ReceptionBooking() {
   const [department, setDepartment] = useState('');
   const [doctorId, setDoctorId] = useState(null);
   const [startsAt, setStartsAt] = useState(null);
+  const [byVideo, setByVideo] = useState(false);
   const [reason, setReason] = useState('');
   const [urgent, setUrgent] = useState(null);
   const [booked, setBooked] = useState(null);
@@ -296,6 +299,8 @@ export function ReceptionBooking() {
     .sort((a, b) => soonest(a).localeCompare(soonest(b)));
   const doctor = shown.find((d) => d.doctor_id === doctorId);
   const time = findTime(doctor?.days, startsAt);
+  // The patient joins from their own account.
+  const canVideo = Boolean(doctor?.video && patient?.has_account);
 
   const choosePatient = (person) => {
     setPatient(person);
@@ -306,6 +311,7 @@ export function ReceptionBooking() {
   const chooseDoctor = (id) => {
     setDoctorId(id);
     setStartsAt(null);
+    setByVideo(false);
   };
 
   const book = async (e) => {
@@ -320,11 +326,13 @@ export function ReceptionBooking() {
         starts_at: time.starts_at,
         reason: reason.trim(),
         via,
+        video: canVideo && byVideo,
       });
       if (reply.booked) {
         setBooked({ ...reply.appointment, patient });
         setPatient(null);
         setDoctorId(null);
+        setByVideo(false);
         setReason('');
         window.scrollTo(0, 0);
       } else {
@@ -344,10 +352,12 @@ export function ReceptionBooking() {
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="text-[15.5px]">
             <strong className="font-semibold">
-              Booked: {booked.patient.name}, {dayLabel(booked.day)}, {timeLabel(booked.time)} with {booked.doctor}.
+              Booked: {booked.patient.name}, {dayLabel(booked.day)}, {timeLabel(booked.time)} with {booked.doctor}
+              {booked.video && ', by video'}.
             </strong>
             <p className="mt-0.5">
               Tell the patient the day, the time and the doctor.
+              {booked.video && ' They join from their MediFlow account, up to 15 minutes before the start.'}
               {!booked.patient.has_account && ' No message is sent, because this patient has no account.'}
             </p>
           </div>
@@ -451,6 +461,7 @@ export function ReceptionBooking() {
       {patient && doctor && (
         <Section title="3. The visit">
           <form onSubmit={book} className="flex flex-col gap-4">
+            {canVideo && <VisitKind video={byVideo} onPick={setByVideo} />}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="desk-reason" className={LABEL}>What is the visit for?</label>
               <input
@@ -485,7 +496,9 @@ export function ReceptionBooking() {
             )}
             <div>
               <RollButton type="submit" className={MAIN_BUTTON} disabled={busy || !time || reason.trim().length < 3}>
-                {time ? `Book ${dayLabel(time.day)}, ${timeLabel(time.time)}` : 'Choose a time first'}
+                {time
+                  ? `Book ${dayLabel(time.day)}, ${timeLabel(time.time)}${canVideo && byVideo ? ', by video' : ''}`
+                  : 'Choose a time first'}
               </RollButton>
             </div>
           </form>

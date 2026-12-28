@@ -27,6 +27,7 @@ import { SchedulePanel } from '../components/SchedulePanel.jsx';
 import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
+import { VideoVisit } from '../components/VideoVisit.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
 import { useConcerns } from '../lib/concerns.js';
 import { EMPTY_NOTES } from '../lib/doctorNotes.js';
@@ -60,11 +61,13 @@ export function ClinicianDashboard() {
   const [failedLists, setFailedLists] = useState({});
   const [filterText, setFilterText] = useState('');
   const today = useTodaysPatients();
+  const { reload: reloadToday } = today;
   const booked = useBookedCounts();
   const testOrders = useTestOrders();
   const checkups = useClinicCheckups();
   const concerns = useConcerns();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
+  const [video, setVideo] = useState(null);
   const [briefId, setBriefId] = useState(null); // the health form whose notes are shown
   const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule | concerns
 
@@ -297,6 +300,27 @@ export function ClinicianDashboard() {
     setTab('brief');
   };
 
+  // The video visit that is open: { id, name, time, reason, intake_id, from }. It goes on in a small
+  // window while the doctor reads the notes or writes a prescription.
+  const openVideo = (next) => {
+    if (video?.id !== next.id) setVideo(next);
+    setTab('video');
+  };
+  const closeVideo = () => {
+    setVideo(null);
+    if (tab === 'video') handleNav(video.from);
+  };
+  // The health form can come in during the call.
+  const videoIntake =
+    video && (today.patients.find((p) => p.appointment?.id === video.id)?.intake_id || video.intake_id);
+  const inCallWith = video?.joined ? videoIntake : null;
+  useEffect(() => {
+    if (!inCallWith) return;
+    // Already talking to the doctor, so this patient must not stand under "Waiting". Another doctor
+    // may have called first, and then nothing changes.
+    api.movePatient(inCallWith, 'call').catch(() => {}).finally(reloadToday);
+  }, [inCallWith, reloadToday]);
+
   const pendingReportsCount = reportRows.filter((r) => r.status === 'submitted_for_review').length;
 
   // Someone else than the patient whose brief is open.
@@ -348,6 +372,7 @@ export function ClinicianDashboard() {
     today: "Today's patients",
     concerns: 'Patient messages',
     schedule: 'Your appointments',
+    video: 'Video visit',
     checkups: 'Health check-ups',
     brief: 'Patient notes',
     prescription: 'Prescription',
@@ -367,6 +392,7 @@ export function ClinicianDashboard() {
   const back = {
     prescription: ['brief', 'Back to the notes'],
     order: ['brief', 'Back to the notes'],
+    video: [video?.from, video?.from === 'schedule' ? 'Back to appointments' : "Back to today's patients"],
     review: [reviewFrom, reviewFrom === 'brief' ? 'Back to the notes' : 'Back to summaries'],
     brief: [
       briefFrom,
@@ -386,6 +412,7 @@ export function ClinicianDashboard() {
       activeKey={
         ['brief', 'prescription', 'order'].includes(tab) || (tab === 'review' && reviewFrom === 'brief')
           ? briefFrom
+          : tab === 'video' ? video?.from
           : tab === 'review' ? 'queue' : tab === 'report_detail' ? (reportFrom === 'reports' ? 'reports' : 'tests') : tab
       }
       onNav={handleNav}
@@ -456,6 +483,37 @@ export function ClinicianDashboard() {
         <ConcernsPanel concerns={concerns} onOpenBrief={(intakeId) => openBrief(intakeId, 'concerns')} />
       )}
 
+      {video && (
+        <VideoVisit
+          key={video.id}
+          visit={video}
+          side="doctor"
+          mini={tab !== 'video'}
+          onExpand={() => setTab('video')}
+          onClose={closeVideo}
+          onJoined={(room) => {
+            setVideo((v) => v && { ...v, intake_id: room.intake_id, joined: true });
+          }}
+          onFinished={() => setVideo((v) => v && { ...v, joined: false })}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-line bg-elevated px-5 py-4 text-[15px]">
+            <div className="min-w-[220px] flex-1">
+              <p className="break-words">“{video.reason}”</p>
+              <p className="mt-0.5 text-[14px] text-ink-secondary">
+                {videoIntake
+                  ? 'The call stays open in the corner while you read the notes or write a prescription.'
+                  : 'The health form has not come in yet. You can ask the patient to send it now. The notes open here when it does.'}
+              </p>
+            </div>
+            {videoIntake && (
+              <RollButton type="button" onClick={() => openBrief(videoIntake, 'today')} className={ASIDE_BUTTON}>
+                Open notes
+              </RollButton>
+            )}
+          </div>
+        </VideoVisit>
+      )}
+
       {tab === 'today' && (
         <TodayPanel
           today={today}
@@ -464,6 +522,9 @@ export function ClinicianDashboard() {
           toCheck={toCheck}
           onOpen={handleNav}
           onOpenBrief={(intakeId) => openBrief(intakeId, 'today')}
+          onVideo={({ patient, main_concern, intake_id, appointment: { id, time } }) =>
+            openVideo({ id, name: patient, time, reason: main_concern, intake_id, from: 'today' })
+          }
         />
       )}
 
@@ -473,6 +534,9 @@ export function ClinicianDashboard() {
             openBrief(intakeId, 'schedule');
             today.reload(); // a visit that just started is new on that list
           }}
+          onVideo={({ id, patient, time, reason, intake_id }) =>
+            openVideo({ id, name: patient, time, reason, intake_id, from: 'schedule' })
+          }
         />
       )}
 

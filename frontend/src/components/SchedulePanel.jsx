@@ -7,6 +7,7 @@ import { DeskVisitForm } from './DeskVisitForm.jsx';
 import { HoursForm } from './HoursForm.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
+import { VideoTag } from './VisitKind.jsx';
 
 const BUTTON =
   'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
@@ -21,7 +22,10 @@ function RequestRow({ row, busy, onMark, onOpen }) {
         <span className="block text-[18px] font-semibold tabular-nums text-ink">{timeLabel(row.time)}</span>
       </button>
       <div className="min-w-[200px] flex-1">
-        <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
+          <VideoTag row={row} />
+        </span>
         <p className="mt-1 break-words text-[13px] text-ink-secondary">
           {row.reason ? `“${row.reason}”` : 'This patient has withdrawn consent.'}
         </p>
@@ -68,7 +72,7 @@ function RequestRow({ row, busy, onMark, onOpen }) {
   );
 }
 
-function BookedRow({ row, busy, onMark, onOpenBrief, onStart }) {
+function BookedRow({ row, busy, onMark, onOpenBrief, onStart, onVideo }) {
   const [asking, setAsking] = useState(false);
   const status = statusOf(row.status);
   const open = row.status === 'booked' || row.status === 'past';
@@ -83,6 +87,8 @@ function BookedRow({ row, busy, onMark, onOpenBrief, onStart }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
           <span className={status.className}>{status.label}</span>
+          <VideoTag row={row} />
+          {row.in_room && <span className="text-[12.5px] font-medium text-success">In the video room now</span>}
           {row.token && <span className="text-[12.5px] text-ink-secondary">Token {row.token}</span>}
           {row.booked_via && (
             <span className="text-[12.5px] text-ink-secondary">
@@ -104,6 +110,15 @@ function BookedRow({ row, busy, onMark, onOpenBrief, onStart }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
+        {row.can_join && (
+          <RollButton
+            type="button"
+            className="h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90"
+            onClick={() => onVideo(row)}
+          >
+            Open video
+          </RollButton>
+        )}
         {row.intake_id && (
           <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
             Open notes
@@ -195,7 +210,7 @@ function ComingUp({ days, onOpen }) {
 }
 
 /** One doctor's own appointments, day by day. */
-export function SchedulePanel({ onOpenBrief }) {
+export function SchedulePanel({ onOpenBrief, onVideo }) {
   const { showToast } = useToast();
   const [day, setDay] = useState(null); // null means today
   const [data, setData] = useState(null);
@@ -377,6 +392,7 @@ export function SchedulePanel({ onOpenBrief }) {
               busy={busy}
               onOpenBrief={onOpenBrief}
               onStart={setVisiting}
+              onVideo={onVideo}
               onMark={mark}
             />
           ))

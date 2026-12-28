@@ -31,3 +31,4 @@ class DeskBooking(BaseModel):
     starts_at: AwareDatetime
     reason: str = Field(min_length=3, max_length=300)
     via: Literal["walk_in", "phone"]
+    video: bool = False  # only for a patient with an account, who joins from there

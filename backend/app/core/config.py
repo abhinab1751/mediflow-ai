@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = "clinic@mediflow.test"
+    # Video visits. Two browsers on one computer need none of these. Online, stun shows a browser its own
+    # public address, and turn passes the encrypted call on when a network blocks the direct way.
+    video_stun_url: str = ""
+    video_turn_url: str = ""
+    video_turn_secret: SecretStr = SecretStr("")
     postgres_password: SecretStr = SecretStr("")
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5433

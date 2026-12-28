@@ -13,7 +13,8 @@ from backend.app.models import Appointment, DoctorHours, Prescriber, User, Visit
 from backend.app.schemas.departments import known_languages
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import (
-    as_utc, clinic_day, clinic_zone, clock, day_start, first_forms)
+    as_utc, clinic_day, clinic_zone, clock, day_start, first_forms, patients_in_room,
+    video_open)
 from backend.app.services.visit_service import visit_status
 
 BOOKING_DAYS = 14  # today and the next 13 days
@@ -103,6 +104,7 @@ def _doctors(session: Session, online: bool = True) -> list[dict]:
         "break_start": _show(doctor.break_start),
         "break_end": _show(doctor.break_end),
         "minutes": doctor.slot_minutes,
+        "video": doctor.video,
         "days": [{"day": day.isoformat(),
                   "times": [{"starts_at": at, "time": clock(at)}
                             for at in _free(doctor, day, taken[doctor.doctor_id], online)]}
@@ -123,7 +125,7 @@ def public_doctors(factory: sessionmaker[Session]) -> list[dict]:
 
 def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
          starts_at: datetime, reason: str, staff: User | None = None,
-         via: str | None = None) -> dict:
+         via: str | None = None, video: bool = False) -> dict:
     """Urgent words are never booked for later: the patient is told to get help now.
 
     staff is the receptionist who books for a patient, and via says how the patient asked.
@@ -138,7 +140,7 @@ def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
     try:
         with factory.begin() as session:
             problem, appointment = _book(session, patient, doctor_id, starts_at, reason,
-                                         staff, via)
+                                         staff, via, video)
             audit(session, actor.id, "appointment.book",
                   appointment.id if appointment else None, "denied" if problem else "ok")
             result = _patient_views(session, [appointment])[0] if appointment else None
@@ -150,8 +152,8 @@ def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
 
 
 def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: datetime,
-          reason: str, staff: User | None,
-          via: str | None) -> tuple[tuple[int, str] | None, Appointment | None]:
+          reason: str, staff: User | None, via: str | None,
+          video: bool) -> tuple[tuple[int, str] | None, Appointment | None]:
     # Bookings by the same patient, and for the same doctor, wait for each other here.
     session.scalar(select(User).where(User.id == patient.id).with_for_update(key_share=True))
     if not has_consent(session, patient.id):
@@ -162,6 +164,11 @@ def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: date
     doctor = session.get(User, doctor_id)
     if hours is None or not doctor.is_active or doctor.role != "clinician":
         return NOT_FOUND, None
+    if video and not hours.video:
+        return (409, "This doctor does not offer video visits. Please choose a visit at the "
+                     "clinic."), None
+    if video and patient.oidc_subject is None:
+        return (409, "This patient has no account, so a video visit is not possible."), None
     today, day = clinic_day(), clinic_day(starts_at)
     if not today <= day < today + timedelta(days=BOOKING_DAYS):
         return (422, f"Please choose a day within the next {BOOKING_DAYS} days."), None
@@ -184,6 +191,7 @@ def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: date
         return TAKEN, None
     appointment = Appointment(id=uuid.uuid4(), doctor_id=doctor_id, patient_id=patient.id,
                               starts_at=starts_at, minutes=hours.slot_minutes, reason=reason,
+                              video=video,
                               # The clinic's own staff do not wait for the doctor's answer.
                               status="booked" if staff or hours.auto_confirm else "requested",
                               booked_via=via, booked_by=staff.id if staff else None)
@@ -232,6 +240,8 @@ def _patient_views(session: Session, appointments: list[Appointment]) -> list[di
             "day": clinic_day(at).isoformat(),
             "time": clock(at),
             "reason": row.reason,
+            "video": row.video,
+            "can_join": video_open(row, state["status"]),
             "status": state["status"],
             "token": state["token"],
             "cancelled_by": row.cancelled_by,
@@ -302,7 +312,7 @@ def move(factory: sessionmaker[Session], patient: User, appointment_id: uuid.UUI
             row.status, row.cancelled_by = "cancelled", "patient"
             session.flush()
             problem, new = _book(session, patient, row.doctor_id, as_utc(starts_at), row.reason,
-                                 None, None)
+                                 None, None, row.video)
             if problem:
                 raise HTTPException(*problem)  # this also undoes the line above
             audit(session, patient.id, "appointment.move", new.id)
@@ -361,6 +371,7 @@ def _hours_view(hours: DoctorHours | None) -> dict | None:
         "slot_minutes": hours.slot_minutes,
         "accepting": hours.accepting,
         "auto_confirm": hours.auto_confirm,
+        "video": hours.video,
     }
 
 
@@ -381,6 +392,7 @@ def _requests(session: Session, doctor: User) -> list[dict]:
             "minutes": row.minutes,
             "patient": name if shown else None,
             "reason": row.reason if shown else None,
+            "video": row.video,
         })
     return requests
 
@@ -417,6 +429,7 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
                    Appointment.starts_at < day_start(day + timedelta(days=1)))
             .order_by(Appointment.starts_at)).all()
         progress = progress_of(session, [row for row, _, _ in rows])
+        in_room = patients_in_room(session, [row.id for row, _, _ in rows])
         now = datetime.now(timezone.utc)
         appointments = []
         for row, name, account in rows:
@@ -430,6 +443,9 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
                 "patient": name if shown else None,
                 "reason": row.reason if shown else None,
                 "status": state["status"],
+                "video": row.video,
+                "can_join": shown and video_open(row, state["status"]),
+                "in_room": shown and row.id in in_room,
                 "booked_via": row.booked_via,
                 "has_account": account is not None,
                 # Without an account no form will come, so the doctor fills it in.

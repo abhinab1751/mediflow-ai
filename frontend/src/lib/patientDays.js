@@ -6,9 +6,11 @@ import { isToDo } from './tests.js';
 
 const notOver = (row) => Date.parse(row.starts_at) > Date.now();
 
-/** Asked for or booked and not over. After the form is sent it stays until the day ends. */
+/** Asked for or booked and not over. After the form is sent it stays until the day ends. A video
+    visit stays as long as its room is open. */
 const visitShown = (row, today) =>
-  row.status === 'form_sent' ? row.day >= today : ['requested', 'booked'].includes(row.status) && notOver(row);
+  row.can_join ||
+  (row.status === 'form_sent' ? row.day >= today : ['requested', 'booked'].includes(row.status) && notOver(row));
 
 /** A form of today that the doctor has not finished. The clinic gives a token for one day only,
     so a form with a visit is a form of today. */

@@ -519,6 +519,191 @@
       "hi": "डॉक्टर ने यह समय अभी मंज़ूर नहीं किया है।",
       "hinglish": "Doctor ne yeh samay abhi manzoor nahi kiya hai."
     },
+    "video_visit": {
+      "en": "Video visit",
+      "hi": "वीडियो विज़िट",
+      "hinglish": "Video visit"
+    },
+    "video_join": {
+      "en": "Join the video visit",
+      "hi": "वीडियो विज़िट में जुड़ें",
+      "hinglish": "Video visit mein judein"
+    },
+    "video_join_short": {
+      "en": "Join",
+      "hi": "जुड़ें",
+      "hinglish": "Judein"
+    },
+    "visit_video_soon": {
+      "en": "This is a video visit. You can join 15 minutes before it starts.",
+      "hi": "यह वीडियो विज़िट है। शुरू होने से 15 मिनट पहले आप जुड़ सकते हैं।",
+      "hinglish": "Yeh video visit hai. Shuru hone se 15 minute pehle aap jud sakte hain."
+    },
+    "visit_video_open": {
+      "en": "The video visit is open. You can join now.",
+      "hi": "वीडियो विज़िट खुल गई है। आप अभी जुड़ सकते हैं।",
+      "hinglish": "Video visit khul gayi hai. Aap abhi jud sakte hain."
+    },
+    "video_with": {
+      "en": "With {name} at {time}",
+      "hi": "{name} के साथ, {time}",
+      "hinglish": "{name} ke saath, {time}"
+    },
+    "video_check": {
+      "en": "Check your camera and microphone. Then join.",
+      "hi": "अपना कैमरा और माइक्रोफ़ोन देख लें। फिर जुड़ें।",
+      "hinglish": "Apna camera aur microphone check kar lein. Phir judein."
+    },
+    "video_private": {
+      "en": "MediFlow does not record the call. Only you and {name} can enter it.",
+      "hi": "MediFlow कॉल रिकॉर्ड नहीं करता। इसमें सिर्फ़ आप और {name} आ सकते हैं।",
+      "hinglish": "MediFlow call record nahi karta. Ismein sirf aap aur {name} aa sakte hain."
+    },
+    "video_emergency": {
+      "en": "If you feel very unwell, do not wait for this call. Call 112 now.",
+      "hi": "अगर आपकी तबीयत बहुत खराब है, तो इस कॉल का इंतज़ार न करें। अभी 112 पर कॉल करें।",
+      "hinglish": "Agar aapki tabiyat bahut kharab hai, to is call ka intezaar na karein. Abhi 112 par call karein."
+    },
+    "video_loading": {
+      "en": "Opening your camera…",
+      "hi": "आपका कैमरा खुल रहा है…",
+      "hinglish": "Aapka camera khul raha hai…"
+    },
+    "video_blocked": {
+      "en": "The browser may not use your camera and microphone. Press the icon beside the web address, allow both, and then press Try again.",
+      "hi": "ब्राउज़र को आपके कैमरे और माइक्रोफ़ोन की इजाज़त नहीं है। वेब पते के पास वाला निशान दबाएँ, दोनों की इजाज़त दें, और फिर दोबारा कोशिश करें।",
+      "hinglish": "Browser ko aapke camera aur microphone ki ijazat nahi hai. Web address ke paas wala icon dabayein, dono ko allow karein, aur phir dobara koshish karein."
+    },
+    "video_busy": {
+      "en": "Another app is using your camera or microphone. Close it, and then press Try again.",
+      "hi": "कोई दूसरा ऐप आपका कैमरा या माइक्रोफ़ोन इस्तेमाल कर रहा है। उसे बंद करें, और फिर दोबारा कोशिश करें।",
+      "hinglish": "Koi doosra app aapka camera ya microphone istemal kar raha hai. Use band karein, aur phir dobara koshish karein."
+    },
+    "video_none": {
+      "en": "No camera or microphone was found.",
+      "hi": "कोई कैमरा या माइक्रोफ़ोन नहीं मिला।",
+      "hinglish": "Koi camera ya microphone nahi mila."
+    },
+    "video_insecure": {
+      "en": "The camera works only when the web address starts with https.",
+      "hi": "कैमरा तभी चलता है जब वेब पता https से शुरू हो।",
+      "hinglish": "Camera tabhi chalta hai jab web address https se shuru ho."
+    },
+    "video_without": {
+      "en": "You can still join. You will see and hear the other person.",
+      "hi": "आप फिर भी जुड़ सकते हैं। आप सामने वाले को देख और सुन पाएँगे।",
+      "hinglish": "Aap phir bhi jud sakte hain. Aap saamne wale ko dekh aur sun payenge."
+    },
+    "video_try": {
+      "en": "Try again",
+      "hi": "दोबारा कोशिश करें",
+      "hinglish": "Dobara koshish karein"
+    },
+    "video_camera_off": {
+      "en": "Your camera is off",
+      "hi": "आपका कैमरा बंद है",
+      "hinglish": "Aapka camera band hai"
+    },
+    "video_other_camera": {
+      "en": "{name} has the camera off",
+      "hi": "{name} का कैमरा बंद है",
+      "hinglish": "{name} ka camera band hai"
+    },
+    "video_other_mic": {
+      "en": "{name} has the microphone off",
+      "hi": "{name} का माइक्रोफ़ोन बंद है",
+      "hinglish": "{name} ka microphone band hai"
+    },
+    "video_waiting": {
+      "en": "Waiting for {name}. Please keep this page open.",
+      "hi": "{name} का इंतज़ार है। कृपया यह पेज खुला रखें।",
+      "hinglish": "{name} ka intezaar hai. Kripya yeh page khula rakhein."
+    },
+    "video_connecting": {
+      "en": "Connecting…",
+      "hi": "जुड़ रहा है…",
+      "hinglish": "Jud raha hai…"
+    },
+    "video_reconnecting": {
+      "en": "The connection is weak. Trying again…",
+      "hi": "कनेक्शन कमज़ोर है। फिर कोशिश हो रही है…",
+      "hinglish": "Connection kamzor hai. Phir koshish ho rahi hai…"
+    },
+    "video_trouble": {
+      "en": "The call does not connect. Try another internet connection, or call the clinic.",
+      "hi": "कॉल नहीं जुड़ रही है। दूसरे इंटरनेट से कोशिश करें, या क्लिनिक को फ़ोन करें।",
+      "hinglish": "Call nahi jud rahi hai. Doosre internet se koshish karein, ya clinic ko phone karein."
+    },
+    "video_mic_on": {
+      "en": "Microphone on",
+      "hi": "माइक्रोफ़ोन चालू है",
+      "hinglish": "Microphone chalu hai"
+    },
+    "video_mic_off": {
+      "en": "Microphone off",
+      "hi": "माइक्रोफ़ोन बंद है",
+      "hinglish": "Microphone band hai"
+    },
+    "video_cam_on": {
+      "en": "Camera on",
+      "hi": "कैमरा चालू है",
+      "hinglish": "Camera chalu hai"
+    },
+    "video_cam_off": {
+      "en": "Camera off",
+      "hi": "कैमरा बंद है",
+      "hinglish": "Camera band hai"
+    },
+    "video_leave": {
+      "en": "Leave",
+      "hi": "बाहर जाएँ",
+      "hinglish": "Bahar jaayein"
+    },
+    "video_back": {
+      "en": "Back to the video",
+      "hi": "वीडियो पर वापस जाएँ",
+      "hinglish": "Video par wapas jaayein"
+    },
+    "video_ended": {
+      "en": "The video visit has ended.",
+      "hi": "वीडियो विज़िट खत्म हो गई है।",
+      "hinglish": "Video visit khatm ho gayi hai."
+    },
+    "video_ended_note": {
+      "en": "What the doctor writes for you will be on your Home page.",
+      "hi": "डॉक्टर आपके लिए जो लिखेंगे, वह आपके होम पेज पर दिखेगा।",
+      "hinglish": "Doctor aapke liye jo likhenge, woh aapke Home page par dikhega."
+    },
+    "video_left": {
+      "en": "You left the video visit.",
+      "hi": "आप वीडियो विज़िट से बाहर आ गए हैं।",
+      "hinglish": "Aap video visit se bahar aa gaye hain."
+    },
+    "video_replaced": {
+      "en": "This video visit is now open on another page or device.",
+      "hi": "यह वीडियो विज़िट अब दूसरे पेज या डिवाइस पर खुली है।",
+      "hinglish": "Yeh video visit ab doosre page ya device par khuli hai."
+    },
+    "video_again": {
+      "en": "Join again",
+      "hi": "फिर से जुड़ें",
+      "hinglish": "Phir se judein"
+    },
+    "video_close": {
+      "en": "Close",
+      "hi": "बंद करें",
+      "hinglish": "Band karein"
+    },
+    "video_form": {
+      "en": "The doctor does not have your health form yet. You can fill it while you wait. The call stays open.",
+      "hi": "डॉक्टर के पास अभी आपका हेल्थ फ़ॉर्म नहीं है। इंतज़ार करते हुए आप इसे भर सकते हैं। कॉल खुली रहेगी।",
+      "hinglish": "Doctor ke paas abhi aapka health form nahi hai. Intezaar karte hue aap ise bhar sakte hain. Call khuli rahegi."
+    },
+    "video_form_open": {
+      "en": "Fill the health form",
+      "hi": "हेल्थ फ़ॉर्म भरें",
+      "hinglish": "Health form bharein"
+    },
     "visit_form_sent": {
       "en": "The doctor has your health form.",
       "hi": "आपका हेल्थ फ़ॉर्म डॉक्टर के पास है।",

@@ -29,6 +29,8 @@ class DoctorHours(Base):
     accepting: Mapped[bool] = mapped_column(default=True)
     # False: the doctor accepts or rejects each booking first.
     auto_confirm: Mapped[bool] = mapped_column(default=False)
+    # True: patients can choose a video visit instead of coming to the clinic.
+    video: Mapped[bool] = mapped_column(default=False)
 
 
 class Appointment(Base):
@@ -52,6 +54,7 @@ class Appointment(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     minutes: Mapped[int]
     reason: Mapped[str] = mapped_column(String(300))
+    video: Mapped[bool] = mapped_column(default=False)  # False: at the clinic
     status: Mapped[str] = mapped_column(String(20), default="booked")
     # patient, clinic, or rejected (the clinic never accepted the request)
     cancelled_by: Mapped[str | None] = mapped_column(String(10))

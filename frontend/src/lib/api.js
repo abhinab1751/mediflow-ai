@@ -11,6 +11,7 @@ import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
 import { demoRecord, demoSummary } from './demoSummary.js';
 import { demoTests } from './demoTests.js';
+import { demoVideo } from './demoVideo.js';
 
 function httpError(status, message) {
   const err = new Error(message);
@@ -74,6 +75,9 @@ async function request(path, options = {}, retried = false) {
 function isLive() {
   return getStoredSession()?.mode !== 'demo';
 }
+
+const demoRoom = (id) =>
+  demoAppointments.videoRoom(id, demoStore.getConsent().granted, demoStore.allIntakes());
 
 export const api = {
   isLive,
@@ -447,6 +451,40 @@ export const api = {
     return request(`/review/schedule/${encodeURIComponent(id)}/${step}`, {
       method: 'POST',
       body: JSON.stringify({ reason: reason || null }),
+    });
+  },
+
+  // The video room of an appointment. side is doctor or patient, and only demo mode needs it.
+  async joinVideo(id, side) {
+    if (!isLive()) {
+      const room = demoRoom(id);
+      if (side === 'doctor' && room.intake_id) {
+        await api.movePatient(room.intake_id, 'call').catch(() => {}); // another doctor called first
+      }
+      return { ...room, ...demoVideo.join(id, side) };
+    }
+    return request(`/video/${encodeURIComponent(id)}/join`, { method: 'POST' });
+  },
+
+  async syncVideo(id, side, data) {
+    if (!isLive()) {
+      let isOpen = true;
+      try {
+        demoRoom(id);
+      } catch {
+        isOpen = false;
+      }
+      return demoVideo.sync(id, side, data, isOpen);
+    }
+    return request(`/video/${encodeURIComponent(id)}/sync`, { method: 'POST', body: JSON.stringify(data) });
+  },
+
+  async leaveVideo(id, side, data) {
+    if (!isLive()) return demoVideo.leave(id, side, data);
+    return request(`/video/${encodeURIComponent(id)}/leave`, {
+      method: 'POST',
+      keepalive: true, // also when the tab is being closed
+      body: JSON.stringify(data),
     });
   },
 

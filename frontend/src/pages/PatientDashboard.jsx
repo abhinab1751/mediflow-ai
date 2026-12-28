@@ -21,6 +21,7 @@ import { PageShell } from '../components/PageShell.jsx';
 import { PatientHome } from '../components/PatientHome.jsx';
 import { MyTests } from '../components/MyTests.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
+import { VideoVisit } from '../components/VideoVisit.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -76,6 +77,18 @@ export function PatientDashboard() {
   const countBooked = useCallback((rows) => {
     setBookedCount(rows.filter((r) => ['requested', 'booked', 'form_sent'].includes(r.status)).length);
   }, []);
+
+  // The video visit that is open: { id, name, time, reason, needsForm }. It goes on in a small window
+  // while the patient looks at another page.
+  const [video, setVideo] = useState(null);
+  const openVideo = (row) => {
+    if (video?.id !== row.id) setVideo({ id: row.id, name: row.doctor, time: row.time, reason: row.reason });
+    setTab('video');
+  };
+  const closeVideo = () => {
+    setVideo(null);
+    if (tab === 'video') setTab('overview');
+  };
 
   const [checkupCount, setCheckupCount] = useState(0);
   const countCheckups = useCallback((rows) => {
@@ -220,6 +233,7 @@ export function PatientDashboard() {
     try {
       const res = await api.checkIntake(payload);
       setSafetyResult(res);
+      setVideo((v) => v && { ...v, needsForm: false });
       showToast(
         res.escalate ? 'Urgent safety guidance shown.' : 'Health form sent to the clinic.',
         res.escalate ? 'danger' : 'default',
@@ -393,6 +407,7 @@ export function PatientDashboard() {
     overview: <span lang={htmlLang(lang)}>{say(lang, 'next')}</span>,
     assistant: 'Write to the clinic',
     appointments: 'Appointments',
+    video: <span lang={htmlLang(lang)}>{say(lang, 'video_visit')}</span>,
     checkups: 'Health check-ups',
     intake: 'Fill the health form',
     detail: 'Your health form',
@@ -412,16 +427,45 @@ export function PatientDashboard() {
   return (
     <PageShell
       menu={menu}
-      activeKey={tab === 'detail' ? 'overview' : tab}
+      activeKey={{ detail: 'overview', video: 'appointments' }[tab] || tab}
       onNav={handleNav}
       action={{ label: 'Fill the health form', shortLabel: 'Health form', onClick: () => handleNav('intake') }}
       title={titles[tab]}
       aside={
-        ['overview', 'assistant', 'prescriptions', 'tests'].includes(tab) && (
+        ['overview', 'assistant', 'prescriptions', 'tests', 'video'].includes(tab) && (
           <LanguageSwitch lang={lang} onPick={pickLanguage} />
         )
       }
     >
+      {video && (
+        <VideoVisit
+          key={video.id}
+          visit={video}
+          side="patient"
+          lang={lang}
+          mini={tab !== 'video'}
+          onExpand={() => setTab('video')}
+          onClose={closeVideo}
+          onJoined={(room) => setVideo((v) => v && { ...v, needsForm: !room.intake_id })}
+        >
+          {video.needsForm && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-line bg-elevated px-5 py-4 text-[15px]">
+              <span className="min-w-[220px] flex-1">{say(lang, 'video_form')}</span>
+              <RollButton
+                type="button"
+                onClick={() => {
+                  if (!concern) setConcern(video.reason);
+                  handleNav('intake');
+                }}
+                className="h-10 cursor-pointer rounded-full bg-action px-4 text-[14px] font-semibold text-action-ink transition hover:bg-action-hover"
+              >
+                {say(lang, 'video_form_open')}
+              </RollButton>
+            </div>
+          )}
+        </VideoVisit>
+      )}
+
       {tab === 'overview' && (
         <>
           {!consent.granted && (
@@ -451,7 +495,7 @@ export function PatientDashboard() {
             </div>
           )}
 
-          <PatientHome lang={lang} onNav={handleNav} onOpenForm={openDetail} onSendResult={sendResultFor} />
+          <PatientHome lang={lang} onNav={handleNav} onOpenForm={openDetail} onSendResult={sendResultFor} onVideo={openVideo} />
         </>
       )}
 
@@ -472,6 +516,7 @@ export function PatientDashboard() {
         <AppointmentsPanel
           consentGranted={consent.granted}
           onChanged={countBooked}
+          onVideo={openVideo}
           onSendForm={(reason) => {
             setConcern(reason);
             handleNav('intake');

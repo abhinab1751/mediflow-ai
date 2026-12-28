@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import DraftSummary, Handover, IntakeRecord, Prescriber, User, Visit
 from backend.app.services.accounts import audit, has_consent
-from backend.app.services.appointment_links import as_utc, booked_times, clinic_day, day_start
+from backend.app.services.appointment_links import (
+    as_utc, booked_times, clinic_day, day_start, patients_in_room, video_open)
 
 logger = logging.getLogger(__name__)
 TOKEN_ATTEMPTS = 20
@@ -117,11 +118,25 @@ def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dic
             .outerjoin(Prescriber, Prescriber.doctor_id == User.id)
             .where(User.id.in_(called_by)))}
         booked = booked_times(session, [intake for intake, _, _ in rows])
+        in_room = patients_in_room(session, [found["row"].id for found in booked.values()])
         audit(session, clinician.id, "visit.list")
         patients = [_view(intake, visit, name, drafts.get(intake.id), doctors, today,
-                          booked.get(intake.id), clinician.id)
+                          _booked_view(booked.get(intake.id), visit, in_room, clinician),
+                          clinician.id)
                     for intake, visit, name in rows]
     return sorted(patients, key=_order)
+
+
+def _booked_view(booked: dict | None, visit: Visit | None, in_room: set,
+                 clinician: User) -> dict | None:
+    if booked is None:
+        return None
+    row = booked.pop("row")
+    status = visit_status(visit)
+    return {**booked, "id": str(row.id), "in_room": row.id in in_room,
+            # Only the doctor of the appointment can open its video room.
+            "can_join": row.doctor_id == clinician.id
+            and video_open(row, "form_sent" if status == "waiting" else status)}
 
 
 def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSummary | None,

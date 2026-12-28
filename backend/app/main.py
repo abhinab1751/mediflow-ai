@@ -23,6 +23,7 @@ from backend.app.api.reception import router as reception_router
 from backend.app.api.reminders import router as reminders_router
 from backend.app.api.reports import router as reports_router
 from backend.app.api.summary import router as summary_router
+from backend.app.api.video import router as video_router
 from backend.app.api.visits import router as visits_router
 from backend.app.services.llm_gateway import GatewayError
 
@@ -55,6 +56,7 @@ app.include_router(reports_router)
 app.include_router(handover_router)
 app.include_router(visits_router)
 app.include_router(appointments_router)
+app.include_router(video_router)
 app.include_router(checkups_router)
 app.include_router(assistant_router)
 app.include_router(prescriptions_router)

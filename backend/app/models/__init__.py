@@ -16,6 +16,7 @@ from backend.app.models.profile import PatientProfile
 from backend.app.models.reminder import ReminderEmail, ReminderSettings
 from backend.app.models.report import PatientReport
 from backend.app.models.research import ResearchNote
+from backend.app.models.video import VideoCall, VideoSignal
 from backend.app.models.visit import Visit
 from backend.app.models.workflow import WorkflowRun
 
@@ -26,5 +27,5 @@ __all__ = [
     "PatientConcern", "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary",
     "Prescriber", "Prescription",
     "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "TestOrder",
-    "User", "Visit", "WorkflowRun",
+    "User", "VideoCall", "VideoSignal", "Visit", "WorkflowRun",
 ]

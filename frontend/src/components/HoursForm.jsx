@@ -19,6 +19,7 @@ const EMPTY = {
   slot_minutes: 15,
   accepting: true,
   auto_confirm: false,
+  video: false,
 };
 
 function Field({ label, id, children }) {
@@ -180,6 +181,15 @@ export function HoursForm({ hours, onSaved, onClose }) {
             className="h-4 w-4"
           />
           Accept every new online booking automatically, without asking me
+        </label>
+        <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink">
+          <input
+            type="checkbox"
+            checked={form.video}
+            onChange={(e) => setForm({ ...form, video: e.target.checked })}
+            className="h-4 w-4"
+          />
+          Patients can choose a video visit instead of coming to the clinic
         </label>
         <p className="text-[12.5px] text-ink-muted">
           Reception can book any free time for a patient. You do not need to accept those bookings.
