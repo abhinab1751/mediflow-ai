@@ -58,7 +58,7 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
     } catch (err) {
       // Consent withdrawn or not found: stop showing the facts. Otherwise keep them, with a warning.
       if ([403, 404, 409].includes(err.status)) setBrief(null);
-      setProblem(err.message || 'Could not load the brief.');
+      setProblem(err.message || 'Could not load the notes.');
     }
   }, [intakeId]);
 
@@ -82,9 +82,9 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(briefAsText(brief));
-      showToast('Brief copied.');
+      showToast('Notes copied.');
     } catch {
-      showToast('Could not copy the brief.', 'danger');
+      showToast('Could not copy the notes.', 'danger');
     }
   };
 
@@ -93,7 +93,7 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
       role="alert"
       className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger"
     >
-      {brief ? 'Could not refresh. This brief may be out of date.' : problem}
+      {brief ? 'Could not refresh. These notes may be out of date.' : problem}
     </p>
   );
   if (!brief) return warning || <p className="text-[13px] text-ink-secondary">Loading…</p>;
@@ -146,7 +146,7 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
               disabled={busy}
               onClick={() => move('done')}
             >
-              Done
+              Finish the visit
             </RollButton>
           )}
         </div>

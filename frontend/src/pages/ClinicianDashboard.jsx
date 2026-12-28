@@ -2,24 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  BookOpen,
-  CalendarDays,
   Check,
-  ClipboardList,
   Download,
   FileText,
-  FlaskConical,
-  HeartPulse,
   History,
   Info,
-  MessageCircle,
   Plus,
   Search,
   Trash2,
-  UserRound,
-  Users,
 } from 'lucide-react';
-import { DashboardShell } from '../components/DashboardShell.jsx';
+import { PageShell } from '../components/PageShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -45,6 +37,10 @@ import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
 import { RollButton } from '../components/RollButton.jsx';
 
+const ASIDE_BUTTON =
+  'inline-flex h-10.5 cursor-pointer items-center gap-2 rounded-full border border-line bg-elevated px-4.5 text-[14px] font-semibold text-ink transition hover:bg-hover';
+const URGENT_LINE =
+  'print:hidden flex w-full cursor-pointer items-center gap-3 rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5 text-left text-[15px] font-medium text-danger';
 const SOURCES_ENUM = ['age_years', 'main_concern', 'duration_days', 'warning_signs'];
 
 export function ClinicianDashboard() {
@@ -67,7 +63,7 @@ export function ClinicianDashboard() {
   const checkups = useClinicCheckups();
   const concerns = useConcerns();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
-  const [briefId, setBriefId] = useState(null); // the intake shown in the brief
+  const [briefId, setBriefId] = useState(null); // the health form whose notes are shown
   const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule | concerns
 
   const [notes, setNotes] = useState(EMPTY_NOTES); // the doctor's short notes for this patient, never saved
@@ -111,6 +107,11 @@ export function ClinicianDashboard() {
     api.myDetails().then((details) => rename(details?.full_name)).catch(() => {});
   }, [rename]);
 
+  // Another page must not open in the middle.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
   const openReview = async (draftId, from = 'queue') => {
     try {
       const d = await api.reviewDetail(draftId);
@@ -139,7 +140,7 @@ export function ClinicianDashboard() {
     if (next === 'tests') testOrders.reload();
     if (next === 'concerns') concerns.reload();
     if (next === 'checkups') checkups.reload();
-    if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
+    if (next === 'today' || next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
     if (next === 'knowledge' && !sourcesData) {
@@ -301,23 +302,44 @@ export function ClinicianDashboard() {
     (p) => p.urgent && p.status === 'waiting' && !(['brief', 'prescription', 'order'].includes(tab) && p.intake_id === briefId),
   ).length;
 
-  const navItems = [
+  const waiting = today.patients.filter((p) => p.status !== 'done').length;
+  const toCheck = [
+    { key: 'schedule', label: 'Bookings to answer', icon: 'calendar', count: booked.requests },
+    { key: 'tests', label: 'Test results to read', icon: 'tube', count: testOrders.toRead },
+    { key: 'queue', label: 'AI summaries to review', icon: 'sparkle', count: queue.length },
+    { key: 'reports', label: 'Reports to read', icon: 'document', count: pendingReportsCount },
+  ];
+  const menu = [
     {
-      key: 'today',
-      label: "Today's patients",
-      icon: Users,
-      count: today.patients.filter((p) => p.status !== 'done').length,
+      items: [
+        { key: 'today', label: "Today's patients", icon: 'people', count: waiting, large: true },
+        { key: 'concerns', label: 'Patient messages', icon: 'message', count: concerns.unread, large: true },
+      ],
     },
-    { key: 'concerns', label: 'Patient messages', icon: MessageCircle, count: concerns.unread },
-    { key: 'schedule', label: 'Appointments', icon: CalendarDays, count: booked.today + booked.later + booked.requests },
-    { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkups.booked },
-    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.toRead },
-    { key: 'queue', label: 'AI summaries', icon: ClipboardList, count: queue.length },
-    { key: 'reports', label: 'Reports', icon: FileText, count: pendingReportsCount },
-    { key: 'escalated', label: 'Urgent escalations', icon: AlertTriangle, count: escalatedRows.length },
-    { key: 'history', label: 'Review history', icon: History, count: reviewedTotal },
-    { key: 'knowledge', label: 'Knowledge library', icon: BookOpen },
-    { key: 'profile', label: 'Your profile', icon: UserRound },
+    {
+      title: 'To check',
+      items: [
+        { key: 'tests', label: 'Test results', icon: 'tube', count: testOrders.toRead },
+        { key: 'queue', label: 'AI summaries', icon: 'sparkle', count: queue.length },
+        { key: 'reports', label: 'Reports', icon: 'document', count: pendingReportsCount },
+      ],
+    },
+    {
+      title: 'Your days',
+      items: [
+        { key: 'schedule', label: 'Appointments', icon: 'calendar', count: booked.requests },
+        { key: 'checkups', label: 'Health check-ups', icon: 'cardiology', count: checkups.booked },
+      ],
+    },
+    {
+      title: 'Look up',
+      items: [
+        { key: 'escalated', label: 'Urgent cases', icon: 'alert', count: escalatedRows.length },
+        { key: 'history', label: 'Review history', icon: 'clock' },
+        { key: 'knowledge', label: 'Knowledge library', icon: 'book' },
+        { key: 'profile', label: 'Your profile', icon: 'person' },
+      ],
+    },
   ];
 
   const titles = {
@@ -325,90 +347,82 @@ export function ClinicianDashboard() {
     concerns: 'Patient messages',
     schedule: 'Your appointments',
     checkups: 'Health check-ups',
-    brief: 'Patient brief',
+    brief: 'Patient notes',
     prescription: 'Prescription',
     order: 'Order tests',
-    tests: 'Tests',
+    tests: 'Test results',
     queue: 'AI summaries',
     reports: 'Patient reports',
     report_detail: 'Report summary',
-    escalated: 'Urgent escalations',
+    escalated: 'Urgent cases',
     review: 'Summary review',
     history: 'Review history',
     knowledge: 'Knowledge library',
     profile: 'Your profile',
   };
 
+  // The page that a patient's notes, a summary or a report was opened from.
+  const back = {
+    prescription: ['brief', 'Back to the notes'],
+    order: ['brief', 'Back to the notes'],
+    review: [reviewFrom, reviewFrom === 'brief' ? 'Back to the notes' : 'Back to summaries'],
+    brief: [
+      briefFrom,
+      { schedule: 'Back to appointments', concerns: 'Back to messages' }[briefFrom] || "Back to today's patients",
+    ],
+    report_detail: [
+      reportFrom,
+      { reports: 'Back to reports', order: 'Back to the order' }[reportFrom] || 'Back to test results',
+    ],
+  }[tab];
+  // The other pages refresh themselves.
+  const canRefresh = ['tests', 'queue', 'reports', 'checkups', 'escalated', 'history'].includes(tab);
+
   return (
-    <DashboardShell
-      roleLabel="Clinician"
-      navItems={navItems}
+    <PageShell
+      menu={menu}
       activeKey={
         ['brief', 'prescription', 'order'].includes(tab) || (tab === 'review' && reviewFrom === 'brief')
           ? briefFrom
           : tab === 'review' ? 'queue' : tab === 'report_detail' ? (reportFrom === 'reports' ? 'reports' : 'tests') : tab
       }
       onNav={handleNav}
+      action={
+        tab === 'concerns'
+          ? { shortLabel: waiting ? `Patients ${waiting}` : 'Patients', onClick: () => handleNav('today') }
+          : { shortLabel: concerns.unread ? `Messages ${concerns.unread}` : 'Messages', onClick: () => handleNav('concerns') }
+      }
       title={titles[tab]}
-      topbarAction={
-        tab === 'prescription' || tab === 'order' ? (
-          <RollButton
-            type="button"
-            onClick={() => setTab('brief')}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to brief</span>
+      aside={
+        back ? (
+          <RollButton type="button" onClick={() => handleNav(back[0])} className={ASIDE_BUTTON}>
+            <ArrowLeft className="h-4 w-4" />
+            {back[1]}
           </RollButton>
-        ) : tab === 'review' ? (
-          <RollButton
-            type="button"
-            onClick={() => handleNav(reviewFrom)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{reviewFrom === 'brief' ? 'Back to brief' : 'Back to summaries'}</span>
-          </RollButton>
-        ) : tab === 'brief' ? (
-          <RollButton
-            type="button"
-            onClick={() => handleNav(briefFrom)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{briefFrom === 'schedule' ? 'Back to appointments' : briefFrom === 'concerns' ? 'Back to messages' : <>Back to today&apos;s patients</>}</span>
-          </RollButton>
-        ) : tab === 'report_detail' ? (
-          <RollButton
-            type="button"
-            onClick={() => handleNav(reportFrom)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{reportFrom === 'reports' ? 'Back to reports' : 'Back to tests'}</span>
-          </RollButton>
-        ) : tab === 'schedule' || tab === 'profile' ? null : ( // this page refreshes itself
+        ) : canRefresh ? (
           <RollButton
             type="button"
             onClick={() => {
               loadQueue();
-              today.reload();
-              booked.reload();
               testOrders.reload();
-              concerns.reload();
+              checkups.reload();
             }}
-            className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
+            className={ASIDE_BUTTON}
           >
             Refresh
           </RollButton>
-        )
+        ) : tab === 'today' ? (
+          <p className="pb-1.5 text-[16px] text-ink-secondary">
+            {new Date().toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
+          </p>
+        ) : null
       }
     >
       {tab !== 'today' && urgentWaiting > 0 && (
         <button
           type="button"
           onClick={() => handleNav('today')}
-          className="print:hidden flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
+          className={URGENT_LINE}
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
@@ -424,7 +438,7 @@ export function ClinicianDashboard() {
         <button
           type="button"
           onClick={() => handleNav('concerns')}
-          className="print:hidden flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
+          className={`${URGENT_LINE} ${tab === 'today' ? 'xl:hidden' : ''}`} // a wide page shows the message itself
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
@@ -444,7 +458,9 @@ export function ClinicianDashboard() {
         <TodayPanel
           today={today}
           booked={booked}
-          onOpenSchedule={() => handleNav('schedule')}
+          concerns={concerns}
+          toCheck={toCheck}
+          onOpen={handleNav}
           onOpenBrief={(intakeId) => openBrief(intakeId, 'today')}
         />
       )}
@@ -540,7 +556,7 @@ export function ClinicianDashboard() {
                   Drafts awaiting review
                 </h2>
                 <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                  Only consented, non-urgent intakes appear in this queue.
+                  Only forms with consent that are not urgent appear here.
                 </p>
               </div>
               <div className="relative w-full sm:w-[240px]">
@@ -751,7 +767,7 @@ export function ClinicianDashboard() {
                   <p className="text-[13px] text-ink-secondary">
                     {detail.research?.message ||
                       detail.research?.content?.message ||
-                      'No supporting passages attached to this intake.'}
+                      'No supporting passages attached to this health form.'}
                   </p>
                 )}
               </div>
@@ -1152,7 +1168,7 @@ export function ClinicianDashboard() {
           <div className="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <strong className="font-semibold">Urgent cases.</strong> Urgent intakes
+              <strong className="font-semibold">Urgent cases.</strong> Urgent health forms
               stop automatic AI drafting immediately and show patients emergency instructions (112
               / Tele-MANAS 14416). Only consented submissions appear here.
             </div>
@@ -1163,7 +1179,7 @@ export function ClinicianDashboard() {
           <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
             <div className="border-b border-line px-6 py-4">
               <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-                Escalated intakes
+                Urgent health forms
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
                 Flagged by the red-flag rules or by the AI second check.
@@ -1236,7 +1252,7 @@ export function ClinicianDashboard() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
                   <Check className="h-4 w-4" />
                 </div>
-                <h3 className="text-[15px] font-semibold text-ink">No escalated intakes</h3>
+                <h3 className="text-[15px] font-semibold text-ink">No urgent health forms</h3>
                 <p className="text-[13px] text-ink-secondary">
                   Consented urgent red-flag submissions will appear here.
                 </p>
@@ -1319,6 +1335,6 @@ export function ClinicianDashboard() {
       {tab === 'knowledge' && (
         <KnowledgePanel results={kbResults} sourcesData={sourcesData} onSearch={handleSearch} />
       )}
-    </DashboardShell>
+    </PageShell>
   );
 }

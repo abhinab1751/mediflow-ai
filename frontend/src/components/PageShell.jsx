@@ -11,9 +11,10 @@ import { ThemeToggle } from './ThemeToggle.jsx';
 const ACTION = 'cursor-pointer rounded-full bg-action font-semibold text-action-ink transition hover:bg-action-hover';
 
 /**
- * The menu and the title around every page of the patient.
- * menu: [{ title, items: [{ key, label, icon, count }] }], where icon is a name in ClinicIcon.
- * action: the main button, { label, shortLabel, onClick }. aside: what stands beside the title.
+ * The menu and the title around every page of the patient and the doctor.
+ * menu: [{ title, items: [{ key, label, icon, count, large }] }], where icon is a name in ClinicIcon.
+ * action: the main button, { label, shortLabel, onClick }. A phone shows shortLabel at the top.
+ * Without a label the button is only on a phone. aside: what stands beside the title.
  */
 export function PageShell({ menu, activeKey, onNav, action, title, aside, children }) {
   const { session, signOut } = useAuth();
@@ -45,24 +46,28 @@ export function PageShell({ menu, activeKey, onNav, action, title, aside, childr
           <BrandMark className="h-5 w-5" />
           MediFlow
         </Link>
-        <RollButton type="button" onClick={() => go(action.onClick)} className={`h-11 shrink-0 px-4 text-[15px] ${ACTION}`}>
-          {action.label}
-        </RollButton>
+        {action.label && (
+          <RollButton type="button" onClick={() => go(action.onClick)} className={`h-11 shrink-0 px-4 text-[15px] ${ACTION}`}>
+            {action.label}
+          </RollButton>
+        )}
 
         <nav aria-label="Your pages" className="-mx-1 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-1">
           {menu.map(({ title: group, items }) => (
             <div key={group || 'home'} role="group" aria-label={group}>
               {group && <div className="px-3 pb-1 text-[13px] text-ink-muted">{group}</div>}
-              {items.map(({ key, label, icon, count }) => (
+              {items.map(({ key, label, icon, count, large }) => (
                 <button
                   key={key}
                   type="button"
                   aria-current={key === activeKey ? 'page' : undefined}
                   onClick={() => go(() => onNav(key))}
-                  className={`flex min-h-10.5 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] transition ${
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left transition ${
+                    large ? 'min-h-13.5 text-[16px]' : 'min-h-10.5 text-[15px]'
+                  } ${
                     key === activeKey
                       ? 'bg-active font-semibold text-ink'
-                      : 'font-medium text-ink-secondary hover:bg-hover hover:text-ink'
+                      : `${large ? 'font-semibold text-ink' : 'font-medium text-ink-secondary'} hover:bg-hover hover:text-ink`
                   }`}
                 >
                   <ClinicIcon name={icon} className="icon-small h-5.5 w-5.5" />

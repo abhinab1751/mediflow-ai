@@ -105,7 +105,7 @@ function BookedRow({ row, busy, onMark, onOpenBrief, onStart }) {
       <div className="flex flex-wrap gap-2">
         {row.intake_id && (
           <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
-            Open brief
+            Open notes
           </RollButton>
         )}
         {row.can_start && !asking && (

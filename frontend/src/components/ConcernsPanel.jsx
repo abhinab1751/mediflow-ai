@@ -7,9 +7,9 @@ import { formatDate } from '../lib/utils.js';
 import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
-  'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
+  'h-10.5 cursor-pointer rounded-full border border-line bg-elevated px-4.5 text-[14px] font-semibold text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
 const MAIN_BUTTON =
-  'h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50';
+  'h-10.5 cursor-pointer rounded-full bg-action px-4.5 text-[14px] font-semibold text-action-ink transition hover:bg-action-hover disabled:cursor-default disabled:opacity-50';
 // A check that did not run must never look like "clear".
 const CHECK = {
   alert: 'The AI safety check found a warning sign.',
@@ -38,21 +38,24 @@ function Concern({ row, onOpenBrief, onSaved }) {
 
   return (
     <article
-      className={`flex flex-col gap-3 border-b border-l-4 border-b-line px-6 py-5 text-[13.5px] text-ink last:border-b-0 ${
-        row.urgent && !row.read_at ? 'border-l-danger' : 'border-l-transparent'
+      className={`flex flex-col gap-3 rounded-3xl border bg-elevated p-5 text-[15px] text-ink md:p-6 ${
+        row.urgent && !row.read_at ? 'border-danger' : 'border-line'
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="text-[14px] font-medium">{row.patient}</span>
-        <span className="text-[12.5px] text-ink-secondary">{formatDate(row.sent_at)}</span>
+        <h2 className="text-[17px] font-semibold">{row.patient}</h2>
+        {row.urgent && !row.read_at && (
+          <span className="rounded-full bg-[#b42318] px-3 py-0.5 text-[13px] font-semibold text-white">Urgent</span>
+        )}
+        <span className="text-[14px] text-ink-muted">{formatDate(row.sent_at)}</span>
         {row.flags.map((flag) => (
-          <span key={flag} className="rounded-full border border-danger-line bg-danger-soft px-2.5 py-0.5 text-[11.5px] font-medium text-danger">
+          <span key={flag} className="rounded-full border border-danger-line bg-danger-soft px-3 py-0.5 text-[13px] font-medium text-danger">
             {WARNING_LABEL[flag] || flag}
           </span>
         ))}
       </div>
-      <p className="whitespace-pre-wrap break-words">“{row.text}”</p>
-      <div className="flex flex-col gap-0.5 text-[12.5px] text-ink-secondary">
+      <p lang="" className="whitespace-pre-wrap break-words font-serif text-[22px] leading-[1.38]">“{row.text}”</p>
+      <div className="flex flex-col gap-0.5 text-[14px] text-ink-secondary">
         <p>
           {row.medicines.length
             ? `Prescribed here and not finished: ${row.medicines.join(', ')}`
@@ -75,7 +78,7 @@ function Concern({ row, onOpenBrief, onSaved }) {
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           placeholder="Answer to the patient (optional). No AI writes or changes it."
-          className="resize-y rounded-lg border border-line bg-surface px-3 py-2.5 text-[13.5px] leading-relaxed text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
+          className="resize-y rounded-2xl border border-line-strong bg-surface px-4 py-3 text-[15px] leading-relaxed text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
         />
       )}
       <div className="flex flex-wrap gap-2">
@@ -91,7 +94,7 @@ function Concern({ row, onOpenBrief, onSaved }) {
         )}
         {row.intake_id && (
           <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
-            Open the last brief
+            Open the last notes
           </RollButton>
         )}
       </div>
@@ -109,20 +112,17 @@ export function ConcernsPanel({ concerns, onOpenBrief }) {
           {rows ? 'Could not refresh. This list may be out of date.' : 'Messages could not be loaded.'}
         </p>
       )}
-      <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
-        <div className="border-b border-line px-6 py-4">
-          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Health messages from patients</h2>
-          <p className="mt-0.5 text-[12.5px] text-ink-muted">
-            In the patient&apos;s own words. The assistant gave no advice. Every doctor here sees this list,
-            and messages that were read stay for 7 days.
-          </p>
-        </div>
+      <section className="flex max-w-[820px] flex-col gap-4">
+        <p className="text-[15px] leading-relaxed text-ink-secondary">
+          In the patient&apos;s own words. The assistant gave no advice. Every doctor here sees this list,
+          and messages that were read stay for 7 days.
+        </p>
         {rows?.length ? (
           rows.map((row) => <Concern key={row.id} row={row} onOpenBrief={onOpenBrief} onSaved={reload} />)
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-elevated px-6 py-12 text-center">
             <MessageSquare className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
+            <p className="text-[15px] text-ink-secondary">
               {rows ? 'No messages.' : failed ? 'Not available.' : 'Loading…'}
             </p>
           </div>

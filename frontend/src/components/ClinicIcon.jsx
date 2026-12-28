@@ -130,6 +130,26 @@ const SHAPES = {
       <Draw d="M8 42c1-10 8-14 16-14s15 4 16 14" />
     </>
   ),
+  people: (
+    <>
+      <circle className="icon-tone icon-pop" cx="18" cy="16" r="7" />
+      <path d="M5 40c0-9 6-13 13-13s13 4 13 13" />
+      <Draw tone d="M31 10a7 7 0 0 1 0 13" />
+      <Draw tone d="M35 28c5 2 8 6 8 12" />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M12 5h16l10 10v26a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      <path className="icon-tone icon-pop" d="M24 18l2.5 7.5L34 28l-7.5 2.5L24 38l-2.5-7.5L14 28l7.5-2.5z" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="24" cy="24" r="18" />
+      <Draw tone d="M24 13v11l8 5" />
+    </>
+  ),
   alert: (
     <>
       <path d="M24 6 43 40H5z" />
