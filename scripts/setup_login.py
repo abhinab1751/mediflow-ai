@@ -4,6 +4,9 @@ accounts, and updates the database.
   python -m scripts.setup_login
 
 Safe to run again, for example after adding the Google key to .env. Accounts are kept.
+
+Online (APP_ENV=production) it does not use Docker. It then also lets only WEB_APP_URL use the login,
+and switches the demo accounts off, because everybody can read their passwords on GitHub.
 """
 
 import json
@@ -15,15 +18,14 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from backend.app.core.config import get_settings
+from backend.app.core.config import get_settings, online_problems
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
+from backend.app.services.accounts import DEMO_ACCOUNTS
 from scripts.keycloak_admin import Keycloak
 
 ROOT = Path(__file__).parents[1]
 DATA = "/opt/keycloak/data"
-WEB_APP = "http://127.0.0.1:5173/"
-DEMO_ACCOUNTS = ("patient_demo", "clinician_demo")
 
 
 def docker(*command: str) -> str:
@@ -77,7 +79,11 @@ def set_up_realm(keycloak: Keycloak) -> None:
         keycloak.call("POST", "/roles", json={
             "name": "reception", "description": "Books for walk-in patients and people who phone"})
     client = keycloak.call("GET", "/clients", params={"clientId": "mediflow-web"})[0]
-    keycloak.call("PUT", f"/clients/{client['id']}", json={**client, "baseUrl": WEB_APP})
+    web_app = settings.web_app_url.rstrip("/")
+    client["baseUrl"] = f"{web_app}/"
+    if settings.online:
+        client |= {"redirectUris": [f"{web_app}/*"], "webOrigins": [web_app]}
+    keycloak.call("PUT", f"/clients/{client['id']}", json=client)
     # Many people have one name only.
     profile = keycloak.call("GET", "/users/profile")
     for attribute in profile["attributes"]:
@@ -168,17 +174,43 @@ def reconnect_demo_accounts(keycloak: Keycloak) -> None:
                 print(f"Connected {name} to its earlier records again.")
 
 
+def switch_off_demo_accounts(keycloak: Keycloak) -> None:
+    for name in DEMO_ACCOUNTS:
+        if account := keycloak.find_user(name):
+            keycloak.call("PUT", f"/users/{account['id']}", json={**account, "enabled": False})
+            keycloak.call("POST", f"/users/{account['id']}/logout")
+            print(f"Switched off {name}.")
+
+
+def check_online(settings) -> None:
+    problems = online_problems(settings)
+    if len(settings.keycloak_admin_password.get_secret_value()) < 12:
+        problems.append("KEYCLOAK_ADMIN_PASSWORD must have at least 12 characters")
+    if not settings.smtp_user:  # nobody could confirm an email address
+        problems.append("SMTP_HOST, SMTP_USER, SMTP_PASSWORD and SMTP_FROM must be set")
+    if problems:
+        sys.exit("Please change these settings first: " + "; ".join(problems))
+
+
 def main() -> None:
-    keep_accounts()
-    docker("compose", "up", "--detach", "--wait", "db")
+    online = get_settings().online
+    if online:
+        check_online(get_settings())
+    else:
+        keep_accounts()
+        docker("compose", "up", "--detach", "--wait", "db")
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, check=True)
-    docker("compose", "up", "--detach")
+    if not online:
+        docker("compose", "up", "--detach")
     print("Waiting for Keycloak...")
     keycloak = Keycloak(wait_seconds=180)
     set_up_realm(keycloak)
     google = set_up_google(keycloak)
     set_up_server_access(keycloak)
-    reconnect_demo_accounts(keycloak)
+    if online:
+        switch_off_demo_accounts(keycloak)
+    else:
+        reconnect_demo_accounts(keycloak)
     settings = get_settings()
     print("\nLogin is ready.")
     print("  Sign-up and forgotten passwords: on")

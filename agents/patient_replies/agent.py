@@ -5,10 +5,10 @@ patient, and it changes nothing: ordinary code offers the times, and the patient
 """
 
 import json
-import re
 from datetime import date, time, timedelta
 
 from agents.patient_replies.reading import DAYS_AHEAD, TOPICS, Reading, Wish
+from agents.safety.prompt_data import clean
 
 PROMPT_VERSION = "v1"
 
@@ -36,21 +36,15 @@ class UnusableAnswer(ValueError):
     """Its text says what was wrong, without any words from the patient."""
 
 
-def _clean(text: str) -> str:
-    """Stops patient text from closing the data block early."""
-    return re.sub(r"</?\s*(?:patient_message|earlier_messages)\s*>", "[removed]", text,
-                  flags=re.IGNORECASE)
-
-
 def build_prompt(text: str, earlier: list[str], about: str | None, today: date) -> str:
     names = {0: ", today", 1: ", tomorrow"}
     days = "\n".join(f"{day} {day:%A}{names.get(n, '')}" for n in range(DAYS_AHEAD)
                      for day in [today + timedelta(days=n)])
-    before = "\n".join(_clean(line) for line in earlier) or "none"
+    before = "\n".join(clean(line) for line in earlier) or "none"
     return (f"{INSTRUCTIONS}\nDays:\n{days}\n\n"
             f"The conversation so far was about: {about or 'nothing yet'}\n"
             f"<earlier_messages>\n{before}\n</earlier_messages>\n"
-            f"<patient_message>\n{_clean(text)}\n</patient_message>")
+            f"<patient_message>\n{clean(text)}\n</patient_message>")
 
 
 def _day(value, today: date) -> date | None:

@@ -29,12 +29,13 @@ from backend.app.core.config import get_settings
 from backend.app.models import (
     IntakeRecord, PatientConcern, Prescription, ReminderSettings, User)
 from backend.app.schemas.assistant import MessageIn
+from backend.app.services import limits
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day
 from backend.app.services.appointment_service import times_to_move
 from backend.app.services.lab_service import REMIND_DAYS, to_do
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
-from backend.app.services.safety_service import FAST_ANSWER, ask_ai
+from backend.app.services.safety_service import FAST_ANSWER, ask_ai_for
 
 logger = logging.getLogger(__name__)
 WORKERS = 4
@@ -91,7 +92,7 @@ def _read_with_ai(gateway_provider: Callable, data: MessageIn, today: date,
 
 
 def _understand(gateway_provider: Callable, data: MessageIn, today: date,
-                timeout: float) -> tuple[Reading, str]:
+                timeout: float, may_use_ai: Callable[[], bool]) -> tuple[Reading, str]:
     """What the message is about, and whether the AI was used, not_used or unavailable."""
     words = read(data.text, today)
     if data.topic:  # the patient pressed a button that says it
@@ -100,7 +101,7 @@ def _understand(gateway_provider: Callable, data: MessageIn, today: date,
                        health=words.health or data.topic == "health"), "not_used"
     if words.health:  # the safety check is the better use of the AI, and of the waiting time
         return words, "not_used"
-    if reading := _read_with_ai(gateway_provider, data, today, timeout):
+    if may_use_ai() and (reading := _read_with_ai(gateway_provider, data, today, timeout)):
         return reading, "used"
     if not words.topics and data.about and words.wish != Wish():
         words = replace(words, topics=frozenset({data.about}))  # "Friday?" after an offer
@@ -119,9 +120,10 @@ def _save_concern(factory: sessionmaker[Session], patient: User, text: str,
 
 
 def _second_check(factory: sessionmaker[Session], gateway_provider: Callable, timeout: float,
-                  concern_id: uuid.UUID, text: str, rules: dict) -> tuple[dict, str]:
+                  concern_id: uuid.UUID, text: str, rules: dict,
+                  patient_id: uuid.UUID) -> tuple[dict, str]:
     """The doctors already have the message, so a slow AI cannot hold it up."""
-    outcome = ask_ai(gateway_provider, text, timeout)
+    outcome = ask_ai_for(factory, patient_id, gateway_provider, text, timeout)
     result = merge(rules, outcome["signs"])
     try:
         with factory.begin() as session:
@@ -175,14 +177,17 @@ def answer(factory: sessionmaker[Session], patient: User, data: MessageIn,
         return {**reply, "message": rules["message"]}
     if not consent:
         raise HTTPException(*CONSENT_NEEDED)
+    limits.check(factory, patient.id, "message")
 
     reading, reply["ai"] = _understand(assistant_ai, data, today,
-                                       settings.assistant_ai_timeout_seconds)
+                                       settings.assistant_ai_timeout_seconds,
+                                       lambda: limits.may_use_ai(factory, patient.id,
+                                                                 "assistant_ai"))
     if reading.health:
         concern_id = _save_concern(factory, patient, data.text, rules)
         reply["sent"] = True
         result, status = _second_check(factory, safety_ai, settings.safety_ai_timeout_seconds,
-                                       concern_id, data.text, rules)
+                                       concern_id, data.text, rules, patient.id)
         if result["escalate"]:  # an appointment for later would be the wrong answer now
             return {**reply, "urgent": True, "message": result["message"]}
         if status == "unavailable":

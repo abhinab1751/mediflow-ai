@@ -10,11 +10,12 @@ def database_url() -> URL:
     settings = get_settings()
     return URL.create(
         "postgresql+psycopg",
-        username="mediflow",
+        username=settings.postgres_user,
         password=settings.postgres_password.get_secret_value(),
         host=settings.postgres_host,
         port=settings.postgres_port,
-        database="mediflow",
+        database=settings.postgres_db,
+        query={"sslmode": settings.postgres_sslmode} if settings.postgres_sslmode else {},
     )
 
 

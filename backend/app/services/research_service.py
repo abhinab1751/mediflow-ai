@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from agents.clinical_summary.guard import check_text
+from agents.clinical_summary.guard import check_text, new_numbers
 from agents.medical_research.agent import (
     MIN_GROUNDING, PROMPT_VERSION, build_prompt, derive_queries, grounding, parse_research)
 from backend.app.models import IntakeRecord, ResearchNote
@@ -42,8 +42,9 @@ def check_output(output, passages: list[dict], concern: str) -> str | None:
         if grounding(finding.statement, support) < MIN_GROUNDING:
             return "invalid"  # says something the cited passages do not
     text = " ".join([output.summary, *(f.statement for f in output.findings), *output.uncertainties])
-    source = concern + " " + " ".join(p["text"] for p in passages)
-    return "blocked" if check_text(text, source) else None
+    source = " ".join([concern, *(f"{p['source']['title']} {p['section'] or ''} {p['text']}"
+                                  for p in passages)])
+    return "blocked" if check_text(text, source) or new_numbers(text, source) else None
 
 
 def _save(factory, intake_id, kb_version, passages, found, content, model_id, outcome):

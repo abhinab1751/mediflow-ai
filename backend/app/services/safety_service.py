@@ -14,6 +14,7 @@ from agents.safety.ai_check import (
     NOT_RUN_MESSAGE, PROMPT_VERSION, UnusableAnswer, build_prompt, merge, parse_answer)
 from backend.app.core.config import get_settings
 from backend.app.models import IntakeRecord
+from backend.app.services import limits
 from backend.app.services.accounts import audit
 from backend.app.services.handover_service import open_handover
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
@@ -85,6 +86,16 @@ def ask_ai(gateway_provider: Callable, concern: str, timeout: float,
         return {**outcome, "reason": "error"}
 
 
+def ask_ai_for(factory: sessionmaker[Session], patient_id: uuid.UUID | None,
+               gateway_provider: Callable, concern: str, timeout: float,
+               pregnancy_status: str | None = None) -> dict:
+    """The check for one patient. After too many in one day it is "unavailable", never "clear"."""
+    if patient_id and not limits.may_use_ai(factory, patient_id, "safety_ai"):
+        return {"status": "unavailable", "reason": "person_limit", "signs": [], "attempts": 0,
+                "model_id": None, "prompt_version": PROMPT_VERSION}
+    return ask_ai(gateway_provider, concern, timeout, pregnancy_status)
+
+
 def _ask_once(gateway: LLMGateway, prompt: str, seconds_left: float) -> str:
     future = _pool.submit(gateway.complete, prompt)
     try:
@@ -96,9 +107,11 @@ def _ask_once(gateway: LLMGateway, prompt: str, seconds_left: float) -> str:
 
 def second_check(factory: sessionmaker[Session], gateway_provider: Callable, timeout: float,
                  intake_id: uuid.UUID, concern: str, rules: dict,
-                 pregnancy_status: str | None = None) -> tuple[dict, bool]:
+                 pregnancy_status: str | None = None,
+                 patient_id: uuid.UUID | None = None) -> tuple[dict, bool]:
     """Returns the joined result, and whether it was saved."""
-    outcome = ask_ai(gateway_provider, concern, timeout, pregnancy_status)
+    outcome = ask_ai_for(factory, patient_id, gateway_provider, concern, timeout,
+                         pregnancy_status)
     result = {**merge(rules, outcome["signs"]), "ai_check": outcome["status"]}
     if outcome["status"] == "unavailable":
         logger.warning("ai safety check did not run: %s", outcome["reason"])

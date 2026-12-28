@@ -1,10 +1,12 @@
 import logging
 import uuid
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import IntakeRecord
 from backend.app.schemas.intake import IntakeSubmission
+from backend.app.services import limits
 from backend.app.services.accounts import audit, authenticate, has_consent
 from backend.app.services.handover_service import open_handover
 from backend.app.services.visit_service import give_token
@@ -15,11 +17,20 @@ logger = logging.getLogger(__name__)
 def save_intake(factory: sessionmaker[Session], token: str | None,
                 intake: IntakeSubmission, result: dict,
                 intake_id: uuid.UUID) -> tuple[str, uuid.UUID | None]:
-    """Returns (saved | login | consent | error, the new record's id)."""
+    """Returns (saved | login | consent | too_many | error, the patient's id if it was saved)."""
     try:
         user = authenticate(factory, token)
         if not user or user.role != "patient":
             return "login", None
+        # Withdrawn consent is told first. An urgent form is never too many.
+        with factory() as session:
+            if not has_consent(session, user.id):
+                return "consent", None
+        try:
+            if not result["escalate"]:
+                limits.check(factory, user.id, "form")
+        except HTTPException:
+            return "too_many", None
         with factory.begin() as session:
             if not has_consent(session, user.id):
                 return "consent", None
@@ -42,7 +53,7 @@ def save_intake(factory: sessionmaker[Session], token: str | None,
                 open_handover(session, record.id)
         # A separate step, so a token problem can never lose the intake.
         give_token(factory, intake_id)
-        return "saved", intake_id
+        return "saved", user.id
     except Exception as exc:
         # Log the error type only: the details can contain patient text.
         logger.error("intake save failed: %s", type(exc).__name__)

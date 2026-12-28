@@ -5,10 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.app.core.config import get_settings
 from backend.app.core.security import read_token
 from backend.app.models import AuditEvent, ConsentRecord, User
 
 NOTICE_VERSION = "0.1-draft"
+# Their passwords are in infrastructure/keycloak/mediflow-realm.json, which everybody can read.
+DEMO_ACCOUNTS = ("patient_demo", "clinician_demo")
 ROLE_ORDER = ("admin", "clinician", "reception", "patient")  # highest first
 
 
@@ -41,6 +44,8 @@ def authenticate(factory: sessionmaker[Session], token: str | None) -> User | No
         return None
     subject = claims["sub"]
     name = str(claims.get("preferred_username") or subject)[:100]
+    if name in DEMO_ACCOUNTS and get_settings().online:
+        return None
     full_name = " ".join(str(claims.get("name") or "").split())[:80] or None
     for _attempt in (1, 2):  # a second try covers two first requests at once
         try:

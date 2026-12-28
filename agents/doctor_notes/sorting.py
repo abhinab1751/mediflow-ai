@@ -9,6 +9,8 @@ import re
 
 from pydantic import BaseModel, Field, ValidationError
 
+from agents.safety.prompt_data import clean
+
 PROMPT_VERSION = "notes-v1"
 MAX_NOTES = 2000
 
@@ -56,9 +58,7 @@ class SortedNotes(BaseModel):
 
 
 def build_prompt(notes: str) -> str:
-    # Stops text in the notes from closing the data block early.
-    text = re.sub(r"</?\s*doctor_notes\s*>", "[removed]", notes, flags=re.IGNORECASE)
-    return f"{INSTRUCTIONS}\n<doctor_notes>\n{text}\n</doctor_notes>"
+    return f"{INSTRUCTIONS}\n<doctor_notes>\n{clean(notes)}\n</doctor_notes>"
 
 
 def parse_answer(raw: str) -> SortedNotes:

@@ -1,4 +1,5 @@
 import io
+import time
 import uuid
 from pathlib import PurePath
 from typing import Literal
@@ -14,6 +15,7 @@ from backend.app.api.deps import current_clinician, current_patient, current_use
 from backend.app.api.drafts import get_gateway
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
+from backend.app.services import limits
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
 from backend.app.services.report_service import (
     analyze_report,
@@ -85,10 +87,17 @@ def _read_upload(file: UploadFile, default_name: str) -> tuple[str, str, bytes]:
     return filename, ext, data
 
 
+MAX_TEXT = 12000  # characters
+MAX_PDF_SECONDS = 8  # a small file can be made to unpack into a huge one
+
+
 def _extract_pdf_text(data: bytes) -> str:
+    end, pages = time.monotonic() + MAX_PDF_SECONDS, []
     try:
-        reader = PdfReader(io.BytesIO(data))
-        pages = [(page.extract_text() or "").strip() for page in reader.pages[:20]]
+        for page in PdfReader(io.BytesIO(data)).pages[:20]:
+            pages.append((page.extract_text() or "").strip())
+            if time.monotonic() > end or sum(map(len, pages)) > MAX_TEXT:
+                break
     except Exception as exc:  # pypdf raises many types for damaged or locked files
         raise HTTPException(
             422, "This PDF could not be read. It may be damaged or password-protected."
@@ -113,8 +122,10 @@ def _extract_image_text(data: bytes) -> str:
 def extract_upload(
     file: UploadFile = File(...),
     user: User = Depends(current_patient),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
     """Extracts text from an uploaded PDF, image, or text report for patient review."""
+    limits.check(factory, user.id, "extract")
     filename, ext, data = _read_upload(file, "upload")
 
     extracted = ""
@@ -144,7 +155,7 @@ def extract_upload(
         "filename": filename,
         "kind": kind,
         "size_bytes": len(data),
-        "extracted_text": extracted.replace("\x00", "")[:12000],
+        "extracted_text": extracted.replace("\x00", "")[:MAX_TEXT],
         "notice": notice,
     }
 

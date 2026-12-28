@@ -9,6 +9,7 @@ from backend.app.api.deps import current_patient
 from backend.app.core.config import get_settings
 from backend.app.db.session import get_session_factory
 from backend.app.models import DraftSummary, IntakeRecord, User
+from backend.app.services import limits
 from backend.app.services.accounts import audit
 from backend.app.services.llm_gateway import LLMGateway
 from backend.app.services.summary_service import generate_draft, view
@@ -35,6 +36,7 @@ def create_draft(
     factory: sessionmaker[Session] = Depends(get_session_factory),
     gateway: LLMGateway = Depends(get_gateway),
 ) -> dict:
+    limits.check(factory, user.id, "draft")
     return generate_draft(factory, gateway, user, intake_id)
 
 

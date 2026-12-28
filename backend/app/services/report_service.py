@@ -7,12 +7,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.report_summary.agent import (
     build_report_prompt,
+    check_with_report,
     extract_deterministic_summary,
     parse_report_summary,
 )
 from agents.clinical_summary.guard import check_text
 from agents.safety.rules import check_safety_text
 from backend.app.models import PatientReport, User
+from backend.app.services import limits
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.lab_service import open_order_problem
 
@@ -109,6 +111,7 @@ def report_view(row: PatientReport, *, patient_name: str | None = None,
 
 
 def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
+    fallback = extract_deterministic_summary(document_type, title, raw_text)
     if gateway is not None:
         try:
             raw = gateway.complete(build_report_prompt(document_type, title, raw_text))
@@ -117,14 +120,15 @@ def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
             output = " ".join([parsed.overview, *parsed.key_findings, *parsed.medications,
                                *parsed.flagged_values, *parsed.flagged_text, *parsed.questions_for_clinic,
                                *parsed.uncertainties])
-            if not check_text(output, f"{title} {raw_text}"):
-                return parsed, "llm", getattr(gateway, "model", None)
+            source = f"{title} {raw_text}"
+            checked = check_with_report(parsed, fallback, f"{document_type} {source}")
+            if checked and not check_text(output, source):
+                return checked, "llm", getattr(gateway, "model", None)
             logger.warning("report summary blocked by the guard, using the local extractor")
         except Exception as exc:
             # Log the error type only: the details can contain patient text.
             logger.warning("report summary fell back to the local extractor: %s",
                            type(exc).__name__)
-    fallback = extract_deterministic_summary(document_type, title, raw_text)
     return fallback, FIXED_RULES, "local/rule-extractor-v0.2"
 
 
@@ -151,7 +155,10 @@ def analyze_report(
         raise HTTPException(*problem)
 
     # Check deterministic safety phrases on the whole uploaded report text too
-    safety = check_safety_text(raw_text)
+    safety = check_safety_text(f"{title}\n{raw_text}")
+    limits.check(factory, user.id, "report")
+    if gateway is not None and not limits.may_use_ai(factory, user.id, "report_ai"):
+        gateway = None
     summary, source, model_id = _generate_summary(gateway, document_type, title, raw_text)
 
     with factory.begin() as session:
@@ -188,6 +195,8 @@ def confirm_report(
     report_id: uuid.UUID,
     patient_note: str | None,
 ) -> dict:
+    note = (patient_note or "").strip() or None
+    safety = check_safety_text(note or "")  # people also write here how they feel right now
     with factory.begin() as session:
         row = session.get(PatientReport, report_id)
         if row is None or row.patient_id != user.id:
@@ -197,12 +206,15 @@ def confirm_report(
         if row.status != "pending_confirmation":
             raise HTTPException(409, "This report has already been sent to the clinic.")
         row.status = "submitted_for_review"
-        row.patient_note = patient_note.strip() if patient_note and patient_note.strip() else None
+        row.patient_note = note
+        if safety["escalate"]:
+            row.safety_escalated = True
+            row.safety_flags = sorted({*row.safety_flags, *safety["flags"]})
         row.confirmed_at = func.now()
         audit(session, user.id, "report.confirm", row.id)
         session.flush()
         session.refresh(row)
-        return report_view(row, patient_name=user.name)
+        return {**report_view(row, patient_name=user.name), "note_safety": safety}
 
 
 def list_patient_reports(factory: sessionmaker[Session], user: User) -> list[dict]:

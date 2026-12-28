@@ -16,13 +16,14 @@ from backend.app.services.accounts import audit
 from backend.app.services.intake_store import save_and_start, save_intake
 from backend.app.services.safety_service import get_safety_gateway_provider, second_check
 from backend.app.services.visit_service import patient_visits
-from backend.app.services.workflow_service import WorkflowService
+from backend.app.services.workflow_service import WorkflowService, in_background
 
 router = APIRouter(tags=["intake"])
 
 PROBLEMS = {
     "login": (401, "Please log in."),
     "consent": (403, "Consent is required."),
+    "too_many": (429, "You have sent many forms today. Please call the clinic."),
     "error": (503, "Could not save."),
 }
 
@@ -44,16 +45,16 @@ def check_intake(
         tasks.add_task(save_and_start, factory, workflow, token, intake, result,
                        intake_id)
         return result
-    outcome, _ = save_intake(factory, token, intake, result, intake_id)
+    outcome, patient_id = save_intake(factory, token, intake, result, intake_id)
     if outcome != "saved":
         status, message = PROBLEMS[outcome]
         raise HTTPException(status, f"{message} If you feel very unwell, call 112.")
     # The rules found nothing, so ask the AI too. It can add an alert but never cancel one.
     result, saved = second_check(factory, safety_ai, get_settings().safety_ai_timeout_seconds,
                                  intake_id, intake.main_concern, result,
-                                 intake.pregnancy_status)
+                                 intake.pregnancy_status, patient_id)
     if saved or not result["escalate"]:  # never draft an urgent case that could not be marked
-        tasks.add_task(workflow.start, intake_id)  # the AI draft runs after the reply
+        tasks.add_task(in_background, workflow.start, intake_id)  # the AI draft runs after the reply
     return result
 
 

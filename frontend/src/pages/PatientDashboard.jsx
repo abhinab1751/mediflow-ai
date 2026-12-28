@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -108,6 +108,11 @@ export function PatientDashboard() {
   const [reportFilename, setReportFilename] = useState('');
   const [reportFile, setReportFile] = useState(null);
   const [reportFileNotice, setReportFileNotice] = useState('');
+  const [noteAlert, setNoteAlert] = useState(''); // emergency advice after an urgent note
+  const noteAlertBox = useRef(null);
+  useEffect(() => {
+    if (noteAlert) noteAlertBox.current?.scrollIntoView({ block: 'center' }); // the button is far below
+  }, [noteAlert]);
   const [reportImageUrl, setReportImageUrl] = useState('');
   const [reportText, setReportText] = useState('');
   const [reportPreview, setReportPreview] = useState(null);
@@ -307,6 +312,7 @@ export function PatientDashboard() {
       showToast('Please enter a title and at least 10 characters of report text.', 'danger');
       return;
     }
+    setNoteAlert('');
     setAnalyzingReport(true);
     try {
       const preview = await api.analyzeReport({
@@ -354,7 +360,8 @@ export function PatientDashboard() {
   const handleConfirmReport = async () => {
     if (!reportPreview) return;
     try {
-      await api.confirmReport(reportPreview.report_id, patientNote);
+      const sent = await api.confirmReport(reportPreview.report_id, patientNote);
+      setNoteAlert(sent.note_safety?.escalate ? sent.note_safety.message : '');
       showToast('Confirmed and sent to the clinic for review.');
       setReportPreview(null);
       setResultFor(null);
@@ -921,6 +928,19 @@ export function PatientDashboard() {
 
       {tab === 'reports' && (
         <div className="flex flex-col gap-5">
+          {noteAlert && (
+            <div
+              ref={noteAlertBox}
+              role="alert"
+              className="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <strong className="font-semibold">Your note may need urgent help.</strong>
+                <p className="mt-1">{noteAlert}</p>
+              </div>
+            </div>
+          )}
           {reportPreview ? (
             <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">

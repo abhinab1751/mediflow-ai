@@ -3,6 +3,7 @@
 import re
 
 from agents.medical_research.schemas import ResearchOutput
+from agents.safety.prompt_data import clean
 from knowledge_base.retrieval.bm25 import tokenize
 
 PROMPT_VERSION = "v1"
@@ -28,15 +29,11 @@ def derive_queries(concern: str) -> list[str]:
     return list(dict.fromkeys(queries))[:MAX_QUERIES]
 
 
-def _clean(text: str) -> str:
-    return re.sub(r"</?\s*(?:evidence|patient_concern)\s*>", "[removed]", text, flags=re.IGNORECASE)
-
-
 def build_prompt(concern: str, passages: list[dict]) -> str:
     blocks = "\n\n".join(
-        f"[{p['label']}] ({p['source']['title']}; section: {p['section'] or 'none'})\n{_clean(p['text'])}"
+        f"[{p['label']}] ({p['source']['title']}; section: {p['section'] or 'none'})\n{clean(p['text'])}"
         for p in passages)
-    return (f"{INSTRUCTIONS}\n<patient_concern>\n{_clean(concern)}\n</patient_concern>\n\n"
+    return (f"{INSTRUCTIONS}\n<patient_concern>\n{clean(concern)}\n</patient_concern>\n\n"
             f"<evidence>\n{blocks}\n</evidence>")
 
 
