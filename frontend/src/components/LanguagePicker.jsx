@@ -2,8 +2,8 @@ import React from 'react';
 import { Languages } from 'lucide-react';
 import { READING_LANGUAGES, htmlLang } from '../lib/patientText.js';
 
-/** The language of the patient's medicines, tests and reminders, or of a page to print. */
-export function LanguagePicker({ lang, onPick, label = 'Read your medicines, tests and reminders in' }) {
+/** The language of a page to print. */
+export function LanguagePicker({ lang, onPick, label }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-secondary print:hidden">
       <span className="inline-flex items-center gap-1.5">
@@ -28,6 +28,32 @@ export function LanguagePicker({ lang, onPick, label = 'Read your medicines, tes
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The same choice beside a page title. Every language is written in its own letters. */
+export function LanguageSwitch({ lang, onPick }) {
+  return (
+    <div
+      role="group"
+      aria-label="Language of your medicines, tests and reminders"
+      className="inline-flex rounded-full border border-line bg-elevated p-[3px]"
+    >
+      {READING_LANGUAGES.map(({ code, label }) => (
+        <button
+          key={code}
+          type="button"
+          lang={htmlLang(code)}
+          aria-pressed={code === lang}
+          onClick={() => onPick(code)}
+          className={`h-9.5 cursor-pointer rounded-full px-3.5 text-[14px] font-medium transition ${
+            code === lang ? 'bg-active text-ink' : 'text-ink-secondary hover:text-ink'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

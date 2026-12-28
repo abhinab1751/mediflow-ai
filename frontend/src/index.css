@@ -343,6 +343,11 @@ html.dark .roll.bg-action {
   stroke-linejoin: round;
 }
 
+/* Small ones need a thicker line to stay easy to see. */
+.icon-small {
+  stroke-width: 3.8;
+}
+
 .icon-tone {
   stroke: var(--icon-tone);
 }

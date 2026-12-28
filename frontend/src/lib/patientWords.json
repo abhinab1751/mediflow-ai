@@ -44,11 +44,6 @@
       "hi": "कुछ समझ न आए तो दवा लेने से पहले अपने क्लिनिक से पूछें।",
       "hinglish": "Kuch samajh na aaye to dawa lene se pehle apne clinic se poochhein."
     },
-    "summary_title": {
-      "en": "Your health summary",
-      "hi": "आपकी सेहत की जानकारी",
-      "hinglish": "Aapki sehat ki jaankari"
-    },
     "summary_note": {
       "en": "Copied from your clinic's records. No AI is used here.",
       "hi": "यह आपके क्लिनिक के रिकॉर्ड से लिया गया है। इसमें AI का इस्तेमाल नहीं हुआ है।",
@@ -69,30 +64,15 @@
       "hi": "यह वैसा ही दिखाया गया है जैसा डॉक्टर ने मंज़ूर किया, अनुवाद नहीं किया गया।",
       "hinglish": "Yeh waisa hi dikhaya gaya hai jaisa doctor ne manzoor kiya, translate nahi kiya gaya."
     },
-    "summary_stale": {
-      "en": "Could not refresh. Something here may have changed.",
-      "hi": "नई जानकारी नहीं आ सकी। यहाँ कुछ बदल गया हो सकता है।",
-      "hinglish": "Nayi jaankari nahi aa saki. Yahan kuch badal gaya ho sakta hai."
-    },
-    "summary_failed": {
-      "en": "Your summary could not be loaded.",
-      "hi": "आपकी जानकारी लोड नहीं हो सकी।",
-      "hinglish": "Aapki jaankari load nahi ho saki."
-    },
     "summary_empty": {
       "en": "Nothing here yet. After a visit you will find your medicines, tests and next steps here.",
       "hi": "अभी यहाँ कुछ नहीं है। डॉक्टर से मिलने के बाद आपकी दवाएँ, टेस्ट और आगे क्या करना है, यहाँ दिखेगा।",
       "hinglish": "Abhi yahan kuch nahi hai. Doctor se milne ke baad aapki dawaiyan, test aur aage kya karna hai, yahan dikhega."
     },
     "next": {
-      "en": "What is next",
+      "en": "What is next for you",
       "hi": "आगे क्या करना है",
       "hinglish": "Aage kya karna hai"
-    },
-    "medicines_now": {
-      "en": "Your medicines now",
-      "hi": "आपकी अभी की दवाएँ",
-      "hinglish": "Aapki abhi ki dawaiyan"
     },
     "last_visit_title": {
       "en": "Your last visit",
@@ -118,11 +98,6 @@
       "en": "{doctor} asked you to come back {days} after {day}. You have no appointment yet.",
       "hi": "{doctor} ने आपको {day} के {days} बाद फिर आने को कहा है। आपका अभी कोई अपॉइंटमेंट नहीं है।",
       "hinglish": "{doctor} ne aapko {day} ke {days} baad phir aane ko kaha hai. Aapka abhi koi appointment nahi hai."
-    },
-    "test_late": {
-      "en": "Your test ({tests}) was due on {day}. Please do it now, or send the result if you have it.",
-      "hi": "आपका टेस्ट ({tests}) {day} तक होना था। कृपया इसे अभी करा लें, या रिज़ल्ट आ गया हो तो भेज दें।",
-      "hinglish": "Aapka test ({tests}) {day} tak hona tha. Please ise abhi kara lein, ya result aa gaya ho to bhej dein."
     },
     "test_to_do": {
       "en": "Do your test ({tests}){where} by {day}. Then send the result here.",
@@ -434,17 +409,10 @@
       "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। इसे किसी असली लैब में न ले जाएँ। तबीयत बिगड़े तो टेस्ट का इंतज़ार न करें: 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
       "hinglish": "YEH TEST VERSION HAI AUR JAANKARI BANAWATI HAI. Ise kisi asli lab mein na le jaayein. Tabiyat bigde to test ka intezaar na karein: 112 par call karein ya doctor ko dikhayein."
     },
-    "today_title": { "en": "Your reminders", "hi": "आपके रिमाइंडर", "hinglish": "Aapke reminders" },
-    "today_medicines": { "en": "Medicines for today", "hi": "आज की दवाएँ", "hinglish": "Aaj ki dawaiyan" },
     "today_medicines_note": {
       "en": "These times are a guide. If your doctor told you another time, follow that. If you missed a dose, do not take a double dose.",
       "hi": "ये समय एक अंदाज़ा हैं। अगर आपके डॉक्टर ने कोई और समय बताया है, तो वही मानें। अगर कोई खुराक छूट गई है, तो दोगुनी खुराक न लें।",
       "hinglish": "Yeh samay ek andaza hain. Agar aapke doctor ne koi aur samay bataya hai, to wahi maanein. Agar koi khuraak chhoot gayi hai, to dugni khuraak na lein."
-    },
-    "checkup_soon": {
-      "en": "Your health check-up ({name}) is on {day} at {time}.",
-      "hi": "आपका हेल्थ चेक-अप ({name}) {day} को है, समय {time}।",
-      "hinglish": "Aapka health check-up ({name}) {day} ko hai, samay {time}."
     },
     "reminder_title": {
       "en": "Reminder about your tests",
@@ -480,6 +448,181 @@
       "en": "Open your tests",
       "hi": "अपने टेस्ट देखें",
       "hinglish": "Apne test dekhein"
+    },
+    "day_today": {
+      "en": "Today, {day}",
+      "hi": "आज, {day}",
+      "hinglish": "Aaj, {day}"
+    },
+    "day_tomorrow": {
+      "en": "Tomorrow, {day}",
+      "hi": "कल, {day}",
+      "hinglish": "Kal, {day}"
+    },
+    "day_free": {
+      "en": "Nothing is planned for today.",
+      "hi": "आज के लिए कुछ तय नहीं है।",
+      "hinglish": "Aaj ke liye kuch tay nahi hai."
+    },
+    "home_failed": {
+      "en": "Some of this page could not be loaded, so something may be missing or old here. We will try again soon.",
+      "hi": "इस पेज की कुछ जानकारी लोड नहीं हो सकी, इसलिए यहाँ कुछ छूट गया या पुराना हो सकता है। हम थोड़ी देर में फिर कोशिश करेंगे।",
+      "hinglish": "Is page ki kuch jaankari load nahi ho saki, isliye yahan kuch chhoot gaya ya purana ho sakta hai. Hum thodi der mein phir koshish karenge."
+    },
+    "open": {
+      "en": "Open",
+      "hi": "खोलें",
+      "hinglish": "Kholein"
+    },
+    "send_short": {
+      "en": "Send the result",
+      "hi": "रिज़ल्ट भेजें",
+      "hinglish": "Result bhejein"
+    },
+    "book_short": {
+      "en": "Book",
+      "hi": "बुक करें",
+      "hinglish": "Book karein"
+    },
+    "late": {
+      "en": "Late",
+      "hi": "देर हो गई",
+      "hinglish": "Late"
+    },
+    "last_day": {
+      "en": "Last day",
+      "hi": "आख़िरी दिन",
+      "hinglish": "Aakhri din"
+    },
+    "to_do": {
+      "en": "To do",
+      "hi": "करना है",
+      "hinglish": "Karna hai"
+    },
+    "visit_booked": {
+      "en": "Your appointment is confirmed.",
+      "hi": "आपका अपॉइंटमेंट पक्का है।",
+      "hinglish": "Aapka appointment pakka hai."
+    },
+    "visit_asked": {
+      "en": "The doctor has not accepted this time yet.",
+      "hi": "डॉक्टर ने यह समय अभी मंज़ूर नहीं किया है।",
+      "hinglish": "Doctor ne yeh samay abhi manzoor nahi kiya hai."
+    },
+    "visit_form_sent": {
+      "en": "The doctor has your health form.",
+      "hi": "आपका हेल्थ फ़ॉर्म डॉक्टर के पास है।",
+      "hinglish": "Aapka health form doctor ke paas hai."
+    },
+    "checkup_booked": {
+      "en": "Your health check-up is booked.",
+      "hi": "आपका हेल्थ चेक-अप बुक है।",
+      "hinglish": "Aapka health check-up book hai."
+    },
+    "form_waiting": {
+      "en": "Waiting",
+      "hi": "इंतज़ार में",
+      "hinglish": "Intezaar mein"
+    },
+    "form_now": {
+      "en": "Now",
+      "hi": "अभी",
+      "hinglish": "Abhi"
+    },
+    "form_token": {
+      "en": "Your health form. Your token number is {token}.",
+      "hi": "आपका हेल्थ फ़ॉर्म। आपका टोकन नंबर {token} है।",
+      "hinglish": "Aapka health form. Aapka token number {token} hai."
+    },
+    "form_no_token": {
+      "en": "The clinic has your health form. A doctor will read it.",
+      "hi": "आपका हेल्थ फ़ॉर्म क्लिनिक को मिल गया है। डॉक्टर इसे पढ़ेंगे।",
+      "hinglish": "Aapka health form clinic ko mil gaya hai. Doctor ise padhenge."
+    },
+    "form_with_doctor": {
+      "en": "You are with the doctor now. Your token number is {token}.",
+      "hi": "आप अभी डॉक्टर के साथ हैं। आपका टोकन नंबर {token} है।",
+      "hinglish": "Aap abhi doctor ke saath hain. Aapka token number {token} hai."
+    },
+    "form_arrived": {
+      "en": "You have arrived. If you feel worse, tell the staff at once.",
+      "hi": "आप पहुँच गए हैं। तबीयत बिगड़े तो तुरंत स्टाफ़ को बताएँ।",
+      "hinglish": "Aap pahunch gaye hain. Tabiyat bigde to turant staff ko batayein."
+    },
+    "form_call_now": {
+      "en": "Do not wait. Call 112 or tell the clinic staff now.",
+      "hi": "इंतज़ार न करें। अभी 112 पर कॉल करें या क्लिनिक के स्टाफ़ को बताएँ।",
+      "hinglish": "Intezaar na karein. Abhi 112 par call karein ya clinic ke staff ko batayein."
+    },
+    "form_urgent": {
+      "en": "Urgent",
+      "hi": "अर्जेंट",
+      "hinglish": "Urgent"
+    },
+    "form_answered": {
+      "en": "Answered",
+      "hi": "जवाब आ गया",
+      "hinglish": "Jawab aa gaya"
+    },
+    "form_read": {
+      "en": "Read by the clinic",
+      "hi": "क्लिनिक ने पढ़ लिया",
+      "hinglish": "Clinic ne padh liya"
+    },
+    "form_failed": {
+      "en": "Not sent",
+      "hi": "नहीं भेजा गया",
+      "hinglish": "Nahi bheja gaya"
+    },
+    "form_sent": {
+      "en": "Sent {day}",
+      "hi": "{day} को भेजा",
+      "hinglish": "{day} ko bheja"
+    },
+    "forms_title": {
+      "en": "Your health forms",
+      "hi": "आपके हेल्थ फ़ॉर्म",
+      "hinglish": "Aapke health form"
+    },
+    "forms_none": {
+      "en": "No health forms yet. When you feel unwell, fill one and a doctor will read it.",
+      "hi": "अभी कोई हेल्थ फ़ॉर्म नहीं है। तबीयत ठीक न हो तो एक फ़ॉर्म भरें, डॉक्टर उसे पढ़ेंगे।",
+      "hinglish": "Abhi koi health form nahi hai. Tabiyat theek na ho to ek form bharein, doctor use padhenge."
+    },
+    "see_all": {
+      "en": "See all ({n})",
+      "hi": "सभी देखें ({n})",
+      "hinglish": "Sabhi dekhein ({n})"
+    },
+    "see_fewer": {
+      "en": "See fewer",
+      "hi": "कम दिखाएँ",
+      "hinglish": "Kam dikhayein"
+    },
+    "need_title": {
+      "en": "What do you need?",
+      "hi": "आपको क्या चाहिए?",
+      "hinglish": "Aapko kya chahiye?"
+    },
+    "need_unwell": {
+      "en": "I feel unwell",
+      "hi": "मेरी तबीयत ठीक नहीं है",
+      "hinglish": "Meri tabiyat theek nahi hai"
+    },
+    "need_doctor": {
+      "en": "Book a doctor",
+      "hi": "डॉक्टर का समय बुक करें",
+      "hinglish": "Doctor ka samay book karein"
+    },
+    "need_report": {
+      "en": "Add a report",
+      "hi": "रिपोर्ट जोड़ें",
+      "hinglish": "Report jodein"
+    },
+    "other_medicines": {
+      "en": "Your other medicines",
+      "hi": "आपकी बाकी दवाएँ",
+      "hinglish": "Aapki baaki dawaiyan"
     },
     "ask_title": {
       "en": "Write to the clinic",
