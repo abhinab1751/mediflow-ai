@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AssistantPanel } from '../components/AssistantPanel.jsx';
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyCheckups } from '../components/MyCheckups.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
@@ -86,7 +87,8 @@ export function PatientDashboard() {
   const [sourcesData, setSourcesData] = useState(null);
 
   // Reports state
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState(null); // null: not loaded
+  const [reportsFailed, setReportsFailed] = useState(false);
   const [docType, setDocType] = useState('lab_report');
   const [reportTitle, setReportTitle] = useState('');
   const [reportDate, setReportDate] = useState('');
@@ -132,15 +134,18 @@ export function PatientDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const [cons, rpts] = await Promise.all([
-        api.getConsent(),
-        api.listPatientReports().catch(() => []),
-      ]);
+      api
+        .listPatientReports()
+        .then((rows) => {
+          setReports(Array.isArray(rows) ? rows : []);
+          setReportsFailed(false);
+        })
+        .catch(() => setReportsFailed(true));
+      const cons = await api.getConsent();
       if (cons) setConsent(cons);
       api.myAppointments().then(countBooked).catch(() => {});
       api.myCheckups().then(countCheckups).catch(() => {});
       api.myTestOrders().then(setTestOrders).catch(() => {});
-      setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
       showToast(err.message || 'Could not load your pages.', 'danger');
     }
@@ -174,11 +179,11 @@ export function PatientDashboard() {
   const handleNav = async (next) => {
     setTab(next);
     setSafetyResult(null);
-    if (next === 'guides' && !sourcesData) {
+    if (next === 'guides' && !sourcesData?.sources) {
       try {
         setSourcesData(await api.approvedSources());
-      } catch (err) {
-        showToast(err.message || 'Could not load approved sources.', 'danger');
+      } catch {
+        setSourcesData({ failed: true });
       }
     }
   };
@@ -1078,7 +1083,12 @@ export function PatientDashboard() {
                 Your uploaded reports
               </h2>
             </div>
-            {reports.length ? (
+            {reportsFailed && reports && (
+              <p role="alert" className="border-b border-danger-line bg-danger-soft px-6 py-3 text-[13px] font-medium text-danger">
+                Could not refresh. This list may be out of date.
+              </p>
+            )}
+            {reports?.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
@@ -1125,9 +1135,13 @@ export function PatientDashboard() {
                 </table>
               </div>
             ) : (
-              <div className="px-6 py-10 text-center text-[13px] text-ink-secondary">
-                No reports uploaded yet.
-              </div>
+              <EmptyState
+                loaded={Boolean(reports)}
+                failed={reportsFailed}
+                icon="document"
+                title="No reports yet"
+                text="Add one above. Your doctor sees it only after you confirm it."
+              />
             )}
           </section>
         </div>

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { HeartPulse } from 'lucide-react';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { PACKAGES, PREGNANT_TEXT, checkupBadge, findPackage, hasXray, whenText } from '../lib/checkups.js';
 import { pickedCheckup } from '../lib/pickedTime.js';
 import { rupees } from '../lib/tests.js';
 import { priceText } from '../lib/usePrices.js';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 import { TimePicker, findTime } from './TimePicker.jsx';
 
@@ -158,12 +158,13 @@ export function MyCheckups({ consentGranted, onCount }) {
         {list.length ? (
           list.map((row) => <Row key={row.id} row={row} busy={busy} onCancel={cancel} />)
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <HeartPulse className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
-              {rows ? 'You have no check-ups yet.' : failed ? 'Not available.' : 'Loading…'}
-            </p>
-          </div>
+          <EmptyState
+            loaded={Boolean(rows)}
+            failed={failed}
+            icon="cardiology"
+            title="You have no check-ups yet"
+            text="Choose one below when you want to know how your health is doing."
+          />
         )}
       </section>
 
@@ -183,7 +184,7 @@ export function MyCheckups({ consentGranted, onCount }) {
             You already have a check-up booked. To change it, cancel it and book again.
           </p>
         ) : !days ? (
-          <p className="px-6 py-6 text-[13px] text-ink-secondary">{failed ? 'Not available.' : 'Loading…'}</p>
+          <EmptyState loaded={false} failed={failed} />
         ) : (
           <form onSubmit={book} className="flex flex-col gap-5 p-6">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="group" aria-label="Package">

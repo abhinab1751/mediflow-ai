@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Pill, Printer } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { htmlLang, listDay, say } from '../lib/patientText.js';
 import { PrescriptionSheet } from './PrescriptionSheet.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000; // the doctor may sign or cancel while this page is open
@@ -81,12 +82,15 @@ export function MyPrescriptions({ lang = 'en' }) {
             </button>
           ))
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <Pill className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
-              {t(rows ? 'prescriptions_none' : failed ? 'not_available' : 'loading')}
-            </p>
-          </div>
+          <EmptyState
+            loaded={Boolean(rows)}
+            failed={failed}
+            icon="pill"
+            title={t('prescriptions_none')}
+            text={t('prescriptions_none_about')}
+            loadingText={t('loading')}
+            failedText={t('not_available')}
+          />
         )}
       </section>
     </>

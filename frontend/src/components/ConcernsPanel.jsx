@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { MessageSquare } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
@@ -120,12 +120,14 @@ export function ConcernsPanel({ concerns, onOpenBrief }) {
         {rows?.length ? (
           rows.map((row) => <Concern key={row.id} row={row} onOpenBrief={onOpenBrief} onSaved={reload} />)
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-elevated px-6 py-12 text-center">
-            <MessageSquare className="h-5 w-5 text-ink-muted" />
-            <p className="text-[15px] text-ink-secondary">
-              {rows ? 'No messages.' : failed ? 'Not available.' : 'Loading…'}
-            </p>
-          </div>
+          <EmptyState
+            card
+            loaded={Boolean(rows)}
+            failed={failed}
+            icon="message"
+            title="No messages"
+            text="When a patient writes about their health, you can read and answer it here."
+          />
         )}
       </section>
     </>

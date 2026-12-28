@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { HeartPulse } from 'lucide-react';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { checkupBadge, whenText } from '../lib/checkups.js';
 import { rupees } from '../lib/tests.js';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000;
@@ -136,12 +136,14 @@ export function ClinicCheckups({ checkups }) {
         </p>
       )}
       {!list.length && (
-        <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-elevated px-6 py-12 text-center">
-          <HeartPulse className="h-5 w-5 text-ink-muted" />
-          <p className="text-[13px] text-ink-secondary">
-            {rows ? 'No check-ups booked. Patients book them on the website.' : failed ? 'Not available.' : 'Loading…'}
-          </p>
-        </section>
+        <EmptyState
+          card
+          loaded={Boolean(rows)}
+          failed={failed}
+          icon="cardiology"
+          title="No check-ups booked"
+          text="Patients book them on the website, and you see them here."
+        />
       )}
       {groups.filter(([, group]) => group.length).map(([title, group]) => (
         <section key={title} className="overflow-hidden rounded-2xl border border-line bg-elevated">

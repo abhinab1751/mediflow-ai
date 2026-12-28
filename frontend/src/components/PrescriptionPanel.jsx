@@ -18,6 +18,7 @@ import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
 import { PrescriptionSheet } from './PrescriptionSheet.jsx';
 import { dayLabel } from '../lib/appointments.js';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const FIELD =
@@ -194,7 +195,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
         {problem}
       </p>
     ) : (
-      <p className="text-[13px] text-ink-secondary">Loading…</p>
+      <Loading card />
     );
   }
 

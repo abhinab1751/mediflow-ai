@@ -21,13 +21,9 @@ export function formatShortDate(iso) {
   });
 }
 
+/** The first letters of the first and the last name, without the title. */
 export function initials(name) {
-  if (!name) return 'MF';
-  const parts = String(name)
-    .replace(/[_.-]+/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
+  const parts = String(name || '').replace(/^\s*(dr|prof|mr|mrs|ms)\b\.?/i, '').match(/[\p{L}\p{M}]+/gu) || [];
+  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts;
+  return letters.map((part) => [...part][0]).join('').toUpperCase();
 }

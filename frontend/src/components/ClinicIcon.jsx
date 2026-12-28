@@ -144,6 +144,30 @@ const SHAPES = {
       <path className="icon-tone icon-pop" d="M24 18l2.5 7.5L34 28l-7.5 2.5L24 38l-2.5-7.5L14 28l7.5-2.5z" />
     </>
   ),
+  add: (
+    <>
+      <rect x="7" y="10" width="34" height="31" rx="6" />
+      <path d="M16 5v9M32 5v9M7 20h34" />
+      <Draw tone d="M24 25v11" />
+      <Draw tone d="M18.5 30.5h11" />
+    </>
+  ),
+  bell: (
+    <>
+      <path className="icon-tilt" d="M7 35a17 17 0 0 1 34 0z" />
+      <Draw d="M5 41h38" />
+      <Draw tone d="M24 18v-7" />
+      <Draw tone d="M19 10h10" />
+    </>
+  ),
+  rupee: (
+    <>
+      <circle cx="24" cy="24" r="18" />
+      <Draw tone d="M17 15h14" />
+      <Draw tone d="M17 21h14" />
+      <path className="icon-tone" d="M20 15c9 0 9 12 0 12h-2l9 8" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="24" cy="24" r="18" />

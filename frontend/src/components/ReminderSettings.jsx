@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { EmptyState } from './EmptyState.jsx';
 
 const KINDS = [
   ['appointments', 'Appointments and check-ups', 'The evening before. For a doctor, also 2 hours before.'],
@@ -64,7 +65,7 @@ export function ReminderSettings({ consentGranted }) {
           ))}
         </div>
       ) : (
-        <p className="px-6 py-6 text-[13px] text-ink-secondary">{failed ? 'Not available.' : 'Loading…'}</p>
+        <EmptyState loaded={false} failed={failed} />
       )}
     </section>
   );

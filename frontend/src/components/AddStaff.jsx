@@ -3,11 +3,11 @@ import { useToast } from '../context/ToastContext.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const FIELD =
-  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
+  'h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
 const BUTTON =
-  'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
+  'h-10.5 cursor-pointer rounded-full border border-line bg-elevated px-4.5 text-[14px] font-semibold text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
 const MAIN_BUTTON =
-  'h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50';
+  'h-10.5 cursor-pointer rounded-full bg-action px-5 text-[14px] font-semibold text-action-ink transition hover:bg-action-hover disabled:cursor-default disabled:opacity-50';
 const EMPTY = { full_name: '', email: '' };
 const MAIL_FAILED = 'The email could not be sent. Use "Send the email again" in the list.';
 
@@ -57,10 +57,10 @@ export function AddStaff({ title, about, example, button, role, warning, add, on
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
-      <div className="border-b border-line px-6 py-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
-        <p className="mt-0.5 text-[12.5px] text-ink-muted">
+    <section className="overflow-hidden rounded-3xl border border-line bg-elevated">
+      <div className="border-b border-line px-5 py-4.5 md:px-6">
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+        <p className="mt-0.5 text-[14px] text-ink-muted">
           A new person gets an email with a link to choose a password. {about}
         </p>
       </div>
@@ -69,11 +69,11 @@ export function AddStaff({ title, about, example, button, role, warning, add, on
           e.preventDefault();
           send(false);
         }}
-        className="flex flex-col gap-4 p-6"
+        className="flex flex-col gap-5 p-5 md:p-6"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="staff-name" className="text-[12.5px] font-medium text-ink">Full name</label>
+            <label htmlFor="staff-name" className="text-[14px] font-medium text-ink">Full name</label>
             <input
               id="staff-name"
               required
@@ -86,7 +86,7 @@ export function AddStaff({ title, about, example, button, role, warning, add, on
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="staff-email" className="text-[12.5px] font-medium text-ink">Email</label>
+            <label htmlFor="staff-email" className="text-[14px] font-medium text-ink">Email</label>
             <input
               id="staff-email"
               type="email"
@@ -100,12 +100,12 @@ export function AddStaff({ title, about, example, button, role, warning, add, on
           </div>
         </div>
         {problem && (
-          <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger">
+          <p role="alert" className="rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5 text-[15px] text-danger">
             {problem}
           </p>
         )}
         {found ? (
-          <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+          <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[15px] text-warn">
             <p>
               {found.email} already has an account in the name of <strong>{found.name}</strong>.{' '}
               {warning}

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { addDays, dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
 import { DeskVisitForm } from './DeskVisitForm.jsx';
 import { HoursForm } from './HoursForm.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
@@ -233,13 +234,7 @@ export function SchedulePanel({ onOpenBrief }) {
   const mark = (row, step, reason) =>
     run(() => api.markAppointment(row.id, step, reason), 'Could not update this.');
 
-  if (!data) {
-    return (
-      <p className="text-[13px] text-ink-secondary">
-        {failed ? 'Appointments could not be loaded.' : 'Loading…'}
-      </p>
-    );
-  }
+  if (!data) return <EmptyState card loaded={false} failed={failed} failedText="Appointments could not be loaded." />;
   if (!data.hours || editing) {
     return (
       <HoursForm
@@ -386,12 +381,13 @@ export function SchedulePanel({ onOpenBrief }) {
             />
           ))
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <CalendarDays className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
-              {current ? 'No appointments on this day.' : 'Loading…'}
-            </p>
-          </div>
+          <EmptyState
+            loaded={current}
+            failed={failed}
+            icon="calendar"
+            title="No appointments on this day"
+            text="New bookings show up here by themselves."
+          />
         )}
       </section>
 

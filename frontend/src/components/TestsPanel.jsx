@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlaskConical, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { dayLabel } from '../lib/appointments.js';
 import { isOpen, isToDo, orderBadge, testNames } from '../lib/tests.js';
 import { dueSoon } from '../lib/reminders.js';
 import { LabForm } from './LabForm.jsx';
 import { OrderPage } from './OrderPage.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
@@ -102,9 +103,14 @@ function Labs() {
           </div>
         ))
       ) : (
-        <p className="px-6 py-6 text-[13px] text-ink-secondary">
-          {labs ? 'No labs yet. Add the first one, so patients know where to go.' : failed ? 'The labs could not be loaded.' : 'Loading…'}
-        </p>
+        <EmptyState
+          loaded={Boolean(labs)}
+          failed={failed}
+          icon="tube"
+          title="No labs yet"
+          text="Add the first one, so patients know where to go."
+          failedText="The labs could not be loaded."
+        />
       )}
     </section>
   );
@@ -153,12 +159,13 @@ export function TestsPanel({ orders, onReload, onOpenReport }) {
         {waiting.length ? (
           <OrderRows rows={waiting} onOpen={setOpenId} />
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <FlaskConical className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
-              {rows ? 'No open orders.' : failed ? 'Not available.' : 'Loading…'}
-            </p>
-          </div>
+          <EmptyState
+            loaded={Boolean(rows)}
+            failed={failed}
+            icon="tube"
+            title="No open orders"
+            text="Tests you order for a patient wait here until the result comes in."
+          />
         )}
       </section>
       {closed.length > 0 && (

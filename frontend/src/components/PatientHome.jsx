@@ -9,6 +9,7 @@ import { dueText, patientPrepLines } from '../lib/reminders.js';
 import { howToTake, lastVisitText, notices } from '../lib/summaryText.js';
 import { testNames } from '../lib/tests.js';
 import { ClinicIcon } from './ClinicIcon.jsx';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000; // the doctor may sign, order or cancel while this page is open
@@ -212,7 +213,7 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult }) {
     return () => clearInterval(timer);
   }, [load]);
 
-  if (!data) return <p lang={htmlLang(lang)} className="text-[15px] text-ink-secondary">{t('loading')}</p>;
+  if (!data) return <Loading card rows={4} label={t('loading')} />;
 
   const { today, summary } = data;
   const days = patientDays({ ...data, notices: summary && notices(summary, lang) }, today);

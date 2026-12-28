@@ -99,7 +99,7 @@ html.dark {
 
   --text: #f5f3f0;
   --text-secondary: #a5a19b;
-  --text-muted: #736f6a;
+  --text-muted: #928e88;
 
   --border: #252521;
   --border-strong: #373731;
@@ -442,6 +442,37 @@ html.dark .roll.bg-action {
   .clinic-icon * {
     transition: none;
     animation: none !important;
+  }
+}
+
+/* Gray lines while a list loads (components/EmptyState.jsx). A fast answer never shows them. */
+.skeleton {
+  animation: skeleton-in 200ms ease-out 250ms backwards;
+}
+
+.skeleton > div {
+  animation: skeleton-pulse 1400ms ease-in-out infinite;
+}
+
+.skeleton > div:nth-of-type(even) {
+  animation-delay: 180ms;
+}
+
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton > div {
+    animation: none;
   }
 }
 

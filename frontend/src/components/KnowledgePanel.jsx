@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { formatShortDate } from '../lib/utils.js';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 export function KnowledgePanel({ results, sourcesData, onSearch }) {
@@ -89,7 +90,16 @@ export function KnowledgePanel({ results, sourcesData, onSearch }) {
             Knowledge base version: {sourcesData?.knowledge_base_version || '—'}
           </p>
         </div>
-        <div className="overflow-x-auto">
+        {!sourcesData?.sources?.length && (
+          <EmptyState
+            loaded={Boolean(sourcesData?.sources)}
+            failed={sourcesData?.failed}
+            icon="book"
+            title="No approved sources yet"
+            text="Health guides show up here after a doctor approves them."
+          />
+        )}
+        <div className={`overflow-x-auto ${sourcesData?.sources?.length ? '' : 'hidden'}`}>
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
@@ -100,33 +110,25 @@ export function KnowledgePanel({ results, sourcesData, onSearch }) {
               </tr>
             </thead>
             <tbody>
-              {sourcesData?.sources?.length ? (
-                sourcesData.sources.map((s) => (
-                  <tr key={s.id} className="border-b border-line-subtle last:border-none">
-                    <td className="px-6 py-3.5">
-                      <div className="text-[13.5px] font-medium text-ink">{s.title}</div>
-                      <div className="text-[12px] text-ink-muted">{s.publisher}</div>
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-[11.5px] font-medium text-ink-secondary">
-                        {s.category || 'education'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-[13px] text-ink-secondary">
-                      {formatShortDate(s.published_on)}
-                    </td>
-                    <td className="px-6 py-3.5 text-[13px] tabular-nums text-ink-muted">
-                      {s.version || '1.0'}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="px-6 py-7 text-center text-[13px] text-ink-muted">
-                    No approved sources loaded yet.
+              {sourcesData?.sources?.map((s) => (
+                <tr key={s.id} className="border-b border-line-subtle last:border-none">
+                  <td className="min-w-[230px] px-6 py-3.5">
+                    <div className="text-[13.5px] font-medium text-ink">{s.title}</div>
+                    <div className="text-[12px] text-ink-muted">{s.publisher}</div>
+                  </td>
+                  <td className="px-6 py-3.5">
+                    <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-[11.5px] font-medium text-ink-secondary">
+                      {s.category || 'education'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-3.5 text-[13px] text-ink-secondary">
+                    {formatShortDate(s.published_on)}
+                  </td>
+                  <td className="px-6 py-3.5 text-[13px] tabular-nums text-ink-muted">
+                    {s.version || '1.0'}
                   </td>
                 </tr>
-              )}
+              ))}
             </tbody>
           </table>
         </div>
