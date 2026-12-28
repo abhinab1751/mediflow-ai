@@ -11,6 +11,7 @@ from backend.app.models.intake import IntakeRecord
 from backend.app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from backend.app.models.lab import Lab, TestOrder
 from backend.app.models.patient_summary import PatientMessage, PatientSummary
+from backend.app.models.payment import Payment
 from backend.app.models.prescription import Prescriber, Prescription
 from backend.app.models.profile import PatientProfile
 from backend.app.models.reminder import ReminderEmail, ReminderSettings
@@ -25,6 +26,7 @@ __all__ = [
     "DeskPatient", "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
     "PatientConcern", "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary",
+    "Payment",
     "Prescriber", "Prescription",
     "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "TestOrder",
     "User", "VideoCall", "VideoSignal", "Visit", "WorkflowRun",

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { PACKAGES, PREGNANT_TEXT, checkupBadge, findPackage, hasXray, whenText } from '../lib/checkups.js';
+import { PACKAGES, PREGNANT_TEXT, checkupBadge, findPackage, hasXray, moneyText, whenText } from '../lib/checkups.js';
 import { pickedCheckup } from '../lib/pickedTime.js';
+import { openPaymentWindow } from '../lib/razorpay.js';
 import { rupees } from '../lib/tests.js';
 import { priceText } from '../lib/usePrices.js';
 import { EmptyState } from './EmptyState.jsx';
@@ -16,7 +17,7 @@ const HEADING = 'text-[15px] font-semibold tracking-[-0.02em] text-ink';
 const chosen = (on) =>
   on ? 'border-ink bg-active text-ink' : 'border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink';
 
-function Row({ row, busy, onCancel }) {
+function Row({ row, busy, onCancel, onPay }) {
   const [asking, setAsking] = useState(false);
   const badge = checkupBadge(row.status);
   return (
@@ -29,8 +30,26 @@ function Row({ row, busy, onCancel }) {
           </span>
         </div>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          {whenText(row)} · {rupees(row.package.price)}, paid at the clinic
+          {whenText(row)} · {moneyText(row)}
         </p>
+        {row.can_pay && (
+          <p className="mt-1.5 text-[12.5px] text-ink-secondary">
+            Pay online now, or at the clinic. This is a test version: no real money moves.
+          </p>
+        )}
+        {row.status === 'booked' && !row.can_pay && !row.payment && (
+          <p className="mt-1.5 text-[12.5px] text-ink-secondary">You pay at the clinic.</p>
+        )}
+        {row.payment === 'refund_due' && (
+          <p className="mt-1.5 text-[12.5px] text-ink">
+            Your refund could not be sent yet. We try again each time you open this page.
+          </p>
+        )}
+        {row.payment === 'refunded' && (
+          <p className="mt-1.5 text-[12.5px] text-ink">
+            The full amount goes back the way you paid. Banks usually need 5 to 7 working days.
+          </p>
+        )}
         {row.status === 'booked' && <p className="mt-1.5 text-[12.5px] text-ink">{row.package.prep}</p>}
         {row.cancelled_by === 'clinic' && (
           <p className="mt-1.5 break-words text-[12.5px] text-ink">
@@ -46,6 +65,16 @@ function Row({ row, busy, onCancel }) {
       </div>
       {row.can_cancel && (
         <div className="flex flex-wrap gap-2">
+          {row.can_pay && !asking && (
+            <RollButton
+              type="button"
+              disabled={busy}
+              onClick={() => onPay(row)}
+              className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+            >
+              Pay {rupees(row.package.price)}
+            </RollButton>
+          )}
           {asking && (
             <RollButton type="button" className={BUTTON} onClick={() => setAsking(false)}>
               Keep it
@@ -57,7 +86,7 @@ function Row({ row, busy, onCancel }) {
             disabled={busy}
             onClick={() => (asking ? onCancel(row) : setAsking(true))}
           >
-            {asking ? 'Yes, cancel' : 'Cancel'}
+            {!asking ? 'Cancel' : row.payment === 'paid' ? 'Yes, cancel and refund' : 'Yes, cancel'}
           </RollButton>
         </div>
       )}
@@ -101,6 +130,15 @@ export function MyCheckups({ consentGranted, onCount }) {
     return () => clearInterval(timer);
   }, [load]);
 
+  // A payment window that was closed too early, or a refund that did not go out: ask once.
+  const checked = useRef(false);
+  useEffect(() => {
+    if (!rows || checked.current) return;
+    checked.current = true;
+    const open = rows.filter((r) => ['started', 'refund_due'].includes(r.payment));
+    if (open.length) Promise.allSettled(open.map((r) => api.checkPayment(r.id))).then(load);
+  }, [rows, load]);
+
   const pack = findPackage(key);
   const time = findTime(days, startsAt);
   const asks = pack && hasXray(pack);
@@ -131,11 +169,34 @@ export function MyCheckups({ consentGranted, onCount }) {
     setBusy(false);
   };
 
+  const pay = async (row) => {
+    setBusy(true);
+    try {
+      const order = await api.startPayment(row.id);
+      let { paid } = order;
+      if (!paid) {
+        const done = await openPaymentWindow(order);
+        // Also ask when the window was closed: the payment may have worked just before.
+        const now = done ? await api.finishPayment(row.id, done) : await api.checkPayment(row.id);
+        paid = now.payment === 'paid';
+      }
+      showToast(
+        paid
+          ? `${rupees(row.package.price)} paid. This was a test: no real money moved.`
+          : 'Not paid. You can try again or pay at the clinic.',
+      );
+    } catch (err) {
+      showToast(err.message || 'The payment did not work.', 'danger');
+    }
+    await load();
+    setBusy(false);
+  };
+
   const cancel = async (row) => {
     setBusy(true);
     try {
-      await api.cancelCheckup(row.id);
-      showToast('Check-up cancelled.');
+      const { payment } = await api.cancelCheckup(row.id);
+      showToast(payment === 'refunded' ? 'Check-up cancelled and refund sent.' : 'Check-up cancelled.');
     } catch (err) {
       showToast(err.message || 'Could not cancel.', 'danger');
     }
@@ -156,7 +217,7 @@ export function MyCheckups({ consentGranted, onCount }) {
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <h2 className={`border-b border-line px-6 py-4 ${HEADING}`}>Your check-ups</h2>
         {list.length ? (
-          list.map((row) => <Row key={row.id} row={row} busy={busy} onCancel={cancel} />)
+          list.map((row) => <Row key={row.id} row={row} busy={busy} onCancel={cancel} onPay={pay} />)
         ) : (
           <EmptyState
             loaded={Boolean(rows)}

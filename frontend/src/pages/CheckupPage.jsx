@@ -58,7 +58,7 @@ export function CheckupPage() {
             <p className="mt-4 font-serif text-[34px] leading-none tracking-[-0.025em] text-ink">
               {priceText(prices, pack.key)}
             </p>
-            <p className="mt-1.5 text-[13px] text-ink-muted">Example price. You pay at the clinic.</p>
+            <p className="mt-1.5 text-[13px] text-ink-muted">Example price. You pay after you book.</p>
           </div>
           <Fact label="What is in it">
             <ul className="grid grid-cols-1 gap-2 text-[14.5px] text-ink sm:grid-cols-2">

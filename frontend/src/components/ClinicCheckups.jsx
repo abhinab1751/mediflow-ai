@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { checkupBadge, whenText } from '../lib/checkups.js';
-import { rupees } from '../lib/tests.js';
+import { checkupBadge, moneyText, whenText } from '../lib/checkups.js';
 import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
@@ -43,8 +42,13 @@ function Row({ row, busy, onMark }) {
           <span className={badge.className}>{badge.label}</span>
         </div>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          {whenText(row)} · {row.package.name} · {rupees(row.package.price)}
+          {whenText(row)} · {row.package.name} · {moneyText(row)}
         </p>
+        {row.payment === 'refund_due' && (
+          <p className="mt-1 text-[12.5px] text-ink-secondary">
+            MediFlow tries the refund again when the patient opens their check-ups.
+          </p>
+        )}
         {!row.patient && (
           <p className="mt-1 text-[12.5px] text-ink-secondary">This patient has withdrawn consent.</p>
         )}
@@ -98,7 +102,7 @@ function Row({ row, busy, onMark }) {
             disabled={busy}
             onClick={() => onMark(row, 'cancel', reason.trim())}
           >
-            Yes, cancel
+            {row.payment === 'paid' ? 'Yes, cancel and refund' : 'Yes, cancel'}
           </RollButton>
         </div>
       )}

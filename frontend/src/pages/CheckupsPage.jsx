@@ -10,7 +10,7 @@ export function CheckupsPage() {
   const prices = usePrices();
   return (
     <PublicLayout title="Health check-ups">
-      <PageTitle about="Pick a package and a morning. You pay at the clinic. Feeling ill now? See a doctor instead of booking a check-up.">
+      <PageTitle about="Pick a package and a morning. You pay after you book. Feeling ill now? See a doctor instead of booking a check-up.">
         Health check-ups
       </PageTitle>
       <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">

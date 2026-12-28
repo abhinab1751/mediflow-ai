@@ -371,6 +371,23 @@ export const api = {
     return request(`/checkups/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
 
+  // The answer is { paid: true }, or what the payment window needs.
+  async startPayment(id) {
+    if (!isLive()) return demoCheckups.pay(id);
+    return request(`/checkups/${encodeURIComponent(id)}/pay`, { method: 'POST' });
+  },
+
+  async finishPayment(id, done) {
+    return request(`/checkups/${encodeURIComponent(id)}/pay/done`, {
+      method: 'POST',
+      body: JSON.stringify(done),
+    });
+  },
+
+  async checkPayment(id) {
+    return request(`/checkups/${encodeURIComponent(id)}/pay/check`, { method: 'POST' });
+  },
+
   async clinicCheckups() {
     if (!isLive()) return demoCheckups.clinicList(demoStore.getConsent().granted);
     return request('/review/checkups');
