@@ -92,6 +92,36 @@ clinic.
 4. When the patient or the clinic cancels, the full amount goes back. A refund that fails stays due and
    is tried again when the patient opens the page.
 
+## Start testing with fresh data
+Stop the server and the reminders. The first command only shows what would go. The second one saves a
+backup in `mediflow-backups` in your home folder, asks once, and then deletes. Accounts, profiles,
+hours, prices, labs and the knowledge library stay. Both refuse to run for a website that is online.
+
+    python -m scripts.clear_test_data
+    python -m scripts.clear_test_data --delete
+
+## Daily limits for each person
+One account must not use up the AI for everybody, or fill the clinic's lists. The numbers are in
+`backend/app/services/limits.py`. After 8 AI safety checks in 24 hours the fixed rules still look at
+every message, and the patient reads that one of the two checks did not run. Urgent words are never
+limited.
+
+## Going online
+Still made-up data only. These settings must be different from the ones on your own computer:
+
+- `APP_ENV=production`, `WEB_APP_URL=https://...` and `OIDC_ISSUER=https://.../realms/mediflow`. The
+  server does not start online without https.
+- New, long values for `POSTGRES_PASSWORD` and `KEYCLOAK_ADMIN_PASSWORD`, and a real `SMTP_...`.
+- Keycloak: `docker-compose.yml` runs it with `start-dev`, which is only for development. Online it
+  needs `start`, its own database and https. Import `infrastructure/keycloak/mediflow-realm.json`, then
+  run `python -m scripts.setup_login` with the settings above. It allows only your website, and
+  switches off `patient_demo` and `clinician_demo`, whose passwords are public.
+- The website: set `VITE_API_URL` and `VITE_KEYCLOAK_URL` before `npm run build`. The host must send
+  every unknown address to `index.html`.
+- `python -m scripts.send_reminders` every 5 minutes, and `VIDEO_...` for video visits.
+- One server process, because the daily limit of all AI requests is counted in each process.
+- Backups of both databases.
+
 ## Environment variables
 See `.env.example`.
 

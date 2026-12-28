@@ -5,10 +5,11 @@ PLACEHOLDER lists: a qualified clinician must review them.
 """
 
 import re
+import unicodedata
 
 from agents.clinical_summary.schemas import SummaryDraft
 
-GUARD_VERSION = "0.2-unreviewed"
+GUARD_VERSION = "0.3-unreviewed"
 
 # Naming a condition the patient did not name is treated as a diagnosis.
 CONDITIONS = (
@@ -50,6 +51,36 @@ PATTERNS = {
 }
 
 
+# "B12" and "HbA1c" are names, so a number right after a letter does not count.
+NUMBER = re.compile(r"(?<![^\W\d_])(?<![\d.,])\d+(?:[.,]\d+)*")
+BREAKS = re.compile(r"[\s!-/:-@\[-`{-~“”‘’।]+")
+
+
+def _numbers(text: str, pattern: re.Pattern) -> set[float]:
+    return {float(found) if found.count(".") < 2 else found
+            for found in (n.replace(",", "") for n in pattern.findall(text))}
+
+
+def new_numbers(output: str, source_text: str) -> bool:
+    """Is there a number that the source does not have? 45 for 54 would mislead a doctor."""
+    everywhere = re.compile(r"\d+(?:[.,]\d+)*")
+    return not _numbers(output, NUMBER) <= (
+        _numbers(source_text, everywhere) | _numbers(source_text, re.compile(r"\d+")))
+
+
+def _plain(text: str) -> str:
+    """Without the characters that nobody sees: they could hide a word from the lists below."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
+def _other_script(output: str, source_text: str) -> bool:
+    """The lists below only know English, so they cannot check a word in another script."""
+    return any(len(word) > 1 and word not in source_text
+               and any(ord(c) > 0x24F and c.isalpha() and c != "μ" for c in word)
+               for word in BREAKS.split(output))
+
+
 def _squash(text: str) -> str:
     return text.lower().replace(" ", "")
 
@@ -58,13 +89,14 @@ def find_violations(draft: SummaryDraft, source_text: str) -> list[str]:
     output = ". ".join(
         [draft.summary, *(p.statement for p in draft.points), *draft.uncertainties]
     )
-    return check_text(output, source_text)
+    found = check_text(output, source_text)
+    return sorted([*found, "number"]) if new_numbers(output, source_text) else found
 
 
 def check_text(output: str, source_text: str) -> list[str]:
-    output = output.lower()
+    output, source_text = _plain(output), _plain(source_text)
     allowed = _squash(source_text)
-    found = set()
+    found = {"language"} if _other_script(output, source_text) else set()
     for category, patterns in PATTERNS.items():
         for pattern in patterns:
             for match in re.finditer(pattern, output):

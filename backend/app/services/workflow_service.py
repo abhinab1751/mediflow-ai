@@ -1,20 +1,33 @@
+import asyncio
 import atexit
 import logging
+import threading
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
 from langgraph.types import Command
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.api.drafts import get_gateway
-from backend.app.db.session import database_url
-from backend.app.models import DraftSummary, WorkflowRun
+from backend.app.db.session import database_url, get_session_factory
+from backend.app.models import DraftSummary, IntakeRecord, WorkflowRun
 from backend.app.services.accounts import audit
 from orchestration.graph import GRAPH_VERSION, build_graph
 
 logger = logging.getLogger(__name__)
+# Drafts wait for each other here. They used to wait in the threads that answer web requests, so
+# many drafts and a slow AI stopped the whole website, and with it the emergency check.
+_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="workflow")
+RUNNING = ("started", "researching", "drafting")
+STUCK = timedelta(minutes=30)  # much longer than any run takes
+TOO_OLD = timedelta(hours=24)
+RESTARTS = 1  # for each form
+RECOVER_EVERY = 5 * 60  # seconds
+ONE_AT_A_TIME = 7_203_311  # any number: the name of the lock in PostgreSQL
 
 
 @lru_cache
@@ -62,15 +75,26 @@ class WorkflowService:
     def _config(run_id) -> dict:
         return {"configurable": {"thread_id": str(run_id)}}
 
+    @staticmethod
+    def _new_run(session: Session, intake_id: uuid.UUID) -> uuid.UUID:
+        run = WorkflowRun(id=uuid.uuid4(), intake_id=intake_id,
+                          status="started", graph_version=GRAPH_VERSION)
+        session.add(run)
+        audit(session, None, "workflow.started", run.id)
+        return run.id
+
     def start(self, intake_id: uuid.UUID) -> None:
         run_id = None
         try:
             with self.factory.begin() as session:
-                run = WorkflowRun(id=uuid.uuid4(), intake_id=intake_id,
-                                  status="started", graph_version=GRAPH_VERSION)
-                session.add(run)
-                audit(session, None, "workflow.started", run.id)
-                run_id = run.id
+                run_id = self._new_run(session, intake_id)
+        except Exception as exc:
+            logger.error("workflow start failed: %s", type(exc).__name__)
+            return
+        self._run(run_id, intake_id)
+
+    def _run(self, run_id: uuid.UUID, intake_id: uuid.UUID) -> None:
+        try:
             self._graph().invoke(
                 {"run_id": str(run_id), "intake_id": str(intake_id)}, self._config(run_id))
         except Exception as exc:
@@ -99,6 +123,54 @@ class WorkflowService:
             logger.error("workflow resume failed: %s", type(exc).__name__)
             self._mark_error(run_id)
 
+    def recover(self) -> None:
+        """Picks up what a restart of the server interrupted. Otherwise the patient would read
+        "is being prepared" for ever, and no doctor would get the draft."""
+        now = datetime.now(timezone.utc)
+        with self.factory.begin() as session:
+            if session.get_bind().dialect.name == "postgresql" and not session.scalar(
+                    text("SELECT pg_try_advisory_xact_lock(:name)"), {"name": ONE_AT_A_TIME}):
+                return  # another server process is doing it
+            again = self._stuck(session, now) + self._never_started(session, now)
+            runs = [(self._new_run(session, intake_id), intake_id) for intake_id in again]
+            decided = session.execute(
+                select(DraftSummary.id, DraftSummary.review_status)
+                .join(WorkflowRun, WorkflowRun.intake_id == DraftSummary.intake_id)
+                .where(WorkflowRun.status == "awaiting_review",
+                       DraftSummary.review_status.in_(("approved", "rejected")),
+                       DraftSummary.reviewed_at < now - STUCK)).all()
+        for run_id, intake_id in runs:
+            self._run(run_id, intake_id)
+        for draft_id, status in decided:
+            self.resume(draft_id, "approve" if status == "approved" else "reject")
+
+    @staticmethod
+    def _stuck(session: Session, now: datetime) -> list[uuid.UUID]:
+        """Ends interrupted runs, and returns the forms that should get a new one."""
+        again = []
+        for run in session.scalars(select(WorkflowRun).where(
+                WorkflowRun.status.in_(RUNNING), WorkflowRun.started_at < now - STUCK)).all():
+            run.status, run.failure, run.completed_at = "error", "interrupted", func.now()
+            audit(session, None, "workflow.error", run.id, "error")
+            session.flush()
+            before = session.scalar(select(func.count(WorkflowRun.id)).where(
+                WorkflowRun.intake_id == run.intake_id))
+            fresh = session.scalar(select(IntakeRecord.id).where(
+                IntakeRecord.id == run.intake_id, IntakeRecord.submitted_at > now - TOO_OLD))
+            if fresh and before <= RESTARTS:
+                again.append(run.intake_id)
+        return again
+
+    @staticmethod
+    def _never_started(session: Session, now: datetime) -> list[uuid.UUID]:
+        """Forms that were saved just before the server stopped."""
+        return list(session.scalars(
+            select(IntakeRecord.id)
+            .outerjoin(WorkflowRun, WorkflowRun.intake_id == IntakeRecord.id)
+            .where(WorkflowRun.id.is_(None), IntakeRecord.patient_id.is_not(None),
+                   IntakeRecord.entered_by.is_(None),
+                   IntakeRecord.submitted_at.between(now - TOO_OLD, now - STUCK))))
+
     def _mark_error(self, run_id) -> None:
         if run_id is None:
             return
@@ -110,3 +182,18 @@ class WorkflowService:
                     audit(session, None, "workflow.error", run.id, "error")
         except Exception as exc:
             logger.error("could not record workflow error: %s", type(exc).__name__)
+
+
+async def in_background(work: Callable, *args) -> None:
+    """Runs after the reply was sent, away from the threads that answer web requests."""
+    await asyncio.get_running_loop().run_in_executor(_pool, work, *args)
+
+
+def keep_recovering(stop: threading.Event) -> None:
+    """Runs beside the website until it stops."""
+    while not stop.wait(RECOVER_EVERY):
+        try:
+            WorkflowService(get_session_factory(), get_gateway_provider(),
+                            get_saver_provider()).recover()
+        except Exception as exc:
+            logger.error("workflow recovery failed: %s", type(exc).__name__)

@@ -146,7 +146,7 @@ def _look_for_money(factory: sessionmaker[Session], razorpay: Razorpay, payment:
         except HTTPException:
             # Razorpay, or another tab, may have captured it just before us.
             found = _successful(razorpay, payment)
-            if found["status"] == "authorized":
+            if found and found["status"] == "authorized":
                 raise
     if found is None:
         return payment

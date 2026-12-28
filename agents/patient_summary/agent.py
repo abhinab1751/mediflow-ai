@@ -5,6 +5,8 @@ import re
 
 from pydantic import BaseModel, Field, ValidationError
 
+from agents.safety.prompt_data import clean
+
 PROMPT_VERSION = "summary-v4"
 MAX_SENTENCES = 6
 
@@ -44,9 +46,7 @@ class Answer(BaseModel):
 
 
 def _block(tag: str, facts: list[dict]) -> str:
-    lines = "\n".join(f"{fact['id']}: {fact['text']}" for fact in facts)
-    # Stops text in the record from closing the data block early.
-    lines = re.sub(r"</?\s*(?:patient_)?facts\s*>", "[removed]", lines, flags=re.IGNORECASE)
+    lines = "\n".join(f"{fact['id']}: {clean(fact['text'])}" for fact in facts)
     return f"<{tag}>\n{lines}\n</{tag}>"
 
 

@@ -7,6 +7,7 @@ This module builds the prompt, reads the answer and joins the results. It never 
 import json
 import re
 
+from agents.safety.prompt_data import clean
 from agents.safety.rules import urgent_message
 from backend.app.schemas.intake import WarningSign
 
@@ -63,10 +64,8 @@ FORM_ANSWERS = {"pregnant": "pregnant", "after_birth": "gave birth in the last 6
 
 
 def build_prompt(concern: str, pregnancy_status: str | None = None) -> str:
-    # Stops patient text from closing the data block early.
-    text = re.sub(r"</?\s*patient_message\s*>", "[removed]", concern, flags=re.IGNORECASE)
     answer = FORM_ANSWERS.get(pregnancy_status, "not answered")
-    return f"{INSTRUCTIONS}\nForm answer about pregnancy: {answer}\n<patient_message>\n{text}\n</patient_message>"
+    return f"{INSTRUCTIONS}\nForm answer about pregnancy: {answer}\n<patient_message>\n{clean(concern)}\n</patient_message>"
 
 
 def _squash(text: str) -> str:

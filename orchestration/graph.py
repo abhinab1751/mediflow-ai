@@ -22,7 +22,7 @@ from orchestration.state import WorkflowState
 GRAPH_VERSION = "0.2"
 MAX_DRAFT_ATTEMPTS = 2
 # Problems that may go away on a second try. Quota, consent and setup problems will not.
-RETRYABLE = {"timeout", "connection", "provider", "empty", "unusable_draft"}
+RETRYABLE = {"busy", "timeout", "connection", "provider", "empty", "unusable_draft"}
 HTTP_REASONS = {502: "unusable_draft", 403: "no_consent", 404: "missing", 409: "not_allowed"}
 
 

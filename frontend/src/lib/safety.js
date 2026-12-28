@@ -95,11 +95,15 @@ export const NO_FLAG_MESSAGE =
   'No configured warning sign was detected. This does not mean you are safe. ' +
   'If you feel very unwell or are worried, call 112 or see a doctor.';
 
+// Characters that nobody sees, as in agents/safety/rules.py. They would hide a word.
+const HIDDEN = /[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
+
 export function checkSafetyLocal(intake) {
-    const text = String(intake.main_concern || '')
+  const text = String(intake.main_concern || '')
+    .replace(HIDDEN, '')
+    .normalize('NFKC')
     .toLowerCase()
     .replace(/\u2019/g, "'")
-    .normalize('NFC')
     .replace(/\s+/g, ' ');
   const flags = new Set(intake.warning_signs || []);
   for (const [sign, patterns] of Object.entries(PATTERNS)) {

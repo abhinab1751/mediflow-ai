@@ -11,7 +11,7 @@ from backend.app.db.session import get_session_factory
 from backend.app.models import User
 from backend.app.services.review_service import (
     decide, review_detail, review_escalated, review_history, review_queue)
-from backend.app.services.workflow_service import WorkflowService
+from backend.app.services.workflow_service import WorkflowService, in_background
 
 router = APIRouter(prefix="/review", tags=["review"])
 
@@ -75,7 +75,7 @@ def approve(
 ) -> dict:
     result = decide(factory, clinician, draft_id, "approve", body.comment, body.edited_content,
                     body.patient_note)
-    tasks.add_task(workflow.resume, draft_id, "approve")
+    tasks.add_task(in_background, workflow.resume, draft_id, "approve")
     return result
 
 
@@ -89,5 +89,5 @@ def reject(
     workflow: WorkflowService = Depends(get_workflow_service),
 ) -> dict:
     result = decide(factory, clinician, draft_id, "reject", body.comment, None, body.patient_note)
-    tasks.add_task(workflow.resume, draft_id, "reject")
+    tasks.add_task(in_background, workflow.resume, draft_id, "reject")
     return result

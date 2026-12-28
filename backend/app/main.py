@@ -1,3 +1,6 @@
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -25,19 +28,41 @@ from backend.app.api.reports import router as reports_router
 from backend.app.api.summary import router as summary_router
 from backend.app.api.video import router as video_router
 from backend.app.api.visits import router as visits_router
+from backend.app.core.config import get_settings, online_problems
+from backend.app.core.web_safety import BodyLimit, SafeHeaders, hide_search_words
 from backend.app.services.llm_gateway import GatewayError
+from backend.app.services.workflow_service import keep_recovering
+
+settings = get_settings()
+if problems := online_problems(settings):
+    raise RuntimeError("MediFlow does not start online like this: " + "; ".join(problems))
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    hide_search_words()  # here, because uvicorn sets up its log first
+    stop = threading.Event()
+    threading.Thread(target=keep_recovering, args=(stop,), daemon=True).start()
+    yield
+    stop.set()
+
 
 app = FastAPI(
     title="MediFlow AI",
     version="0.1.0",
+    lifespan=lifespan,
+    # The page that lists every address of the API is only for development.
+    openapi_url=None if settings.online else "/openapi.json",
     swagger_ui_init_oauth={
         "clientId": "mediflow-web",
         "usePkceWithAuthorizationCodeGrant": True,
     },
 )
+# The last one added is the first to see a request.
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
+    allow_origins=[settings.web_app_url.rstrip("/")] if settings.online else [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
     ],
@@ -45,6 +70,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
+app.add_middleware(SafeHeaders, online=settings.online)
 app.include_router(health_router)
 app.include_router(knowledge_router)
 app.include_router(workflow_router)

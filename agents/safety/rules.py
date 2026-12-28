@@ -25,8 +25,12 @@ CLINICAL_REVIEW_CHECKLIST: tuple[str, ...] = (
 )
 
 
+HIDDEN = re.compile("[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
+
 def _normalize(text: str) -> str:
-    text = unicodedata.normalize("NFC", text.lower().replace("\u2019", "'"))
+    # Copied text can hold characters that nobody sees, or wide letters. Both would hide a word.
+    text = unicodedata.normalize("NFKC", HIDDEN.sub("", text)).lower().replace("\u2019", "'")
     return re.sub(r"\s+", " ", text)
 
 

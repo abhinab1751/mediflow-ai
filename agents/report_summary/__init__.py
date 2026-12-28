@@ -1,6 +1,7 @@
 from agents.report_summary.agent import (
     PROMPT_VERSION,
     build_report_prompt,
+    check_with_report,
     extract_deterministic_summary,
     parse_report_summary,
 )
@@ -11,6 +12,7 @@ __all__ = [
     "PROMPT_VERSION",
     "ReportSummary",
     "build_report_prompt",
+    "check_with_report",
     "extract_deterministic_summary",
     "parse_report_summary",
 ]

@@ -79,6 +79,8 @@ def generate_draft(factory: sessionmaker[Session], gateway: LLMGateway,
     # 4. Store it as an unreviewed draft.
     try:
         with factory.begin() as session:
+            if not has_consent(session, user.id):  # withdrawn during the slow AI call
+                raise HTTPException(403, "Consent is required.")
             latest = session.scalar(
                 select(func.max(DraftSummary.version)).where(DraftSummary.intake_id == intake_id))
             row = DraftSummary(

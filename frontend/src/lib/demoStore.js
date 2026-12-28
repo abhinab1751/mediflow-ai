@@ -605,7 +605,10 @@ export const demoStore = {
       err.status = 403;
       throw err;
     }
-    const safety = checkSafetyLocal({ main_concern: payload.raw_text, warning_signs: [] });
+    const safety = checkSafetyLocal({
+      main_concern: `${payload.title}\n${payload.raw_text}`,
+      warning_signs: [],
+    });
     const read = readReport(payload.raw_text);
     const { medications: meds, flagged_values: flagged, key_findings: findings } = read;
     const row = {
@@ -660,8 +663,13 @@ export const demoStore = {
     row.status = 'submitted_for_review';
     row.patient_note = patientNote ? patientNote.trim() : null;
     row.confirmed_at = new Date().toISOString();
+    const note = checkSafetyLocal({ main_concern: patientNote, warning_signs: [] });
+    if (note.escalate) {
+      row.safety_escalated = true;
+      row.safety_flags = [...new Set([...row.safety_flags, ...note.flags])].sort();
+    }
     save(state);
-    return { ...row };
+    return { ...row, note_safety: note };
   },
 
   listClinicReports() {

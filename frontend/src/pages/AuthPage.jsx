@@ -13,8 +13,10 @@ import { RollButton } from '../components/RollButton.jsx';
 
 const ROLES = ['patient', 'clinician', 'reception', 'admin'];
 const STAFF_HINTS = { reception: 'Your reception email', admin: 'Your admin email' }; // no demo account
-const NO_KEYCLOAK =
-  'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.';
+const LOCAL = import.meta.env.DEV; // npm run dev. The website that is online shows no demo passwords or commands.
+const NO_KEYCLOAK = LOCAL
+  ? 'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.'
+  : 'Could not reach the login service. Please try again in a minute.';
 const BUTTON =
   'inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-elevated text-[13px] font-medium text-ink shadow-xs transition hover:border-line-strong hover:bg-hover disabled:opacity-50';
 
@@ -211,7 +213,7 @@ export function AuthPage() {
                     type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={STAFF_HINTS[role] || `${role}_demo`}
+                    placeholder={STAFF_HINTS[role] || (LOCAL ? `${role}_demo` : 'Your email')}
                     autoComplete="username"
                     className="h-10 w-full rounded-md border border-line bg-elevated px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
                   />
@@ -279,7 +281,9 @@ export function AuthPage() {
               </div>
 
               <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
-                {STAFF_HINTS[role] ? (
+                {!LOCAL ? (
+                  'Only looking around? Then'
+                ) : STAFF_HINTS[role] ? (
                   `${role === 'admin' ? 'Admins' : 'Reception staff'} sign in with their own account, or`
                 ) : (
                   <>
@@ -290,7 +294,7 @@ export function AuthPage() {
                     or
                   </>
                 )}{' '}
-                click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately.
+                click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately{LOCAL ? '' : ' with made-up data'}.
               </div>
             </>
           )}
