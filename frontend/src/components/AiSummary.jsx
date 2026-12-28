@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/utils.js';
+import { ForPatient } from './ForPatient.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const BUTTON =
   'inline-flex h-9 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
 
 /** The AI is asked only when the doctor presses the button, never when the brief refreshes. */
-export function AiSummary({ intakeId, summary, urgent, onWritten }) {
+export function AiSummary({ intakeId, summary, urgent, language, onWritten }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
@@ -84,6 +85,15 @@ export function AiSummary({ intakeId, summary, urgent, onWritten }) {
         <p role="alert" className="font-medium text-danger">
           {problem}
         </p>
+      )}
+      {summary && (
+        <ForPatient
+          key={summary.id}
+          intakeId={intakeId}
+          summary={summary}
+          language={language}
+          onChanged={onWritten}
+        />
       )}
     </div>
   );

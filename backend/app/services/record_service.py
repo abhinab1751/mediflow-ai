@@ -1,4 +1,5 @@
-"""The newest facts about one patient: visits, notes, medicines and tests. No AI takes part.
+"""The newest facts about one patient: visits, notes, medicines and tests. No AI takes part,
+except in the text under "approved", which a doctor has checked.
 
 The patient's Overview and the doctor's brief both read them here, so they cannot disagree.
 """
@@ -16,6 +17,7 @@ from backend.app.services.accounts import audit
 from backend.app.services.appointment_links import as_utc, clinic_day
 from backend.app.services.appointment_service import appointments_of
 from backend.app.services.lab_service import orders_of
+from backend.app.services.patient_message_service import shown_to_patient
 from backend.app.services.prescription_service import pages_of
 from backend.app.services.visit_service import URGENT_CARRY_OVER
 
@@ -28,14 +30,22 @@ def my_summary(factory: sessionmaker[Session], patient: User) -> dict:
     """A patient always sees their own, also after withdrawing consent."""
     with factory.begin() as session:
         audit(session, patient.id, "summary.mine")
-        facts = _facts(session, patient.id)
+        record, urgent = patient_record(session, patient.id), _urgent_message(session, patient.id)
         return {
-            **facts,
-            "urgent_message": _urgent_message(session, patient.id),
-            # A result says only whether a doctor has read it: never a value on its own.
-            "tests": [_test(order) for order in orders_of(session, patient.id)
-                      if order["status"] not in ("complete", "cancelled")],
+            **record,
+            "urgent_message": urgent,
+            # Nothing may stand beside the emergency advice as if it were just as important.
+            "approved": None if urgent else shown_to_patient(session, patient, record),
         }
+
+
+def patient_record(session: Session, patient_id: uuid.UUID) -> dict:
+    return {
+        **_facts(session, patient_id),
+        # A result says only whether a doctor has read it: never a value on its own.
+        "tests": [_test(order) for order in orders_of(session, patient_id)
+                  if order["status"] not in ("complete", "cancelled")],
+    }
 
 
 def doctor_record(session: Session, intake: IntakeRecord,

@@ -7,7 +7,7 @@ from backend.app.models.handover import Handover
 from backend.app.models.intake import IntakeRecord
 from backend.app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from backend.app.models.lab import Lab, TestOrder
-from backend.app.models.patient_summary import PatientSummary
+from backend.app.models.patient_summary import PatientMessage, PatientSummary
 from backend.app.models.prescription import Prescriber, Prescription
 from backend.app.models.profile import PatientProfile
 from backend.app.models.report import PatientReport
@@ -19,7 +19,7 @@ __all__ = [
     "Appointment", "AuditEvent", "Base", "CheckupBooking", "ConsentRecord",
     "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
-    "PatientProfile", "PatientReport", "PatientSummary", "Prescriber", "Prescription",
+    "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary", "Prescriber", "Prescription",
     "ResearchNote", "ReviewAction", "TestOrder",
     "User", "Visit", "WorkflowRun",
 ]
