@@ -25,7 +25,7 @@ MOST_FOUND = 10
 MISSED_DAYS = {"visit": 7, "test": 14}  # older ones are no longer on the list to call
 LOCAL_DIGITS = 10  # +91 98765 43210 and 098765 43210 are the same phone
 PHONE = func.coalesce(DeskPatient.phone, PatientProfile.phone, "")
-SHOWN = ("id", "doctor", "day", "time", "status", "can_cancel")  # not the reason of the visit
+SHOWN = ("id", "doctor", "day", "time", "status", "can_cancel", "video")  # not the reason of the visit
 
 
 def _digits(text: str) -> str:
@@ -132,7 +132,8 @@ def book_for(factory: sessionmaker[Session], staff: User, data: DeskBooking) -> 
         patient = session.get(User, data.patient_id)
     if patient is None or patient.role != "patient" or not patient.is_active:
         raise HTTPException(*NOT_FOUND)
-    reply = book(factory, patient, data.doctor_id, data.starts_at, data.reason, staff, data.via)
+    reply = book(factory, patient, data.doctor_id, data.starts_at, data.reason, staff, data.via,
+                 data.video)
     if reply["booked"]:
         reply["appointment"] = {field: reply["appointment"][field] for field in SHOWN}
     return reply
@@ -240,6 +241,7 @@ def clinic_day_list(factory: sessionmaker[Session], staff: User, day: date | Non
                 "patient": patient.name if shown else None,
                 "phone": phone if shown else None,
                 "status": status,
+                "video": row.video,
                 "booked_via": row.booked_via,
                 "can_cancel": status in ("requested", "booked") and as_utc(row.starts_at) > now,
             })

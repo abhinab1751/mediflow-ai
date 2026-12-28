@@ -75,6 +75,7 @@ function AppointmentRow({ row, busy, onCancel }) {
         </div>
         <p className="mt-1 text-[15px] text-ink-secondary">
           {row.doctor} · {VIA[row.booked_via] || 'Booked online'}
+          {row.video && ' · Video visit'}
           {!row.patient && ' · This patient has withdrawn consent.'}
         </p>
       </div>

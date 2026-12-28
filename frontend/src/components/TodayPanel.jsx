@@ -70,9 +70,12 @@ function Facts({ patient }) {
           `For ${patient.duration_days} ${patient.duration_days === 1 ? 'day' : 'days'}`,
           ['pregnant', 'after_birth'].includes(patient.pregnancy_status) && PREGNANCY_LABEL[patient.pregnancy_status],
           patient.appointment &&
-            `Appointment at ${timeLabel(patient.appointment.time)} with ${patient.appointment.doctor}`,
+            `${patient.appointment.video ? 'Video visit' : 'Appointment'} at ${timeLabel(patient.appointment.time)} with ${patient.appointment.doctor}`,
         ].filter(Boolean).join(' · ')}
       </p>
+      {patient.appointment?.in_room && patient.status !== 'done' && (
+        <p className="mt-1 text-[14px] font-semibold">In the video room now</p>
+      )}
       {patient.ai_check === 'unavailable' && (
         <p className="mt-1 text-[14px] font-medium">
           The AI safety check did not run. Only the fixed rules were used.
@@ -83,7 +86,8 @@ function Facts({ patient }) {
 }
 
 /** The patient in the room, or the next one to call in. */
-function BigPatient({ patient, busy, onMove, onOpenNotes }) {
+function BigPatient({ patient, busy, onMove, onOpenNotes, onVideo }) {
+  const video = patient.appointment?.can_join;
   const here = patient.status === 'with_doctor';
   const minutes = waitText(minutesBetween(here ? patient.called_at : patient.waiting_since));
   return (
@@ -105,6 +109,7 @@ function BigPatient({ patient, busy, onMove, onOpenNotes }) {
       <div className="mt-6 flex flex-wrap gap-2.5">
         {here ? (
           <>
+            {video && <RollButton type="button" className={BUTTON} onClick={onVideo}>Open video</RollButton>}
             <RollButton type="button" className={BUTTON} onClick={onOpenNotes}>Open notes</RollButton>
             <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMove(patient, 'done')}>
               Finish the visit
@@ -120,9 +125,13 @@ function BigPatient({ patient, busy, onMove, onOpenNotes }) {
           </>
         ) : (
           <>
-            <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMove(patient, 'call')}>
-              Call in
-            </RollButton>
+            {video ? (
+              <RollButton type="button" className={BUTTON} onClick={onVideo}>Open video</RollButton>
+            ) : (
+              <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => onMove(patient, 'call')}>
+                Call in
+              </RollButton>
+            )}
             <button type="button" onClick={onOpenNotes} className={`min-h-10.5 px-2 text-[14px] ${LINK}`}>
               Open notes
             </button>
@@ -133,7 +142,8 @@ function BigPatient({ patient, busy, onMove, onOpenNotes }) {
   );
 }
 
-function PatientRow({ patient, busy, onMove, onOpenNotes }) {
+function PatientRow({ patient, busy, onMove, onOpenNotes, onVideo }) {
+  const video = patient.status !== 'done' && patient.appointment?.can_join;
   const { status } = patient;
   const urgent = patient.urgent && status !== 'done';
   return (
@@ -165,7 +175,12 @@ function PatientRow({ patient, busy, onMove, onOpenNotes }) {
             Back to waiting
           </RollButton>
         )}
-        {status === 'waiting' && (
+        {video && (
+          <RollButton type="button" className={urgent ? MAIN_BUTTON : BUTTON} onClick={onVideo}>
+            Open video
+          </RollButton>
+        )}
+        {status === 'waiting' && !video && (
           <RollButton
             type="button"
             className={urgent ? MAIN_BUTTON : BUTTON}
@@ -228,7 +243,7 @@ function Messages({ concerns, onOpen }) {
  * The first page of a doctor: who is in the room, who is next, and what else waits.
  * toCheck: [{ key, label, icon, count }], the pages that a doctor looks at between patients.
  */
-export function TodayPanel({ today, booked, concerns, toCheck, onOpen, onOpenBrief }) {
+export function TodayPanel({ today, booked, concerns, toCheck, onOpen, onOpenBrief, onVideo }) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState(null);
   const [showDone, setShowDone] = useState(false);
@@ -253,6 +268,7 @@ export function TodayPanel({ today, booked, concerns, toCheck, onOpen, onOpenBri
       busy={busyId === patient.intake_id}
       onMove={move}
       onOpenNotes={() => onOpenBrief(patient.intake_id)}
+      onVideo={() => onVideo(patient)}
     />
   );
   const listTitle = () => {

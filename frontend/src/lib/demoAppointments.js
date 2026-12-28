@@ -2,11 +2,14 @@
 // as backend/app/services/appointment_service.py.
 import { addDays } from './appointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
+import { demoVideo } from './demoVideo.js';
 import { checkSafetyLocal } from './safety.js';
 
 const KEY = 'mediflow_demo_appointments_v1';
 const BOOKING_DAYS = 14;
 const MAX_UPCOMING = 3;
+const VIDEO_OPENS_MS = 15 * 60000;
+const VIDEO_CLOSES_MS = 2 * 3600000;
 const ME = 'doc-1'; // the demo clinician is always this doctor
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -36,6 +39,7 @@ function initialState() {
     slot_minutes: 15,
     accepting: true,
     auto_confirm: false,
+    video: false,
   };
   const doctor = (n, name, speciality, department, qualification, languages, own = {}) => ({
     id: `doc-${n}`,
@@ -51,7 +55,7 @@ function initialState() {
   });
   return {
     doctors: [
-      doctor(1, 'Sen', 'General physician', 'general', 'MBBS, MD', 'English, Hindi, Hinglish'),
+      doctor(1, 'Sen', 'General physician', 'general', 'MBBS, MD', 'English, Hindi, Hinglish', { video: true }),
       doctor(2, 'Rao', 'Obstetrics and gynaecology', 'gynaecology', 'MBBS, MS', 'English, Hindi', {
         weekdays: [0, 2, 4],
         slot_minutes: 20,
@@ -65,8 +69,8 @@ function initialState() {
       }),
       doctor(5, 'Nair', 'Oncologist', 'oncology', 'MBBS, MD, DM', 'English, Hindi', { weekdays: [1, 4] }),
       doctor(6, 'Khan', 'Orthopedic surgeon', 'orthopedics', 'MBBS, MS', 'Hindi, Hinglish'),
-      doctor(7, 'Verma', 'Pediatrician', 'pediatrics', 'MBBS, MD', 'English, Hindi, Hinglish'),
-      doctor(8, 'Iyer', 'Dermatologist', 'dermatology', 'MBBS, MD', 'English', { weekdays: [2, 5] }),
+      doctor(7, 'Verma', 'Pediatrician', 'pediatrics', 'MBBS, MD', 'English, Hindi, Hinglish', { video: true }),
+      doctor(8, 'Iyer', 'Dermatologist', 'dermatology', 'MBBS, MD', 'English', { weekdays: [2, 5], video: true }),
       doctor(9, 'Gill', 'ENT surgeon', 'ent', 'MBBS, MS', 'English, Hindi', { weekdays: [0, 3] }),
       doctor(10, 'Joshi', 'Neurologist', 'neurology', 'MBBS, MD, DM', 'English, Hinglish', {
         weekdays: [0, 2, 4],
@@ -147,6 +151,17 @@ function progress(booking, intakes) {
   return { status: past ? 'past' : booking.status };
 }
 
+/** Can the video room be entered now? The status comes from progress(). */
+function videoOpen(booking, status) {
+  const start = Date.parse(booking.starts_at);
+  return Boolean(
+    booking.video &&
+      ['booked', 'form_sent', 'with_doctor'].includes(status) &&
+      Date.now() >= start - VIDEO_OPENS_MS &&
+      Date.now() < start + booking.minutes * 60000 + VIDEO_CLOSES_MS,
+  );
+}
+
 function patientView(state, booking, intakes) {
   const doctor = state.doctors.find((d) => d.id === booking.doctor_id);
   const { status, token = null } = progress(booking, intakes);
@@ -159,6 +174,8 @@ function patientView(state, booking, intakes) {
     day,
     time: timeOf(booking.starts_at),
     reason: booking.reason,
+    video: Boolean(booking.video),
+    can_join: videoOpen(booking, status),
     status,
     token,
     cancelled_by: booking.cancelled_by || null,
@@ -246,6 +263,7 @@ export const demoAppointments = {
         break_start: d.break_start,
         break_end: d.break_end,
         minutes: d.slot_minutes,
+        video: d.video,
         days: Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today, n)).map((day) => ({
           day,
           times: freeTimes(state, d, day, online),
@@ -262,7 +280,7 @@ export const demoAppointments = {
   },
 
   /** desk: how reception books, as { id, via, phone }. The id is empty for the demo patient. */
-  book({ doctor_id, starts_at, reason }, patient, consent, intakes, desk = null) {
+  book({ doctor_id, starts_at, reason, video = false }, patient, consent, intakes, desk = null) {
     const safety = checkSafetyLocal({ main_concern: reason });
     if (safety.escalate) return { booked: false, ...safety };
     if (!consent) throw fail(403, 'Consent is required. You can give it under Privacy & consent.');
@@ -285,6 +303,10 @@ export const demoAppointments = {
     if (!doctor || !freeTimes(state, doctor, day, !desk).some((t) => t.starts_at === starts_at)) {
       throw fail(409, 'This time has just been taken. Please choose another one.');
     }
+    if (video && !doctor.video) {
+      throw fail(409, 'This doctor does not offer video visits. Please choose a visit at the clinic.');
+    }
+    if (video && deskId) throw fail(409, 'This patient has no account, so a video visit is not possible.');
     const booking = {
       id: `apt-${Date.now()}`,
       doctor_id,
@@ -292,6 +314,7 @@ export const demoAppointments = {
       starts_at,
       minutes: doctor.slot_minutes,
       reason,
+      video,
       status: desk || doctor.auto_confirm ? 'booked' : 'requested',
       created_at: new Date().toISOString(),
       ...(desk && { desk_id: deskId, booked_via: desk.via, phone: desk.phone }),
@@ -344,8 +367,8 @@ export const demoAppointments = {
     }
     this.cancel(id, intakes);
     try {
-      const { doctor_id, patient, reason } = old;
-      const reply = this.book({ doctor_id, starts_at, reason }, patient, consent, intakes);
+      const { doctor_id, patient, reason, video } = old;
+      const reply = this.book({ doctor_id, starts_at, reason, video }, patient, consent, intakes);
       return reply.appointment;
     } catch (err) {
       save(before);
@@ -385,6 +408,7 @@ export const demoAppointments = {
             patient: shown ? b.patient : null,
             phone: shown ? (b.desk_id ? b.phone : myPhone) : null,
             status,
+            video: Boolean(b.video),
             booked_via: b.booked_via || null,
             can_cancel:
               ['requested', 'booked'].includes(status) && Date.parse(b.starts_at) > Date.now(),
@@ -467,6 +491,7 @@ export const demoAppointments = {
         minutes: b.minutes,
         patient: isShown(b, consent) ? b.patient : null,
         reason: isShown(b, consent) ? b.reason : null,
+        video: Boolean(b.video),
       }));
   },
 
@@ -519,6 +544,9 @@ export const demoAppointments = {
             patient: isShown(b, consent) ? b.patient : null,
             reason: isShown(b, consent) ? b.reason : null,
             status,
+            video: Boolean(b.video),
+            can_join: isShown(b, consent) && videoOpen(b, status),
+            in_room: isShown(b, consent) && demoVideo.inRoom(b.id),
             booked_via: b.booked_via || null,
             has_account: !b.desk_id,
             can_start: Boolean(
@@ -549,6 +577,24 @@ export const demoAppointments = {
     }
     const { desk_id, patient, phone } = booking;
     return { desk_id, patient, phone, intake_id: formFor(booking, intakes)?.id || null };
+  },
+
+  /** What the video page shows. The room is closed for everybody else and at any other time. */
+  videoRoom(id, consent, intakes) {
+    const state = load();
+    const booking = state.bookings.find((b) => b.id === id);
+    if (!booking?.video) throw fail(404, 'Not found.');
+    const { status, intake_id = null } = progress(booking, intakes);
+    if (!consent || !videoOpen(booking, status)) {
+      throw fail(409, 'The video room of this appointment is not open. It opens 15 minutes before the appointment and closes when the visit is done.');
+    }
+    return {
+      doctor: state.doctors.find((d) => d.id === booking.doctor_id).display_name,
+      patient: booking.patient,
+      time: timeOf(booking.starts_at),
+      reason: booking.reason,
+      intake_id,
+    };
   },
 
   saveHours(hours) {
@@ -624,6 +670,10 @@ export const demoAppointments = {
             starts_at: b.starts_at,
             time: timeOf(b.starts_at),
             doctor: state.doctors.find((d) => d.id === b.doctor_id).display_name,
+            id: b.id,
+            video: Boolean(b.video),
+            in_room: demoVideo.inRoom(b.id),
+            can_join: b.doctor_id === ME && videoOpen(b, row.status === 'waiting' ? 'form_sent' : row.status),
           },
         };
       })

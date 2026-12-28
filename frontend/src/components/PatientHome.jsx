@@ -125,7 +125,12 @@ function TestEvent({ order, today, lang, t, onOpen, onSendResult }) {
   );
 }
 
-const VISIT_LINE = { requested: 'visit_asked', booked: 'visit_booked', form_sent: 'visit_form_sent' };
+const VISIT_LINE = {
+  requested: 'visit_asked',
+  booked: 'visit_booked',
+  form_sent: 'visit_form_sent',
+  with_doctor: 'form_with_doctor',
+};
 
 function formState(form) {
   if (form.escalated || form.workflow_status === 'urgent_stopped') return ['form_urgent', TONES.danger];
@@ -178,7 +183,7 @@ function dayOf(at) {
 }
 
 /** What is next for the patient, day by day, with the notes of the clinic beside it. */
-export function PatientHome({ lang, onNav, onOpenForm, onSendResult }) {
+export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) {
   const t = (key, values) => say(lang, key, values);
   const [data, setData] = useState(null);
 
@@ -246,7 +251,7 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult }) {
       );
     }
     if (event.kind === 'visit') {
-      const { doctor, speciality, status } = event.visit;
+      const { doctor, speciality, status, video, can_join: canJoin } = event.visit;
       return (
         <Event
           key={key}
@@ -254,9 +259,14 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult }) {
           tone={event === nextVisit ? 'next' : 'plain'}
           label={timeLabel(event.time)}
           title={doctor}
-          button={{ label: t('open'), onClick: () => onNav('appointments') }}
+          button={
+            canJoin
+              ? { label: t('video_join_short'), onClick: () => onVideo(event.visit) }
+              : { label: t('open'), onClick: () => onNav('appointments') }
+          }
         >
-          <span lang="en">{speciality}.</span> {t(VISIT_LINE[status])}
+          <span lang="en">{speciality}.</span> {t(VISIT_LINE[status], { token: event.visit.token })}
+          {video && <p>{t(canJoin ? 'visit_video_open' : 'visit_video_soon')}</p>}
         </Event>
       );
     }

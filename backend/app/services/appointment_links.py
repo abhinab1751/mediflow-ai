@@ -8,7 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
-from backend.app.models import Appointment, DoctorHours, IntakeRecord
+from backend.app.models import Appointment, DoctorHours, IntakeRecord, VideoCall
+
+VIDEO_OPENS = timedelta(minutes=15)  # before the appointment
+VIDEO_CLOSES = timedelta(hours=2)  # after its end, because a doctor can be late
+VIDEO_STATUS = ("booked", "form_sent", "with_doctor")
+HERE = timedelta(seconds=30)  # an open video page reports itself every few seconds
 
 
 def clinic_zone() -> ZoneInfo:
@@ -30,6 +35,21 @@ def as_utc(at: datetime) -> datetime:
 
 def clock(at: datetime) -> str:
     return as_utc(at).astimezone(clinic_zone()).strftime("%H:%M")
+
+
+def video_open(appointment: Appointment, status: str) -> bool:
+    """Can the video room be entered now? The status comes from progress_of."""
+    starts_at = as_utc(appointment.starts_at)
+    ends_at = starts_at + timedelta(minutes=appointment.minutes)
+    return (appointment.video and status in VIDEO_STATUS
+            and starts_at - VIDEO_OPENS <= datetime.now(timezone.utc) < ends_at + VIDEO_CLOSES)
+
+
+def patients_in_room(session: Session, appointment_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """The appointments whose patient is in the video room at this moment."""
+    return set(session.scalars(select(VideoCall.appointment_id).where(
+        VideoCall.appointment_id.in_(appointment_ids), VideoCall.patient_entry.is_not(None),
+        VideoCall.patient_seen_at > datetime.now(timezone.utc) - HERE)))
 
 
 def first_forms(session: Session, appointments: list[Appointment]) -> dict[uuid.UUID, uuid.UUID]:
@@ -65,6 +85,8 @@ def booked_times(session: Session, intakes: list[IntakeRecord]) -> dict[uuid.UUI
             "starts_at": as_utc(appointment.starts_at),
             "time": clock(appointment.starts_at),
             "doctor": doctor,
+            "video": appointment.video,
+            "row": appointment,
         }
         for appointment, doctor in rows if appointment.id in forms
     }

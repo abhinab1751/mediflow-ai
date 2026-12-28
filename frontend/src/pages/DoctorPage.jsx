@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { DoctorPhoto, Fact, Languages, WorkingDays } from '../components/DoctorCard.jsx';
+import { DoctorPhoto, Fact, Languages, VideoVisits, WorkingDays } from '../components/DoctorCard.jsx';
 import { PageTitle, PublicLayout, ServerNotice } from '../components/PublicLayout.jsx';
 import { RollButton } from '../components/RollButton.jsx';
 import { TimePicker, findTime } from '../components/TimePicker.jsx';
@@ -91,6 +91,7 @@ export function DoctorPage() {
             )}
             <Languages doctor={doctor} />
             <WorkingDays doctor={doctor} />
+            <VideoVisits doctor={doctor} />
             <Fact label="Hours">
               <span className="text-[15px] text-ink">
                 {timeLabel(doctor.start_time)} to {timeLabel(doctor.end_time)}

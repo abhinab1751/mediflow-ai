@@ -8,6 +8,7 @@ import { pickedTime } from '../lib/pickedTime.js';
 import { DoctorPhoto } from './DoctorCard.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
+import { VideoTag, VisitKind } from './VisitKind.jsx';
 
 const REFRESH_MS = 30000;
 const BUTTON =
@@ -17,7 +18,7 @@ const MAIN_BUTTON =
 const chosen = (on) =>
   on ? 'border-ink bg-active text-ink' : 'border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink';
 
-function AppointmentRow({ row, busy, onCancel, onSendForm }) {
+function AppointmentRow({ row, busy, onCancel, onSendForm, onVideo }) {
   const [asking, setAsking] = useState(false);
   const status = statusOf(row.status);
   return (
@@ -34,6 +35,7 @@ function AppointmentRow({ row, busy, onCancel, onSendForm }) {
             {{ clinic: 'Cancelled by the clinic', rejected: 'Not accepted' }[row.cancelled_by] ||
               status.label}
           </span>
+          <VideoTag row={row} />
         </div>
         <p className="mt-1 break-words text-[13px] text-ink-secondary">“{row.reason}”</p>
         {row.status === 'requested' && (
@@ -55,7 +57,15 @@ function AppointmentRow({ row, busy, onCancel, onSendForm }) {
         )}
         {row.can_send_form && (
           <p className="mt-1.5 text-[12.5px] text-ink">
-            Your appointment is today. Send your health form so the doctor can read it before you go in.
+            Your appointment is today. Send your health form so the doctor can read it before{' '}
+            {row.video ? 'the call' : 'you go in'}.
+          </p>
+        )}
+        {row.video && ['booked', 'form_sent', 'with_doctor'].includes(row.status) && (
+          <p className="mt-1.5 text-[12.5px] text-ink">
+            {row.can_join
+              ? 'The video visit is open. You can join now.'
+              : 'You do not need to come to the clinic. The Join button shows here 15 minutes before the start.'}
           </p>
         )}
         {row.status === 'form_sent' && (
@@ -65,8 +75,13 @@ function AppointmentRow({ row, busy, onCancel, onSendForm }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
+        {row.can_join && (
+          <RollButton type="button" className={MAIN_BUTTON} onClick={() => onVideo(row)}>
+            Join the video visit
+          </RollButton>
+        )}
         {row.can_send_form && (
-          <RollButton type="button" className={MAIN_BUTTON} onClick={() => onSendForm(row.reason)}>
+          <RollButton type="button" className={row.can_join ? BUTTON : MAIN_BUTTON} onClick={() => onSendForm(row.reason)}>
             Fill in the form
           </RollButton>
         )}
@@ -95,7 +110,7 @@ function AppointmentRow({ row, busy, onCancel, onSendForm }) {
   );
 }
 
-export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
+export function AppointmentsPanel({ consentGranted, onSendForm, onChanged, onVideo }) {
   const { showToast } = useToast();
   const [mine, setMine] = useState([]);
   const [doctors, setDoctors] = useState(null);
@@ -105,6 +120,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
   const [startsAt, setStartsAt] = useState(() => pickedTime.get()?.starts_at || null);
   const [department, setDepartment] = useState(null);
   const [day, setDay] = useState(null);
+  const [byVideo, setByVideo] = useState(false);
   const [reason, setReason] = useState('');
   const [urgent, setUrgent] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -146,7 +162,10 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
     setDoctorId(id);
     setDay(null);
     setStartsAt(null);
+    setByVideo(false);
   };
+
+  const video = Boolean(doctor?.video && byVideo);
 
   const today = new Date();
   const live = (row) => !['cancelled', 'past', 'done', 'no_show', 'expired'].includes(row.status) || row.can_send_form;
@@ -166,6 +185,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
         doctor_id: doctorId,
         starts_at: chosenTime.starts_at,
         reason: reason.trim(),
+        video,
       });
       if (reply.booked) {
         const when = `${dayLabel(chosenDay.day)}, ${timeLabel(chosenTime.time)}`;
@@ -176,6 +196,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
         );
         pickedTime.clear();
         setDoctorId(null);
+        setByVideo(false);
         setReason('');
       } else {
         setUrgent(reply);
@@ -202,7 +223,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
 
   const rows = (list) =>
     list.map((row) => (
-      <AppointmentRow key={row.id} row={row} busy={busy} onCancel={cancel} onSendForm={onSendForm} />
+      <AppointmentRow key={row.id} row={row} busy={busy} onCancel={cancel} onSendForm={onSendForm} onVideo={onVideo} />
     ));
 
   return (
@@ -347,6 +368,17 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                     ))}
                   </div>
                 </div>
+                {doctor.video && (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[12.5px] font-medium text-ink">At the clinic or by video?</span>
+                    <VisitKind video={byVideo} onPick={setByVideo} />
+                    {video && (
+                      <span className="text-[12px] text-ink-muted">
+                        You see the doctor on this website. You need a camera, a microphone and a quiet place.
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="appointment_reason" className="text-[12.5px] font-medium text-ink">
                     What is the visit for?
@@ -387,7 +419,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                     disabled={busy || !chosenTime || reason.trim().length < 3}
                   >
                     {chosenTime
-                      ? `Book ${dayLabel(chosenDay.day)}, ${timeLabel(chosenTime.time)}`
+                      ? `Book ${dayLabel(chosenDay.day)}, ${timeLabel(chosenTime.time)}${video ? ', by video' : ''}`
                       : 'Choose a time'}
                   </RollButton>
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">

@@ -48,7 +48,8 @@ def test_the_open_list_has_nothing_private():
     (shown,) = public()
     assert set(shown) == {
         "doctor_id", "name", "speciality", "department", "qualification", "languages", "photo",
-        "weekdays", "start_time", "end_time", "break_start", "break_end", "minutes", "days"}
+        "weekdays", "start_time", "end_time", "break_start", "break_end", "minutes", "video",
+        "days"}
     text = client.get("/public/doctors").text
     for secret in ("private reason", "patient_a", DETAILS["registration_number"],
                    DETAILS["signature"]):

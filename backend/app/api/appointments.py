@@ -21,6 +21,7 @@ class Booking(BaseModel):
     doctor_id: uuid.UUID
     starts_at: AwareDatetime
     reason: str = Field(min_length=3, max_length=300)
+    video: bool = False
 
 
 class NewTime(BaseModel):
@@ -43,6 +44,7 @@ class Hours(BaseModel):
     slot_minutes: int = Field(ge=5, le=60)
     accepting: bool = True
     auto_confirm: bool = False
+    video: bool = False
 
     @model_validator(mode="after")
     def check_times(self):
@@ -97,7 +99,8 @@ def book(
     user: User = Depends(current_patient),
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
-    return service.book(factory, user, data.doctor_id, data.starts_at, data.reason)
+    return service.book(factory, user, data.doctor_id, data.starts_at, data.reason,
+                        video=data.video)
 
 
 @router.post("/appointments/{appointment_id}/cancel")

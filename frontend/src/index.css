@@ -215,6 +215,15 @@ html.dark .roll.bg-action {
   --roll-back-line: var(--danger);
 }
 
+/* Ends a video call */
+.roll.roll-stop {
+  --roll-bg: #b42318;
+  --roll-line: #b42318;
+  --roll-back-bg: #912018;
+  --roll-back-line: #912018;
+  --roll-flash: #f7aca5;
+}
+
 .roll.text-danger {
   --roll-flash: currentColor;
 }
