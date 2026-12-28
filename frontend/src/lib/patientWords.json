@@ -434,6 +434,18 @@
       "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। इसे किसी असली लैब में न ले जाएँ। तबीयत बिगड़े तो टेस्ट का इंतज़ार न करें: 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
       "hinglish": "YEH TEST VERSION HAI AUR JAANKARI BANAWATI HAI. Ise kisi asli lab mein na le jaayein. Tabiyat bigde to test ka intezaar na karein: 112 par call karein ya doctor ko dikhayein."
     },
+    "today_title": { "en": "Your reminders", "hi": "आपके रिमाइंडर", "hinglish": "Aapke reminders" },
+    "today_medicines": { "en": "Medicines for today", "hi": "आज की दवाएँ", "hinglish": "Aaj ki dawaiyan" },
+    "today_medicines_note": {
+      "en": "These times are a guide. If your doctor told you another time, follow that. If you missed a dose, do not take a double dose.",
+      "hi": "ये समय एक अंदाज़ा हैं। अगर आपके डॉक्टर ने कोई और समय बताया है, तो वही मानें। अगर कोई खुराक छूट गई है, तो दोगुनी खुराक न लें।",
+      "hinglish": "Yeh samay ek andaza hain. Agar aapke doctor ne koi aur samay bataya hai, to wahi maanein. Agar koi khuraak chhoot gayi hai, to dugni khuraak na lein."
+    },
+    "checkup_soon": {
+      "en": "Your health check-up ({name}) is on {day} at {time}.",
+      "hi": "आपका हेल्थ चेक-अप ({name}) {day} को है, समय {time}।",
+      "hinglish": "Aapka health check-up ({name}) {day} ko hai, samay {time}."
+    },
     "reminder_title": {
       "en": "Reminder about your tests",
       "hi": "आपके टेस्ट की याद दिलाने के लिए",

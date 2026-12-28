@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bell,
   BookOpen,
   CalendarDays,
   Check,
@@ -26,9 +27,11 @@ import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyCheckups } from '../components/MyCheckups.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { PatientProfile } from '../components/PatientProfile.jsx';
+import { ReminderSettings } from '../components/ReminderSettings.jsx';
 import { PatientSummary } from '../components/PatientSummary.jsx';
 import { MyTests } from '../components/MyTests.jsx';
 import { TestReminders } from '../components/TestReminders.jsx';
+import { TodayReminders } from '../components/TodayReminders.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -465,9 +468,11 @@ export function PatientDashboard() {
             </div>
           )}
 
-          <PatientSummary onOpen={setTab} lang={lang} />
+          <TodayReminders onOpen={setTab} lang={lang} />
 
           <TestReminders lang={lang} orders={testOrders} onOpen={() => setTab('tests')} />
+
+          <PatientSummary onOpen={setTab} lang={lang} />
 
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
             {[
@@ -1258,6 +1263,7 @@ export function PatientDashboard() {
           onOpenConsent={() => setTab('privacy')}
         />
       )}
+      {tab === 'profile' && <ReminderSettings consentGranted={consent.granted} />}
 
       {tab === 'privacy' && (
         <div className="flex flex-col gap-5">
@@ -1304,6 +1310,10 @@ export function PatientDashboard() {
                 Your name, phone, address and health details are kept only in your profile. Doctors see
                 it while your consent is active. Reception sees only your name and phone number, to
                 book for you. No AI reads it.
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Bell className="h-4 w-4 shrink-0 text-ink" />
+                Reminder emails never say what they are about. You can turn them off under Your profile.
               </li>
               <li className="flex items-center gap-2.5">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-ink" />

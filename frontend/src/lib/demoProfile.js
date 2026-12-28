@@ -3,6 +3,7 @@
 import { ageOn, todayText } from './profile.js';
 
 const KEY = 'mediflow_demo_profile_v1';
+const REMINDERS_KEY = 'mediflow_demo_reminders_v1';
 
 export const demoProfile = {
   get() {
@@ -24,5 +25,19 @@ export const demoProfile = {
 
   saveLanguage(language, granted) {
     return this.save({ ...this.get(), language }, granted);
+  },
+
+  reminders() {
+    const all = { appointments: true, tests: true, medicines: true };
+    try {
+      return { ...all, ...JSON.parse(localStorage.getItem(REMINDERS_KEY)) };
+    } catch {
+      return all;
+    }
+  },
+
+  saveReminders(settings) {
+    localStorage.setItem(REMINDERS_KEY, JSON.stringify(settings));
+    return this.reminders();
   },
 };
