@@ -37,6 +37,8 @@ class LLMGateway:
             timeout=settings.llm_timeout_seconds,
             max_retries=settings.llm_max_retries,  # SDK retries with backoff
         )
+        # The SDK repeats failed requests, but not a reply that arrives with no text in it.
+        self.tries = 2 if settings.llm_max_retries else 1
         self._slots = threading.BoundedSemaphore(max_concurrency)
         self._lock = threading.Lock()
         self._day: date | None = None
@@ -55,6 +57,13 @@ class LLMGateway:
     def complete(self, prompt: str | list[dict[str, str]]) -> str:
         """Send one prompt, or a list of chat messages. Never log the prompt or the reply."""
         messages = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
+        for _ in range(self.tries):
+            if text := self._ask(messages):
+                return text
+        raise self._fail("empty", "The AI service returned no answer. Try again in a minute.", 502)
+
+    def _ask(self, messages: list[dict[str, str]]) -> str | None:
+        """One request. Returns None when the reply has no text."""
         self._spend_budget()
         started = time.monotonic()
         try:
@@ -79,7 +88,15 @@ class LLMGateway:
         choices = getattr(response, "choices", None)
         text = choices[0].message.content if choices else None
         if not text or not text.strip():
-            raise self._fail("empty", "The AI service returned no answer.", 502)
+            # openrouter/free picks a model by itself, so log which one really answered.
+            error = getattr(response, "error", None)
+            logger.warning(
+                "llm status=empty answered_by=%s finish_reason=%s error_code=%s",
+                getattr(response, "model", None),
+                getattr(choices[0], "finish_reason", None) if choices else None,
+                error.get("code") if isinstance(error, dict) else None,
+            )
+            return None
 
         usage = getattr(response, "usage", None)
         logger.info(

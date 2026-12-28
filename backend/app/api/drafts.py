@@ -15,10 +15,13 @@ from backend.app.services.summary_service import generate_draft, view
 
 router = APIRouter(tags=["drafts"])
 
+# "Thinking" can use up the whole answer and leave it empty. These tasks do not need it.
+NO_THINKING = {"extra_body": {"reasoning": {"enabled": False}}}
+
 
 @lru_cache
 def _gateway() -> LLMGateway:
-    return LLMGateway(get_settings())
+    return LLMGateway(get_settings(), request_options=NO_THINKING)
 
 
 def get_gateway() -> LLMGateway:
