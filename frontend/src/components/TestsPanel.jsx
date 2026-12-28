@@ -32,6 +32,7 @@ function OrderRows({ rows, onOpen }) {
             {row.lab ? row.lab.name : 'any lab'}
             {isToDo(row) && row.desk_phone && ` · No account, call ${row.desk_phone}`}
             {isToDo(row) && row.reminder && ` · Reminded ${dayLabel(row.reminded_day)}`}
+            {isToDo(row) && row.remind_day && ` · Patient asked for a reminder on ${dayLabel(row.remind_day)}`}
           </span>
         </span>
         <span className={className}>{label}</span>

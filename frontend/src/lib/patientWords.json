@@ -480,6 +480,236 @@
       "en": "Open your tests",
       "hi": "अपने टेस्ट देखें",
       "hinglish": "Apne test dekhein"
+    },
+    "ask_title": {
+      "en": "Write to the clinic",
+      "hi": "क्लिनिक को लिखें",
+      "hinglish": "Clinic ko likhein"
+    },
+    "ask_intro": {
+      "en": "Write in your own words, in English, Hindi or Hinglish. The assistant can change an appointment, set a test reminder, or send a health message to the doctors. It gives no medical advice.",
+      "hi": "अपने शब्दों में लिखें: हिंदी, Hinglish या अंग्रेज़ी में। असिस्टेंट अपॉइंटमेंट बदल सकता है, टेस्ट का रिमाइंडर लगा सकता है, या सेहत से जुड़ा संदेश डॉक्टरों को भेज सकता है। यह इलाज की सलाह नहीं देता।",
+      "hinglish": "Apne shabdon mein likhein: Hindi, Hinglish ya English mein. Assistant appointment badal sakta hai, test ka reminder laga sakta hai, ya sehat se juda message doctors ko bhej sakta hai. Yeh ilaaj ki salah nahi deta."
+    },
+    "ask_ai_note": {
+      "en": "AI reads your message to find out what it is about. If the message is about your health, it is saved and the doctors here can read it. The rest of this chat is not saved.",
+      "hi": "आपका संदेश किस बारे में है, यह समझने के लिए AI उसे पढ़ता है। अगर संदेश सेहत के बारे में है, तो वह सेव होता है और यहाँ के डॉक्टर उसे पढ़ सकते हैं। बाकी बातचीत सेव नहीं होती।",
+      "hinglish": "Aapka message kis baare mein hai, yeh samajhne ke liye AI use padhta hai. Agar message sehat ke baare mein hai, to woh save hota hai aur yahan ke doctor use padh sakte hain. Baaki baatcheet save nahi hoti."
+    },
+    "ask_emergency": {
+      "en": "In an emergency, do not write here. Call 112.",
+      "hi": "इमरजेंसी में यहाँ न लिखें। 112 पर कॉल करें।",
+      "hinglish": "Emergency mein yahan na likhein. 112 par call karein."
+    },
+    "ask_placeholder": {
+      "en": "Write your message",
+      "hi": "अपना संदेश लिखें",
+      "hinglish": "Apna message likhein"
+    },
+    "ask_send": {
+      "en": "Send",
+      "hi": "भेजें",
+      "hinglish": "Bhejein"
+    },
+    "ask_visit": {
+      "en": "Change an appointment",
+      "hi": "अपॉइंटमेंट बदलना है",
+      "hinglish": "Appointment badalna hai"
+    },
+    "ask_test": {
+      "en": "I could not do a test",
+      "hi": "टेस्ट नहीं हो पाया",
+      "hinglish": "Test nahi ho paya"
+    },
+    "ask_waiting": {
+      "en": "Reading your message. If you feel very unwell, do not wait: call 112.",
+      "hi": "आपका संदेश पढ़ा जा रहा है। तबीयत बहुत खराब हो तो इंतज़ार न करें, 112 पर कॉल करें।",
+      "hinglish": "Aapka message padha ja raha hai. Tabiyat bahut kharab ho to intezaar na karein, 112 par call karein."
+    },
+    "ask_failed": {
+      "en": "This message could not be sent. Try again, or call the clinic. If you feel very unwell, call 112.",
+      "hi": "यह संदेश नहीं भेजा जा सका। फिर से कोशिश करें या क्लिनिक को फ़ोन करें। तबीयत बहुत खराब हो तो 112 पर कॉल करें।",
+      "hinglish": "Yeh message nahi bheja ja saka. Phir se koshish karein ya clinic ko phone karein. Tabiyat bahut kharab ho to 112 par call karein."
+    },
+    "ask_again": {
+      "en": "Try again",
+      "hi": "फिर से भेजें",
+      "hinglish": "Phir se bhejein"
+    },
+    "ask_consent": {
+      "en": "To use the assistant, first give your consent under Privacy & consent. Urgent warning signs are checked even without it.",
+      "hi": "असिस्टेंट के लिए पहले Privacy & consent पेज पर अपनी सहमति दें। गंभीर लक्षणों की जाँच इसके बिना भी होती है।",
+      "hinglish": "Assistant ke liye pehle Privacy & consent page par apni sehmati dein. Gambhir lakshanon ki jaanch iske bina bhi hoti hai."
+    },
+    "ask_sent": {
+      "en": "Your message was sent to the doctors here. The assistant cannot give medical advice. The doctor's answer will appear on this page. If you feel worse, do not wait: call 112 or see a doctor.",
+      "hi": "आपका संदेश यहाँ के डॉक्टरों को भेज दिया गया है। असिस्टेंट इलाज की सलाह नहीं दे सकता। डॉक्टर का जवाब इसी पेज पर दिखेगा। तबीयत बिगड़े तो इंतज़ार न करें: 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
+      "hinglish": "Aapka message yahan ke doctors ko bhej diya gaya hai. Assistant ilaaj ki salah nahi de sakta. Doctor ka jawab isi page par dikhega. Tabiyat bigde to intezaar na karein: 112 par call karein ya doctor ko dikhayein."
+    },
+    "ask_sent_urgent": {
+      "en": "The doctors here can also see your message, but do not wait for their answer.",
+      "hi": "यहाँ के डॉक्टर भी आपका संदेश देख सकते हैं, लेकिन उनके जवाब का इंतज़ार न करें।",
+      "hinglish": "Yahan ke doctor bhi aapka message dekh sakte hain, lekin unke jawab ka intezaar na karein."
+    },
+    "ask_not_run": {
+      "en": "One of our two safety checks could not run, so we cannot say whether this is urgent. If you feel very unwell or are worried, call 112 or see a doctor now.",
+      "hi": "हमारी दो में से एक सुरक्षा जाँच नहीं हो सकी, इसलिए हम नहीं कह सकते कि यह कितना गंभीर है। तबीयत बहुत खराब हो या चिंता हो, तो अभी 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
+      "hinglish": "Hamari do mein se ek suraksha jaanch nahi ho saki, isliye hum nahi keh sakte ki yeh kitna gambhir hai. Tabiyat bahut kharab ho ya chinta ho, to abhi 112 par call karein ya doctor ko dikhayein."
+    },
+    "ask_form": {
+      "en": "Fill in the health form",
+      "hi": "हेल्थ फ़ॉर्म भरें",
+      "hinglish": "Health form bharein"
+    },
+    "ask_unclear": {
+      "en": "The assistant did not understand this. What is it about?",
+      "hi": "असिस्टेंट यह नहीं समझ पाया। यह किस बारे में है?",
+      "hinglish": "Assistant yeh nahi samajh paya. Yeh kis baare mein hai?"
+    },
+    "ask_unclear_health": {
+      "en": "If you feel unwell, press the button for the doctors. In an emergency, call 112.",
+      "hi": "तबीयत ठीक न हो तो डॉक्टरों वाला बटन दबाएँ। इमरजेंसी में 112 पर कॉल करें।",
+      "hinglish": "Tabiyat theek na ho to doctors wala button dabayein. Emergency mein 112 par call karein."
+    },
+    "ask_to_doctor": {
+      "en": "My health: send it to the doctors",
+      "hi": "मेरी सेहत: डॉक्टरों को भेजें",
+      "hinglish": "Meri sehat: doctors ko bhejein"
+    },
+    "ask_no_visit": {
+      "en": "You have no coming appointment that can be changed. You can book one under Appointments.",
+      "hi": "आपका आगे का कोई ऐसा अपॉइंटमेंट नहीं है जिसे बदला जा सके। Appointments पेज पर नया बुक कर सकते हैं।",
+      "hinglish": "Aapka aage ka koi aisa appointment nahi hai jise badla ja sake. Appointments page par naya book kar sakte hain."
+    },
+    "ask_open_visits": {
+      "en": "Open Appointments",
+      "hi": "Appointments खोलें",
+      "hinglish": "Appointments kholein"
+    },
+    "ask_times": {
+      "en": "These times are free. Choose one:",
+      "hi": "ये समय खाली हैं। एक चुनें:",
+      "hinglish": "Yeh samay khaali hain. Ek chunein:"
+    },
+    "ask_other_times": {
+      "en": "The time you asked for is not free. These are:",
+      "hi": "आपने जो समय माँगा था वह खाली नहीं है। ये समय खाली हैं:",
+      "hinglish": "Aapne jo samay maanga tha woh khaali nahi hai. Yeh samay khaali hain:"
+    },
+    "ask_no_times": {
+      "en": "This doctor has no free times online in the next 14 days. Please call the clinic.",
+      "hi": "अगले 14 दिनों में इस डॉक्टर का कोई ऑनलाइन समय खाली नहीं है। कृपया क्लिनिक को फ़ोन करें।",
+      "hinglish": "Agle 14 dinon mein is doctor ka koi online samay khaali nahi hai. Please clinic ko phone karein."
+    },
+    "ask_more": {
+      "en": "Another day is also possible. Just write it, such as “Friday evening”.",
+      "hi": "कोई और दिन भी हो सकता है। बस लिख दें, जैसे “शुक्रवार शाम”।",
+      "hinglish": "Koi aur din bhi ho sakta hai. Bas likh dein, jaise “Friday shaam”."
+    },
+    "ask_move": {
+      "en": "Change it to {day}, {time}?",
+      "hi": "इसे {day}, {time} कर दें?",
+      "hinglish": "Ise {day}, {time} kar dein?"
+    },
+    "ask_move_wait": {
+      "en": "This doctor accepts each booking first. Your old time is given up now, and the doctor can still say no to the new one.",
+      "hi": "ये डॉक्टर हर बुकिंग को पहले मंज़ूर करते हैं। आपका पुराना समय अभी छूट जाएगा, और नए समय के लिए डॉक्टर मना भी कर सकते हैं।",
+      "hinglish": "Yeh doctor har booking ko pehle manzoor karte hain. Aapka purana samay abhi chhoot jayega, aur naye samay ke liye doctor mana bhi kar sakte hain."
+    },
+    "ask_yes_move": {
+      "en": "Yes, change it",
+      "hi": "हाँ, बदल दें",
+      "hinglish": "Haan, badal dein"
+    },
+    "ask_back": {
+      "en": "No, go back",
+      "hi": "नहीं, वापस जाएँ",
+      "hinglish": "Nahi, wapas jaayein"
+    },
+    "ask_moved": {
+      "en": "Done. Your appointment with {doctor} is now on {day} at {time}.",
+      "hi": "हो गया। {doctor} के साथ आपका अपॉइंटमेंट अब {day} को है, समय {time}।",
+      "hinglish": "Ho gaya. {doctor} ke saath aapka appointment ab {day} ko hai, samay {time}."
+    },
+    "ask_moved_wait": {
+      "en": "{doctor} was asked for {day}, {time}. The answer will appear under Appointments.",
+      "hi": "{doctor} से {day}, {time} का समय माँगा गया है। जवाब Appointments पेज पर दिखेगा।",
+      "hinglish": "{doctor} se {day}, {time} ka samay maanga gaya hai. Jawab Appointments page par dikhega."
+    },
+    "ask_cancel": {
+      "en": "Cancel this appointment",
+      "hi": "यह अपॉइंटमेंट रद्द करें",
+      "hinglish": "Yeh appointment cancel karein"
+    },
+    "ask_cancel_sure": {
+      "en": "Cancel it without a new time?",
+      "hi": "नया समय लिए बिना रद्द कर दें?",
+      "hinglish": "Naya samay liye bina cancel kar dein?"
+    },
+    "ask_yes_cancel": {
+      "en": "Yes, cancel it",
+      "hi": "हाँ, रद्द करें",
+      "hinglish": "Haan, cancel karein"
+    },
+    "ask_cancelled": {
+      "en": "Your appointment with {doctor} is cancelled.",
+      "hi": "{doctor} के साथ आपका अपॉइंटमेंट रद्द हो गया है।",
+      "hinglish": "{doctor} ke saath aapka appointment cancel ho gaya hai."
+    },
+    "ask_no_test": {
+      "en": "You have no test to do now.",
+      "hi": "अभी आपको कोई टेस्ट नहीं कराना है।",
+      "hinglish": "Abhi aapko koi test nahi karana hai."
+    },
+    "ask_test_due": {
+      "en": "{tests}: your doctor asked for this by {day}.",
+      "hi": "{tests}: डॉक्टर ने इसे {day} तक कराने को कहा था।",
+      "hinglish": "{tests}: doctor ne ise {day} tak karane ko kaha tha."
+    },
+    "ask_remind": {
+      "en": "On which day should we remind you?",
+      "hi": "किस दिन याद दिलाएँ?",
+      "hinglish": "Kis din yaad dilayein?"
+    },
+    "ask_remind_set": {
+      "en": "We will remind you on {day}.",
+      "hi": "{day} को आपको याद दिलाया जाएगा।",
+      "hinglish": "{day} ko aapko yaad dilaya jayega."
+    },
+    "ask_remind_late": {
+      "en": "Try not to wait longer than your doctor asked. If you feel worse, do not wait for the test: call 112 or see a doctor.",
+      "hi": "कोशिश करें कि डॉक्टर के बताए दिन से ज़्यादा देर न हो। तबीयत बिगड़े तो टेस्ट का इंतज़ार न करें: 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
+      "hinglish": "Koshish karein ki doctor ke bataye din se zyada der na ho. Tabiyat bigde to test ka intezaar na karein: 112 par call karein ya doctor ko dikhayein."
+    },
+    "ask_emails_off": {
+      "en": "Your emails about tests are off, so you will only see it here. You can turn them on under Your profile.",
+      "hi": "टेस्ट के ईमेल बंद हैं, इसलिए रिमाइंडर सिर्फ़ यहाँ दिखेगा। Your profile पेज पर इन्हें चालू कर सकते हैं।",
+      "hinglish": "Test ke email band hain, isliye reminder sirf yahan dikhega. Your profile page par inhe chalu kar sakte hain."
+    },
+    "ask_mine": {
+      "en": "Your messages to the doctors",
+      "hi": "डॉक्टरों को आपके संदेश",
+      "hinglish": "Doctors ko aapke messages"
+    },
+    "ask_mine_failed": {
+      "en": "Your messages could not be loaded.",
+      "hi": "आपके संदेश लोड नहीं हो सके।",
+      "hinglish": "Aapke messages load nahi ho sake."
+    },
+    "ask_unread": {
+      "en": "Sent on {day}. No doctor has read it yet.",
+      "hi": "{day} को भेजा गया। अभी किसी डॉक्टर ने नहीं पढ़ा है।",
+      "hinglish": "{day} ko bheja gaya. Abhi kisi doctor ne nahi padha hai."
+    },
+    "ask_read": {
+      "en": "{doctor} read this on {day}.",
+      "hi": "{doctor} ने इसे {day} को पढ़ा।",
+      "hinglish": "{doctor} ne ise {day} ko padha."
+    },
+    "ask_answer": {
+      "en": "The doctor's answer:",
+      "hi": "डॉक्टर का जवाब:",
+      "hinglish": "Doctor ka jawab:"
     }
   },
   "phrases": {

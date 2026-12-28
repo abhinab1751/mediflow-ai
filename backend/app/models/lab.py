@@ -47,3 +47,8 @@ class TestOrder(Base):
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
     reminder: Mapped[str | None] = mapped_column(String(400))  # the newest one, approved by the doctor
     reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The day on which the patient asked to be reminded again, and when they asked.
+    remind_day: Mapped[date | None] = mapped_column(Date)
+    remind_asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When reception called the patient about a late test.
+    called_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -23,6 +23,12 @@ class Booking(BaseModel):
     reason: str = Field(min_length=3, max_length=300)
 
 
+class NewTime(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    starts_at: AwareDatetime
+
+
 class Hours(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -101,6 +107,16 @@ def cancel(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
     return service.cancel_mine(factory, user, appointment_id)
+
+
+@router.post("/appointments/{appointment_id}/move")
+def move(
+    appointment_id: uuid.UUID,
+    data: NewTime,
+    user: User = Depends(current_patient),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return service.move(factory, user, appointment_id, data.starts_at)
 
 
 @router.get("/review/schedule")

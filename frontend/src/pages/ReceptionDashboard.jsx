@@ -11,11 +11,12 @@ const TITLES = { book: 'New booking', day: 'Appointments' };
 /** For the people at the desk. It shows names, phone numbers and times, and nothing medical. */
 export function ReceptionDashboard() {
   const [tab, setTab] = useState('book');
-  const [calls, setCalls] = useState(0); // patients to call because the clinic cancelled
+  const [calls, setCalls] = useState(0); // patients to call: the clinic cancelled, or they missed something
 
   const count = useCallback(async () => {
     try {
-      setCalls((await api.receptionDay()).to_call.length);
+      const { to_call, missed } = await api.receptionDay();
+      setCalls(to_call.length + missed.length);
     } catch {
       // Keep the last number. The Appointments page itself says when it cannot load.
     }

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.api.deps import current_clinician, current_patient
 from backend.app.db.session import get_session_factory
 from backend.app.models import User
-from backend.app.schemas.lab import LabIn, OrderIn, RemindIn, StepIn
+from backend.app.schemas.lab import LabIn, OrderIn, RemindIn, RemindMeIn, StepIn
 from backend.app.services import lab_service as service
 
 router = APIRouter(tags=["tests"])
@@ -19,6 +19,16 @@ def my_orders(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> list[dict]:
     return service.my_orders(factory, user)
+
+
+@router.post("/test-orders/{order_id}/remind-me")
+def remind_me(
+    order_id: uuid.UUID,
+    data: RemindMeIn,
+    user: User = Depends(current_patient),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return service.remind_me(factory, user, order_id, data.day)
 
 
 @router.get("/review/labs")

@@ -285,6 +285,63 @@ def _locked(session: Session, appointment_id: uuid.UUID) -> Appointment | None:
         select(Appointment).where(Appointment.id == appointment_id).with_for_update())
 
 
+def move(factory: sessionmaker[Session], patient: User, appointment_id: uuid.UUID,
+         starts_at: datetime) -> dict:
+    """Another time with the same doctor. The old time is only given up when the new one is saved.
+
+    The new one follows the same rules as any booking, so the doctor may have to accept it first.
+    """
+    try:
+        with factory.begin() as session:
+            row = _locked(session, appointment_id)
+            if row is None or row.patient_id != patient.id:
+                raise HTTPException(*NOT_FOUND)
+            if not _patient_views(session, [row])[0]["can_cancel"]:
+                raise HTTPException(409, "This appointment can no longer be changed here. "
+                                         "Please call the clinic.")
+            row.status, row.cancelled_by = "cancelled", "patient"
+            session.flush()
+            problem, new = _book(session, patient, row.doctor_id, as_utc(starts_at), row.reason,
+                                 None, None)
+            if problem:
+                raise HTTPException(*problem)  # this also undoes the line above
+            audit(session, patient.id, "appointment.move", new.id)
+            return _patient_views(session, [new])[0]
+    except (HTTPException, IntegrityError) as failed:
+        with factory.begin() as session:
+            audit(session, patient.id, "appointment.move", appointment_id, "denied")
+        if isinstance(failed, IntegrityError):  # someone else took the time at the same moment
+            raise HTTPException(*TAKEN) from None
+        raise
+
+
+def times_to_move(session: Session, patient: User) -> list[dict]:
+    """The patient's coming appointments, each with the days on which it could be instead."""
+    rows = list(session.scalars(
+        select(Appointment).where(Appointment.patient_id == patient.id,
+                                  Appointment.status.in_(("requested", "booked")),
+                                  Appointment.starts_at > datetime.now(timezone.utc))
+        .order_by(Appointment.starts_at)))
+    views = {view["id"]: view for view in _patient_views(session, rows)}
+    rows = [row for row in rows if views[str(row.id)]["can_cancel"]]
+    first = clinic_day()
+    found = []
+    for row in rows:
+        hours = session.get(DoctorHours, row.doctor_id)
+        # Only one appointment a day is allowed, so the days of the others are left out.
+        others = {clinic_day(as_utc(other.starts_at)) for other in rows if other is not row}
+        days = [day for n in range(BOOKING_DAYS)
+                if (day := first + timedelta(days=n)) not in others]
+        taken = _taken(session, [row.doctor_id], first, days[-1])[row.doctor_id] if days else []
+        found.append({
+            **{key: views[str(row.id)][key] for key in ("id", "doctor", "day", "time", "status")},
+            "needs_answer": not hours.auto_confirm,
+            "days": [(day, [{"starts_at": at, "day": day.isoformat(), "time": clock(at)}
+                            for at in _free(hours, day, taken)]) for day in days],
+        })
+    return found
+
+
 def _show(value: time | None) -> str | None:
     return value.strftime("%H:%M") if value else None
 

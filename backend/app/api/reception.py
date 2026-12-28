@@ -1,5 +1,6 @@
 import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session, sessionmaker
@@ -83,3 +84,13 @@ def told(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
     return service.told(factory, staff, appointment_id)
+
+
+@router.post("/missed/{kind}/{item_id}/called")
+def called(
+    kind: Literal["visit", "test"],
+    item_id: uuid.UUID,
+    staff: User = Depends(current_reception),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    return service.called(factory, staff, kind, item_id)

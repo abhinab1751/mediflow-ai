@@ -1,7 +1,7 @@
 """Tests a doctor orders, the clinic's own list of labs, and the results. No AI takes part."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from backend.app.services.prescription_service import (
 from backend.app.services.profile_service import for_desk, for_doctor
 
 MAX_LISTED = 200  # newest orders on the doctor's page
+REMIND_DAYS = 14  # how far ahead a patient can ask for a new reminder
 
 
 def _lab_view(lab: Lab) -> dict:
@@ -88,6 +89,8 @@ def _views(session: Session, orders: list[TestOrder]) -> list[dict]:
             "reminder": order.reminder,
             "reminded_day": clinic_day(as_utc(order.reminded_at)).isoformat()
             if order.reminded_at else None,
+            # The patient asked to be reminded on this day.
+            "remind_day": order.remind_day.isoformat() if order.remind_day else None,
             # Only for a patient without an account, who sees nothing here and must be called.
             "desk_phone": phones.get(order.patient_id),
             "results": [{"report_id": str(r.id), "title": r.title, "status": r.status,
@@ -279,6 +282,36 @@ def my_orders(factory: sessionmaker[Session], patient: User) -> list[dict]:
     with factory.begin() as session:
         audit(session, patient.id, "test_order.mine")
         return orders_of(session, patient.id)
+
+
+def to_do(session: Session, patient_id: uuid.UUID) -> list[dict]:
+    """The tests that the patient still has to do, the most urgent first."""
+    orders = waiting_for_result(session, _of_patient(session, patient_id))
+    return sorted(_views(session, orders), key=lambda view: view["due_day"])
+
+
+def remind_me(factory: sessionmaker[Session], patient: User, order_id: uuid.UUID,
+              day: date) -> dict:
+    """The patient chooses a day for one more reminder. The doctor's own last day stays."""
+    problem, result, today = None, None, clinic_day()
+    with factory.begin() as session:
+        row = session.scalar(select(TestOrder).where(TestOrder.id == order_id).with_for_update())
+        if row is None or row.patient_id != patient.id:
+            problem = NOT_FOUND
+        elif not has_consent(session, patient.id):
+            problem = (403, "Consent is required. You can give it under Privacy & consent.")
+        elif not waiting_for_result(session, [row]):
+            problem = (409, "This test no longer waits for a result, so no reminder is needed.")
+        elif not today < day <= today + timedelta(days=REMIND_DAYS):
+            problem = (422, f"Please choose a day within the next {REMIND_DAYS} days.")
+        else:
+            row.remind_day, row.remind_asked_at = day, datetime.now(timezone.utc)
+            session.flush()
+            result = _views(session, [row])[0]
+        audit(session, patient.id, "test_order.remind_me", order_id, "denied" if problem else "ok")
+    if problem:
+        raise HTTPException(*problem)
+    return result
 
 
 def open_order_problem(session: Session, patient: User,

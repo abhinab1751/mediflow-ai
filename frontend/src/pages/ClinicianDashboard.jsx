@@ -12,6 +12,7 @@ import {
   HeartPulse,
   History,
   Info,
+  MessageCircle,
   Plus,
   Search,
   Trash2,
@@ -25,6 +26,7 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
+import { ConcernsPanel } from '../components/ConcernsPanel.jsx';
 import { DoctorProfile } from '../components/DoctorProfile.jsx';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
@@ -35,6 +37,7 @@ import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
+import { useConcerns } from '../lib/concerns.js';
 import { EMPTY_NOTES } from '../lib/doctorNotes.js';
 import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
@@ -62,9 +65,10 @@ export function ClinicianDashboard() {
   const booked = useBookedCounts();
   const testOrders = useTestOrders();
   const checkups = useClinicCheckups();
+  const concerns = useConcerns();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [briefId, setBriefId] = useState(null); // the intake shown in the brief
-  const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule
+  const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule | concerns
 
   const [notes, setNotes] = useState(EMPTY_NOTES); // the doctor's short notes for this patient, never saved
 
@@ -133,6 +137,7 @@ export function ClinicianDashboard() {
     if (next === 'today') today.reload();
     booked.reload();
     if (next === 'tests') testOrders.reload();
+    if (next === 'concerns') concerns.reload();
     if (next === 'checkups') checkups.reload();
     if (next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
@@ -303,6 +308,7 @@ export function ClinicianDashboard() {
       icon: Users,
       count: today.patients.filter((p) => p.status !== 'done').length,
     },
+    { key: 'concerns', label: 'Patient messages', icon: MessageCircle, count: concerns.unread },
     { key: 'schedule', label: 'Appointments', icon: CalendarDays, count: booked.today + booked.later + booked.requests },
     { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkups.booked },
     { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.toRead },
@@ -316,6 +322,7 @@ export function ClinicianDashboard() {
 
   const titles = {
     today: "Today's patients",
+    concerns: 'Patient messages',
     schedule: 'Your appointments',
     checkups: 'Health check-ups',
     brief: 'Patient brief',
@@ -369,7 +376,7 @@ export function ClinicianDashboard() {
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{briefFrom === 'schedule' ? 'Back to appointments' : <>Back to today&apos;s patients</>}</span>
+            <span>{briefFrom === 'schedule' ? 'Back to appointments' : briefFrom === 'concerns' ? 'Back to messages' : <>Back to today&apos;s patients</>}</span>
           </RollButton>
         ) : tab === 'report_detail' ? (
           <RollButton
@@ -388,6 +395,7 @@ export function ClinicianDashboard() {
               today.reload();
               booked.reload();
               testOrders.reload();
+              concerns.reload();
             }}
             className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
           >
@@ -410,6 +418,26 @@ export function ClinicianDashboard() {
             Show today&apos;s patients
           </span>
         </button>
+      )}
+
+      {tab !== 'concerns' && concerns.urgent > 0 && (
+        <button
+          type="button"
+          onClick={() => handleNav('concerns')}
+          className="print:hidden flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-left text-[13px] font-medium text-danger"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            {concerns.urgent === 1
+              ? '1 urgent message from a patient was not read yet.'
+              : `${concerns.urgent} urgent messages from patients were not read yet.`}{' '}
+            Show patient messages
+          </span>
+        </button>
+      )}
+
+      {tab === 'concerns' && (
+        <ConcernsPanel concerns={concerns} onOpenBrief={(intakeId) => openBrief(intakeId, 'concerns')} />
       )}
 
       {tab === 'today' && (

@@ -3,6 +3,7 @@ from backend.app.models.appointment import Appointment, DoctorHours
 from backend.app.models.base import Base
 from backend.app.models.checkup import CheckupBooking
 from backend.app.models.checkup_price import CheckupPrice
+from backend.app.models.concern import PatientConcern
 from backend.app.models.desk_patient import DeskPatient
 from backend.app.models.draft import DraftSummary, ReviewAction
 from backend.app.models.handover import Handover
@@ -22,7 +23,8 @@ __all__ = [
     "Appointment", "AuditEvent", "Base", "CheckupBooking", "CheckupPrice", "ConsentRecord",
     "DeskPatient", "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
-    "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary", "Prescriber", "Prescription",
+    "PatientConcern", "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary",
+    "Prescriber", "Prescription",
     "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "TestOrder",
     "User", "Visit", "WorkflowRun",
 ]

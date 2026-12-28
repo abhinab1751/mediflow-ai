@@ -59,7 +59,7 @@ class Appointment(Base):
     # walk_in or phone when a receptionist booked it. Empty when the patient did it online.
     booked_via: Mapped[str | None] = mapped_column(String(10))
     booked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
-    # When reception told a patient without an account that the clinic had cancelled.
+    # When reception called: the clinic had cancelled (without an account), or the patient missed it.
     told_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())

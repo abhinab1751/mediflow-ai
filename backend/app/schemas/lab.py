@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -57,6 +58,12 @@ class RemindIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: Line(5, 400)
+
+
+class RemindMeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
 
 
 class StepIn(BaseModel):
