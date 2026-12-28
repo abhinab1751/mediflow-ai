@@ -7,6 +7,7 @@ import { DEPARTMENTS, findDepartment, languageList, nextDay } from '../lib/depar
 import { pickedTime } from '../lib/pickedTime.js';
 import { ClinicIcon } from './ClinicIcon.jsx';
 import { ServerNotice } from './PublicLayout.jsx';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const DAYS = 4;
@@ -43,8 +44,8 @@ export function BookingCard({ doctors, failed, onRetry }) {
     return failed ? (
       <ServerNotice failed onRetry={onRetry} what="The free times" />
     ) : (
-      <div className={`${CARD} flex min-h-[440px] items-center justify-center text-[14.5px] text-ink-secondary`}>
-        Loading free times…
+      <div className={`${CARD} min-h-[440px]`}>
+        <Loading rows={4} label="Loading free times…" />
       </div>
     );
   }

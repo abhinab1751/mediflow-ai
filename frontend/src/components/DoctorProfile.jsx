@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { Loading } from './EmptyState.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
 
 /** The doctor's own page. The same details are printed on prescriptions. */
@@ -27,6 +28,6 @@ export function DoctorProfile({ onSaved }) {
       </p>
     );
   }
-  if (details === undefined) return <p className="text-[13px] text-ink-secondary">Loading…</p>;
+  if (details === undefined) return <Loading card />;
   return <PrescriberForm key={details ? 'saved' : 'new'} details={details} onSaved={load} />;
 }

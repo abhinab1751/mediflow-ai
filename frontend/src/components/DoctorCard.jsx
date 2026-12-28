@@ -2,20 +2,18 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { WEEKDAYS, dayLabel, timeLabel } from '../lib/appointments.js';
 import { languageList, nextDay } from '../lib/departments.js';
+import { initials } from '../lib/utils.js';
 import { RollButton } from './RollButton.jsx';
 
-/** The first letter of the last name: "Dr Demo Sen" gives S. */
-const initial = (name) => (name || '').trim().split(/\s+/).at(-1).charAt(0).toUpperCase();
-
-/** Without a photo: the doctor's initial. */
+/** A photo, or the initials: "Dr Demo Sen" gives DS. doctor can be anyone with a name. */
 export function DoctorPhoto({ doctor, className }) {
-  const shape = `shrink-0 rounded-2xl border border-line ${className}`;
+  const shape = `shrink-0 rounded-2xl border border-line-strong ${className}`;
   if (doctor.photo) {
     return <img src={doctor.photo} alt={doctor.name} className={`${shape} object-cover`} />;
   }
   return (
     <span aria-hidden="true" className={`${shape} [container-type:size] inline-flex items-center justify-center bg-active text-ink`}>
-      <span className="font-serif text-[48cqh] leading-none">{initial(doctor.name)}</span>
+      <span className="font-serif text-[42cqh] leading-none tracking-[-0.02em]">{initials(doctor.name)}</span>
     </span>
   );
 }

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, Check } from 'lucide-react';
+import { AlertTriangle, Check } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
 import { DEPARTMENTS, languageList, nextDay } from '../lib/departments.js';
 import { pickedTime } from '../lib/pickedTime.js';
+import { DoctorPhoto } from './DoctorCard.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000;
@@ -218,12 +220,13 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
         {upcoming.length ? (
           rows(upcoming)
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <CalendarDays className="h-5 w-5 text-ink-muted" />
-            <p className="text-[13px] text-ink-secondary">
-              {doctors ? 'You have no upcoming appointments.' : failed ? 'Not available.' : 'Loading…'}
-            </p>
-          </div>
+          <EmptyState
+            loaded={Boolean(doctors)}
+            failed={failed}
+            icon="calendar"
+            title="You have no upcoming appointments"
+            text="Choose a department below to see who is free."
+          />
         )}
       </section>
 
@@ -285,9 +288,7 @@ export function AppointmentsPanel({ consentGranted, onSendForm, onChanged }) {
                         className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
                       >
                         <span className="flex items-center gap-3">
-                          {d.photo && (
-                            <img src={d.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                          )}
+                          <DoctorPhoto doctor={d} className="h-12 w-12" />
                           <span className="min-w-0 break-words">
                             <span className="block text-[14px] font-medium text-ink">{d.name}</span>
                             <span className="block text-[12.5px]">

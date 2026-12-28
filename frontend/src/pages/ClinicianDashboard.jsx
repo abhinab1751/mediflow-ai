@@ -4,8 +4,6 @@ import {
   ArrowLeft,
   Check,
   Download,
-  FileText,
-  History,
   Info,
   Plus,
   Search,
@@ -20,6 +18,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
 import { ConcernsPanel } from '../components/ConcernsPanel.jsx';
 import { DoctorProfile } from '../components/DoctorProfile.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
 import { HandoverPanel } from '../components/HandoverPanel.jsx';
 import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
@@ -55,7 +54,10 @@ export function ClinicianDashboard() {
   const [reportFrom, setReportFrom] = useState('reports'); // where "Back" goes: reports | tests | order
   const [reportComment, setReportComment] = useState('');
   const [historyRows, setHistoryRows] = useState([]);
-  const [reviewedTotal, setReviewedTotal] = useState(0);
+  // Which lists have arrived, and which could not be refreshed. An urgent list that did not load
+  // must never look like an empty one.
+  const [loadedLists, setLoadedLists] = useState({});
+  const [failedLists, setFailedLists] = useState({});
   const [filterText, setFilterText] = useState('');
   const today = useTodaysPatients();
   const booked = useBookedCounts();
@@ -81,23 +83,23 @@ export function ClinicianDashboard() {
   const [sourcesData, setSourcesData] = useState(null);
 
   const loadQueue = useCallback(async () => {
-    try {
-      const [q, hist, esc, rpts] = await Promise.all([
-        api.reviewQueue(),
-        api.reviewHistory().catch(() => []),
-        api.reviewEscalated().catch(() => []),
-        api.listClinicReports().catch(() => []),
-      ]);
-      setQueue(Array.isArray(q) ? q : []);
-      const rows = Array.isArray(hist) ? hist : [];
-      setHistoryRows(rows);
-      setReviewedTotal(rows.length);
-      setEscalatedRows(Array.isArray(esc) ? esc : []);
-      setReportRows(Array.isArray(rpts) ? rpts : []);
-    } catch (err) {
-      showToast(err.message || 'Could not load review queue.', 'danger');
-    }
-  }, [showToast]);
+    const load = async (name, request, show) => {
+      try {
+        const rows = await request();
+        show(Array.isArray(rows) ? rows : []);
+        setLoadedLists((lists) => ({ ...lists, [name]: true }));
+        setFailedLists((lists) => ({ ...lists, [name]: false }));
+      } catch {
+        setFailedLists((lists) => ({ ...lists, [name]: true }));
+      }
+    };
+    await Promise.all([
+      load('queue', api.reviewQueue, setQueue),
+      load('history', api.reviewHistory, setHistoryRows),
+      load('escalated', api.reviewEscalated, setEscalatedRows),
+      load('reports', api.listClinicReports, setReportRows),
+    ]);
+  }, []);
 
   useEffect(() => {
     loadQueue();
@@ -143,11 +145,11 @@ export function ClinicianDashboard() {
     if (next === 'today' || next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
     }
-    if (next === 'knowledge' && !sourcesData) {
+    if (next === 'knowledge' && !sourcesData?.sources) {
       try {
         setSourcesData(await api.approvedSources());
-      } catch (err) {
-        showToast(err.message || 'Could not load approved sources.', 'danger');
+      } catch {
+        setSourcesData({ failed: true });
       }
     }
   };
@@ -517,12 +519,18 @@ export function ClinicianDashboard() {
         />
       )}
 
+      {failedLists[tab] && loadedLists[tab] && (
+        <p role="alert" className="rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5 text-[15px] font-medium text-danger">
+          Could not refresh. This list may be out of date.
+        </p>
+      )}
+
       {tab === 'queue' && (
         <>
           <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
             {[
-              { label: 'Pending review', value: queue.length, sub: 'Awaiting clinician decision' },
-              { label: 'Reviewed', value: reviewedTotal, sub: 'Approved or rejected drafts' },
+              { label: 'Pending review', value: loadedLists.queue ? queue.length : '–', sub: 'Awaiting clinician decision' },
+              { label: 'Reviewed', value: loadedLists.history ? historyRows.length : '–', sub: 'Approved or rejected drafts' },
               {
                 label: 'Who decides',
                 value: 'Always a doctor',
@@ -620,19 +628,13 @@ export function ClinicianDashboard() {
                 </table>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                  <Check className="h-4 w-4" />
-                </div>
-                <h3 className="text-[15px] font-semibold text-ink">
-                  {filterText ? 'No matching drafts' : 'Queue is clear'}
-                </h3>
-                <p className="text-[13px] text-ink-secondary">
-                  {filterText
-                    ? 'Try a different filter keyword.'
-                    : 'Every submitted patient draft has been reviewed.'}
-                </p>
-              </div>
+              <EmptyState
+                loaded={Boolean(loadedLists.queue)}
+                failed={failedLists.queue}
+                icon="sparkle"
+                title={filterText ? 'No matching drafts' : 'Nothing to review'}
+                text={filterText ? 'Try another word.' : 'Every AI summary has been reviewed by a doctor.'}
+              />
             )}
           </section>
         </>
@@ -1034,15 +1036,13 @@ export function ClinicianDashboard() {
               </table>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                <FileText className="h-4 w-4" />
-              </div>
-              <h3 className="text-[15px] font-semibold text-ink">No reports sent yet</h3>
-              <p className="text-[13px] text-ink-secondary">
-                Confirmed patient prescriptions and lab reports will appear here.
-              </p>
-            </div>
+            <EmptyState
+              loaded={Boolean(loadedLists.reports)}
+              failed={failedLists.reports}
+              icon="document"
+              title="No reports sent yet"
+              text="Prescriptions and lab reports show up here after the patient confirms them."
+            />
           )}
         </section>
       )}
@@ -1248,15 +1248,13 @@ export function ClinicianDashboard() {
                 </table>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                  <Check className="h-4 w-4" />
-                </div>
-                <h3 className="text-[15px] font-semibold text-ink">No urgent health forms</h3>
-                <p className="text-[13px] text-ink-secondary">
-                  Consented urgent red-flag submissions will appear here.
-                </p>
-              </div>
+              <EmptyState
+                loaded={Boolean(loadedLists.escalated)}
+                failed={failedLists.escalated}
+                icon="shield"
+                title="No urgent health forms"
+                text="Urgent forms from patients who gave consent show up here."
+              />
             )}
           </section>
         </div>
@@ -1319,15 +1317,13 @@ export function ClinicianDashboard() {
               </table>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                <History className="h-4 w-4" />
-              </div>
-              <h3 className="text-[15px] font-semibold text-ink">No completed reviews yet</h3>
-              <p className="text-[13px] text-ink-secondary">
-                Approved and rejected drafts will appear here for auditing.
-              </p>
-            </div>
+            <EmptyState
+              loaded={Boolean(loadedLists.history)}
+              failed={failedLists.history}
+              icon="clock"
+              title="No completed reviews yet"
+              text="Approved and rejected summaries show up here."
+            />
           )}
         </section>
       )}

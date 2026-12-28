@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -10,16 +10,25 @@ import { ThemeToggle } from './ThemeToggle.jsx';
 
 const ACTION = 'cursor-pointer rounded-full bg-action font-semibold text-action-ink transition hover:bg-action-hover';
 
+const FADE_MS = 220;
+
 /**
- * The menu and the title around every page of the patient and the doctor.
+ * The menu and the title around every page of a person who is signed in.
  * menu: [{ title, items: [{ key, label, icon, count, large }] }], where icon is a name in ClinicIcon.
  * action: the main button, { label, shortLabel, onClick }. A phone shows shortLabel at the top.
- * Without a label the button is only on a phone. aside: what stands beside the title.
+ * Without a label the button is only on a phone. Without an action there is no button. aside: what stands beside the title.
  */
 export function PageShell({ menu, activeKey, onNav, action, title, aside, children }) {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const page = useRef(null);
+
+  // The next page fades in instead of jumping.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    page.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+  }, [title]);
 
   const go = (run) => {
     setMenuOpen(false);
@@ -46,7 +55,7 @@ export function PageShell({ menu, activeKey, onNav, action, title, aside, childr
           <BrandMark className="h-5 w-5" />
           MediFlow
         </Link>
-        {action.label && (
+        {action?.label && (
           <RollButton type="button" onClick={() => go(action.onClick)} className={`h-11 shrink-0 px-4 text-[15px] ${ACTION}`}>
             {action.label}
           </RollButton>
@@ -118,12 +127,16 @@ export function PageShell({ menu, activeKey, onNav, action, title, aside, childr
             <BrandMark className="h-5 w-5" />
             MediFlow
           </Link>
-          <RollButton type="button" onClick={action.onClick} className={`h-10 px-4 text-[14px] ${ACTION}`}>
-            {action.shortLabel}
-          </RollButton>
+          {action ? (
+            <RollButton type="button" onClick={action.onClick} className={`h-10 px-4 text-[14px] ${ACTION}`}>
+              {action.shortLabel}
+            </RollButton>
+          ) : (
+            <span className="w-11" />
+          )}
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-5 pb-14 pt-6 md:px-9 md:pt-9 print:max-w-none print:p-0">
+        <main ref={page} className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-5 pb-14 pt-6 md:px-9 md:pt-9 print:max-w-none print:p-0">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-1 print:hidden">
             <h1 className="font-serif text-[clamp(34px,3.8vw,52px)] leading-[1.08] tracking-[-0.03em]">{title}</h1>
             {aside}

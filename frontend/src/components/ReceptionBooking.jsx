@@ -4,16 +4,18 @@ import { api } from '../lib/api.js';
 import { dayLabel, timeLabel } from '../lib/appointments.js';
 import { DEPARTMENTS, languageList, nextDay } from '../lib/departments.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { DoctorPhoto } from './DoctorCard.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 import { TimePicker, findTime } from './TimePicker.jsx';
 
 const FIELD =
-  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
+  'h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink';
 const BUTTON =
-  'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
+  'h-10.5 cursor-pointer rounded-full border border-line bg-elevated px-4.5 text-[14px] font-semibold text-ink transition hover:bg-hover disabled:cursor-default disabled:opacity-50';
 const MAIN_BUTTON =
-  'h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50';
-const LABEL = 'text-[12.5px] font-medium text-ink';
+  'h-10.5 cursor-pointer rounded-full bg-action px-5 text-[14px] font-semibold text-action-ink transition hover:bg-action-hover disabled:cursor-default disabled:opacity-50';
+const LABEL = 'text-[14px] font-medium text-ink';
 const chosen = (on) =>
   on ? 'border-ink bg-active text-ink' : 'border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink';
 const VIA = [
@@ -24,12 +26,12 @@ const MOST_FOUND = 10; // the server sends no more than this
 
 function Section({ title, about, children }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
-      <div className="border-b border-line px-6 py-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
-        {about && <p className="mt-0.5 text-[12.5px] text-ink-muted">{about}</p>}
+    <section className="overflow-hidden rounded-3xl border border-line bg-elevated">
+      <div className="border-b border-line px-5 py-4.5 md:px-6">
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+        {about && <p className="mt-0.5 text-[14px] text-ink-muted">{about}</p>}
       </div>
-      <div className="flex flex-col gap-4 p-6">{children}</div>
+      <div className="flex flex-col gap-5 p-5 md:p-6">{children}</div>
     </section>
   );
 }
@@ -37,7 +39,7 @@ function Section({ title, about, children }) {
 function Problem({ text }) {
   if (!text) return null;
   return (
-    <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-[13px] text-danger">
+    <p role="alert" className="rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5 text-[15px] text-danger">
       {text}
     </p>
   );
@@ -74,10 +76,10 @@ function NewPatient({ typed, onAdded, onBack }) {
         <div className="flex flex-col gap-1.5">
           <label htmlFor="desk-phone" className={LABEL}>Phone number</label>
           <input id="desk-phone" type="tel" required maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} className={FIELD} />
-          <span className="text-[12px] text-ink-muted">We call this number if the doctor cancels. A family can share one.</span>
+          <span className="text-[13.5px] text-ink-muted">We call this number if the doctor cancels. A family can share one.</span>
         </div>
       </div>
-      <div className="rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink">
+      <div className="rounded-xl border border-line bg-subtle px-4 py-3 text-[15px] text-ink">
         <p className="font-medium">Read this to the patient:</p>
         <p className="mt-1 leading-relaxed text-ink-secondary">
           “The clinic saves your name, your phone number, what the visit is for, and what the doctor
@@ -138,7 +140,7 @@ function FindPatient({ onChoose }) {
             className={FIELD}
           />
         </div>
-        <RollButton type="submit" className={`${MAIN_BUTTON} h-10 inline-flex items-center gap-2`}>
+        <RollButton type="submit" className={`${MAIN_BUTTON} inline-flex min-h-12 items-center gap-2`}>
           <Search className="h-3.5 w-3.5" />
           Find
         </RollButton>
@@ -154,18 +156,18 @@ function FindPatient({ onChoose }) {
                 onClick={() => onChoose(person)}
                 className="flex w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 text-left transition last:border-b-0 hover:bg-hover"
               >
-                <span className="text-[14px] font-medium text-ink">{person.name}</span>
-                <span className="text-[13px] tabular-nums text-ink-secondary">{person.phone || 'No phone number'}</span>
-                {person.has_account && <span className="text-[12.5px] text-ink-muted">Has an account</span>}
-                <span className="ml-auto text-[13px] font-medium text-ink underline">Choose</span>
+                <span className="text-[16px] font-medium text-ink">{person.name}</span>
+                <span className="text-[15px] tabular-nums text-ink-secondary">{person.phone || 'No phone number'}</span>
+                {person.has_account && <span className="text-[14px] text-ink-muted">Has an account</span>}
+                <span className="ml-auto text-[15px] font-medium text-ink underline">Choose</span>
               </button>
             ))}
           </div>
           {found.length === MOST_FOUND && (
-            <p className="text-[12.5px] text-ink-muted">Only the first {MOST_FOUND} are shown. Type more of the name.</p>
+            <p className="text-[14px] text-ink-muted">Only the first {MOST_FOUND} are shown. Type more of the name.</p>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[13px] text-ink-secondary">
+            <span className="text-[15px] text-ink-secondary">
               {found.length ? 'Not in this list?' : 'Nobody was found.'}
             </span>
             <RollButton type="button" className={BUTTON} onClick={() => setAdding(true)}>
@@ -209,9 +211,9 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-[15px] font-semibold text-ink">{patient.name}</span>
-        <span className="text-[13px] tabular-nums text-ink-secondary">{patient.phone || 'No phone number'}</span>
-        <span className="text-[12.5px] text-ink-muted">
+        <span className="text-[17px] font-semibold text-ink">{patient.name}</span>
+        <span className="text-[15px] tabular-nums text-ink-secondary">{patient.phone || 'No phone number'}</span>
+        <span className="text-[14px] text-ink-muted">
           {patient.has_account ? 'Has an account and sees the booking there' : 'No account'}
         </span>
         <RollButton type="button" className={`${BUTTON} ml-auto`} onClick={onChange}>
@@ -219,7 +221,7 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
         </RollButton>
       </div>
       {patient.coming_up.map((row) => (
-        <div key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-canvas px-4 py-2.5 text-[13px] text-ink">
+        <div key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-canvas px-4 py-2.5 text-[15px] text-ink">
           <span>
             Already booked: {dayLabel(row.day)}, {timeLabel(row.time)} with {row.doctor}
           </span>
@@ -239,8 +241,8 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
       ))}
       {!patient.has_account &&
         (asking === 'withdraw' ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3">
-            <p className="min-w-[220px] flex-1 text-[13px] text-danger">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5">
+            <p className="min-w-[220px] flex-1 text-[15px] text-danger">
               Doctors and reception no longer see this patient, and all coming appointments are cancelled.
             </p>
             <RollButton type="button" className={BUTTON} onClick={() => setAsking(null)}>Go back</RollButton>
@@ -252,7 +254,7 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
           <button
             type="button"
             onClick={() => setAsking('withdraw')}
-            className="cursor-pointer self-start text-[12.5px] text-ink-secondary underline underline-offset-[3px] transition hover:text-ink"
+            className="cursor-pointer self-start text-[14px] text-ink-secondary underline underline-offset-[3px] transition hover:text-ink"
           >
             The patient no longer agrees
           </button>
@@ -338,9 +340,9 @@ export function ReceptionBooking() {
   return (
     <>
       {booked && (
-        <div role="status" className="flex items-start gap-3 rounded-2xl border border-success-line bg-success-soft px-6 py-4 text-success">
+        <div role="status" className="flex items-start gap-3 rounded-2xl border border-success-line bg-success-soft px-5 py-4.5 md:px-6 text-success">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="text-[13.5px]">
+          <div className="text-[15.5px]">
             <strong className="font-semibold">
               Booked: {booked.patient.name}, {dayLabel(booked.day)}, {timeLabel(booked.time)} with {booked.doctor}.
             </strong>
@@ -360,7 +362,7 @@ export function ReceptionBooking() {
               type="button"
               aria-pressed={via === key}
               onClick={() => setVia(key)}
-              className={`cursor-pointer rounded-lg border px-3.5 py-2 text-[13px] font-medium transition ${chosen(via === key)}`}
+              className={`min-h-10.5 cursor-pointer rounded-full border px-4.5 text-[14.5px] font-semibold transition ${chosen(via === key)}`}
             >
               {label}
             </button>
@@ -388,7 +390,7 @@ export function ReceptionBooking() {
         <Section title="2. The doctor and the time" about="The doctor who is free soonest comes first.">
           {failed && <Problem text="The doctors could not be loaded. Please try again." />}
           {!doctors ? (
-            <p className="text-[13px] text-ink-secondary">{failed ? 'Not available.' : 'Loading…'}</p>
+            <EmptyState loaded={false} failed={failed} />
           ) : (
             <>
               <select
@@ -405,8 +407,8 @@ export function ReceptionBooking() {
                   <option key={x.key} value={x.key}>{x.name}</option>
                 ))}
               </select>
-              {!shown.length && <p className="text-[13px] text-ink-secondary">No doctor has saved working hours yet.</p>}
-              <div className="grid max-h-[330px] grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2">
+              {!shown.length && <p className="text-[15px] text-ink-secondary">No doctor has saved working hours yet.</p>}
+              <div className="grid max-h-[400px] grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2">
                 {shown.map((d) => {
                   const next = nextDay(d);
                   return (
@@ -416,13 +418,18 @@ export function ReceptionBooking() {
                       aria-pressed={d.doctor_id === doctorId}
                       disabled={!next}
                       onClick={() => chooseDoctor(d.doctor_id)}
-                      className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
+                      className={`cursor-pointer rounded-2xl border px-4 py-3.5 text-left transition disabled:cursor-default disabled:opacity-60 ${chosen(d.doctor_id === doctorId)}`}
                     >
-                      <span className="block break-words text-[14px] font-medium text-ink">{d.name}</span>
-                      <span className="block break-words text-[12.5px]">
-                        {[d.speciality, languageList(d.languages).join(', ')].filter(Boolean).join(' · ')}
+                      <span className="flex items-center gap-3">
+                        <DoctorPhoto doctor={d} className="h-12 w-12" />
+                        <span className="min-w-0 break-words">
+                          <span className="block text-[16px] font-semibold text-ink">{d.name}</span>
+                          <span className="block text-[14px]">
+                            {[d.speciality, languageList(d.languages).join(', ')].filter(Boolean).join(' · ')}
+                          </span>
+                        </span>
                       </span>
-                      <span className="mt-1 block text-[12px]">
+                      <span className="mt-2 block text-[14px]">
                         {next
                           ? `Next free: ${dayLabel(next.day)}, ${timeLabel(next.times[0].time)}`
                           : 'No free times in the next 14 days'}
@@ -460,12 +467,12 @@ export function ReceptionBooking() {
                 placeholder="In the patient's own words, e.g. itchy skin for a week"
                 className={FIELD}
               />
-              <span className="text-[12px] text-ink-muted">
+              <span className="text-[13.5px] text-ink-muted">
                 Only the doctor sees this after you book. It is checked for urgent warning signs first.
               </span>
             </div>
             {urgent && (
-              <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3.5 text-[13px] text-danger">
+              <div role="alert" className="flex items-start gap-3 rounded-[20px] border border-danger-line bg-danger-soft px-5 py-3.5.5 text-[15px] text-danger">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <strong className="font-semibold">

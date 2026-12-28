@@ -214,6 +214,11 @@
       "hi": "अभी कोई पर्चा नहीं है।",
       "hinglish": "Abhi koi parcha nahi hai."
     },
+    "prescriptions_none_about": {
+      "en": "When a doctor signs one for you, it shows up here.",
+      "hi": "जब डॉक्टर आपके लिए पर्चा साइन करेंगे, तो वह यहाँ दिखेगा।",
+      "hinglish": "Jab doctor aapke liye parcha sign karenge, to woh yahan dikhega."
+    },
     "prescriptions_all": {
       "en": "All prescriptions",
       "hi": "सभी पर्चे",
@@ -273,6 +278,11 @@
       "en": "No tests ordered.",
       "hi": "कोई टेस्ट नहीं लिखा गया है।",
       "hinglish": "Koi test nahi likha gaya hai."
+    },
+    "tests_none_about": {
+      "en": "When a doctor orders one for you, it shows up here.",
+      "hi": "जब डॉक्टर आपके लिए टेस्ट लिखेंगे, तो वह यहाँ दिखेगा।",
+      "hinglish": "Jab doctor aapke liye test likhenge, to woh yahan dikhega."
     },
     "tests_all": {
       "en": "All tests",

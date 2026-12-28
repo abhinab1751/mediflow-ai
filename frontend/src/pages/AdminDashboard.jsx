@@ -1,31 +1,31 @@
 import React, { useState } from 'react';
-import { ConciergeBell, IndianRupee, Stethoscope } from 'lucide-react';
 import { AdminDoctors } from '../components/AdminDoctors.jsx';
 import { AdminPrices } from '../components/AdminPrices.jsx';
 import { AdminReception } from '../components/AdminReception.jsx';
-import { DashboardShell } from '../components/DashboardShell.jsx';
+import { PageShell } from '../components/PageShell.jsx';
 
 const PAGES = [
-  { key: 'doctors', label: 'Doctors', icon: Stethoscope },
-  { key: 'reception', label: 'Reception', icon: ConciergeBell },
-  { key: 'prices', label: 'Check-up prices', icon: IndianRupee },
+  { key: 'doctors', label: 'Doctors', icon: 'general', large: true },
+  { key: 'reception', label: 'Reception', icon: 'bell', large: true },
+  { key: 'prices', label: 'Check-up prices', icon: 'rupee', large: true },
 ];
 
 /** For the clinic's admin. It shows nothing about patients. */
 export function AdminDashboard() {
   const [tab, setTab] = useState('doctors');
   return (
-    <DashboardShell
-      roleLabel="Admin"
-      navItems={PAGES}
+    <PageShell
+      menu={[{ items: PAGES }]}
       activeKey={tab}
-      onNav={setTab}
+      onNav={(next) => {
+        setTab(next);
+        window.scrollTo(0, 0);
+      }}
       title={PAGES.find((page) => page.key === tab).label}
-      hasProfile={false}
     >
       {tab === 'doctors' && <AdminDoctors />}
       {tab === 'reception' && <AdminReception />}
       {tab === 'prices' && <AdminPrices />}
-    </DashboardShell>
+    </PageShell>
   );
 }

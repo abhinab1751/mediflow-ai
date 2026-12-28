@@ -7,6 +7,7 @@ import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
 import { minutesBetween, notDueYet, sortToday, waitText } from '../lib/today.js';
 import { formatDate } from '../lib/utils.js';
 import { ClinicIcon } from './ClinicIcon.jsx';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const MESSAGES_SHOWN = 3;
@@ -274,10 +275,19 @@ export function TodayPanel({ today, booked, concerns, toCheck, onOpen, onOpenBri
           {(nobody || others.length > 0 || done.length > 0) && (
             <section className={`${CARD} pb-1 md:pb-1`}>
               <h2 className={`${CARD_TITLE} pb-4`}>{listTitle()}</h2>
-              {!others.length && (
-                <p className="border-t border-line-subtle py-5 text-[15px] text-ink-secondary">
-                  {loaded ? (nobody ? 'Nobody is waiting.' : 'Nobody else is waiting.') : failed ? 'Not available.' : 'Loading…'}
-                </p>
+              {nobody && (
+                <div className="border-t border-line-subtle">
+                  <EmptyState
+                    loaded={loaded}
+                    failed={failed}
+                    icon="people"
+                    title="Nobody is waiting"
+                    text="A patient shows up here as soon as their health form comes in."
+                  />
+                </div>
+              )}
+              {!nobody && !others.length && (
+                <p className="border-t border-line-subtle py-5 text-[15px] text-ink-secondary">Nobody else is waiting.</p>
               )}
               {others.map(show(PatientRow))}
               {done.length > 0 && (

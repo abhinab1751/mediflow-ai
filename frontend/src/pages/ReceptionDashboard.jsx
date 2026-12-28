@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CalendarPlus } from 'lucide-react';
-import { DashboardShell } from '../components/DashboardShell.jsx';
+import { PageShell } from '../components/PageShell.jsx';
 import { ReceptionBooking } from '../components/ReceptionBooking.jsx';
 import { ReceptionDay } from '../components/ReceptionDay.jsx';
 import { api } from '../lib/api.js';
@@ -27,24 +26,36 @@ export function ReceptionDashboard() {
     return () => clearInterval(timer);
   }, [count]);
 
+  const open = (next) => {
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
+
   return (
-    <DashboardShell
-      roleLabel="Reception"
-      navItems={[
-        { key: 'book', label: TITLES.book, icon: CalendarPlus },
-        { key: 'day', label: TITLES.day, icon: CalendarDays, count: calls },
+    <PageShell
+      menu={[
+        {
+          items: [
+            { key: 'book', label: TITLES.book, icon: 'add', large: true },
+            { key: 'day', label: TITLES.day, icon: 'calendar', count: calls, large: true },
+          ],
+        },
       ]}
       activeKey={tab}
-      onNav={setTab}
+      onNav={open}
+      action={
+        tab === 'book'
+          ? { shortLabel: calls ? `To call ${calls}` : 'Today', onClick: () => open('day') }
+          : { shortLabel: 'Book', onClick: () => open('book') }
+      }
       title={TITLES[tab]}
-      hasProfile={false}
     >
       {!api.isLive() && (
-        <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
+        <p className="rounded-[20px] border border-warn-line bg-warn-soft px-5 py-3.5 text-[15px] text-warn">
           Demo mode. The people and doctors are made up, and bookings are saved only in this browser.
         </p>
       )}
       {tab === 'book' ? <ReceptionBooking /> : <ReceptionDay onCalls={setCalls} />}
-    </DashboardShell>
+    </PageShell>
   );
 }

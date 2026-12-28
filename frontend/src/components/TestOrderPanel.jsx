@@ -23,6 +23,7 @@ import { PatientReads } from './LanguagePicker.jsx';
 import { NotesBox } from './NotesBox.jsx';
 import { OrderPage } from './OrderPage.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const FIELD =
@@ -78,7 +79,7 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
         {problem}
       </p>
     ) : (
-      <p className="text-[13px] text-ink-secondary">Loading…</p>
+      <Loading card />
     );
   }
   const open = data.orders.find((o) => o.id === openId);

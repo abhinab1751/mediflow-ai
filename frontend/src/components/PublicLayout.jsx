@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { homeFor } from '../lib/auth.js';
 import { BrandMark } from './BrandMark.jsx';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 
@@ -102,7 +103,7 @@ export function PageTitle({ children, about }) {
 /** Shown while something loads, or when the server does not answer. what: "The doctors". */
 export function ServerNotice({ failed, onRetry, what }) {
   const { session, signInDemo } = useAuth();
-  if (!failed) return <p className="mt-6 text-[14px] text-ink-secondary">Loading…</p>;
+  if (!failed) return <Loading card className="mt-6" />;
   const button =
     'h-9 cursor-pointer rounded-lg border border-line bg-elevated px-3.5 text-[13px] font-medium text-ink transition hover:bg-hover';
   return (

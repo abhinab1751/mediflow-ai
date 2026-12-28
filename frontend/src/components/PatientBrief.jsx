@@ -17,6 +17,7 @@ import { ProfileFacts } from './ProfileFacts.jsx';
 import { ageProblem } from '../lib/profile.js';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate, formatShortDate } from '../lib/utils.js';
+import { Loading } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 15000; // the patient may add facts while the brief is open
@@ -96,7 +97,7 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
       {brief ? 'Could not refresh. These notes may be out of date.' : problem}
     </p>
   );
-  if (!brief) return warning || <p className="text-[13px] text-ink-secondary">Loading…</p>;
+  if (!brief) return warning || <Loading card rows={5} />;
 
   const { note } = brief;
   return (

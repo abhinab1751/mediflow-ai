@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { FOUND_BY, noteAsText, pregnancyLine } from '../lib/handover.js';
 import { WARNING_LABEL } from '../lib/safety.js';
 import { formatDate } from '../lib/utils.js';
+import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 10000;
@@ -90,9 +91,13 @@ export function HandoverPanel() {
         )}
       </div>
       {!items?.length && (
-        <p className="p-6 text-[13px] text-ink-secondary">
-          {items ? 'No handover notes.' : 'Loading…'}
-        </p>
+        <EmptyState
+          loaded={Boolean(items)}
+          failed={failed}
+          icon="checklist"
+          title="No handover notes"
+          text="Notes about urgent patients on their way to the hospital show up here."
+        />
       )}
       {items?.map((item) => (
         <article
