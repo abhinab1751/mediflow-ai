@@ -6,46 +6,32 @@ import { FOOD, FREQUENCY, howLong } from './prescription.js';
 
 const names = (test) => test.names.join(', ');
 
-/** What the patient should do or know next. The most important lines come first. */
-export function nextSteps(summary, lang = 'en') {
+/** What the patient should know now. Visits and tests to do are not here: they stand on their
+    own day, in patientDays.js. */
+export function notices(summary, lang = 'en') {
   const t = (key, values) => say(lang, key, values);
   const day = (value) => dayText(lang, value);
   const testLine = (test) => {
     const tests = names(test);
     if (test.question) return { text: t('result_question', { tests }), tone: 'warn', tab: 'reports' };
-    if (test.status === 'result_in') return { text: t('result_waiting', { tests }), tab: 'tests' };
-    if (test.status === 'result_seen') return { text: t('result_read', { tests }), tab: 'tests' };
-    if (test.late) return { text: t('test_late', { tests, day: day(test.due_day) }), tone: 'warn', tab: 'tests' };
-    const where = test.lab ? t('at_lab', { lab: test.lab }) : '';
-    return { text: t('test_to_do', { tests, where, day: day(test.due_day) }), tab: 'tests' };
+    return { text: t(test.status === 'result_in' ? 'result_waiting' : 'result_read', { tests }), tab: 'tests' };
   };
-  const { next_visit: visit, follow_up: back } = summary;
-  const lines = [
+  const back = summary.follow_up;
+  return [
     ...summary.cancelled_prescriptions.map((p) => ({
       text: t('cancelled_prescription', { number: p.number, day: day(p.day) }),
       tone: 'danger',
       tab: 'prescriptions',
     })),
-    ...summary.tests.map(testLine),
-    ...(visit
-      ? [{
-          text: t(visit.status === 'requested' ? 'visit_requested' : 'visit', {
-            doctor: visit.doctor,
-            day: day(visit.day),
-            time: timeLabel(visit.time),
-          }),
-          tab: 'appointments',
-        }]
-      : []),
+    ...summary.tests.filter((test) => test.question || test.status !== 'ordered').map(testLine),
     ...(back
       ? [{
           text: t('follow_up', { doctor: back.doctor, days: daysText(lang, back.days), day: day(back.from_day) }),
           tab: 'appointments',
+          book: true,
         }]
       : []),
   ];
-  const order = { danger: 0, warn: 1 };
-  return lines.sort((a, b) => (order[a.tone] ?? 2) - (order[b.tone] ?? 2));
 }
 
 export function lastVisitText(summary, lang = 'en') {

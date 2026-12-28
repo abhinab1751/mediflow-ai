@@ -1,4 +1,4 @@
-// What a patient should remember today and tomorrow. The emails follow the same rules, in
+// The medicines of today by time. The emails follow the same rules, in
 // backend/app/services/reminder_service.py.
 import CATALOG from '../../../backend/app/catalog/reminders.json';
 import { addDays } from './appointments.js';
@@ -25,7 +25,3 @@ export function medicinesToday(prescriptions, today) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([time, medicines]) => ({ time, medicines }));
 }
-
-/** Booked for today or tomorrow, and not over yet. */
-export const comingUp = (rows, today) =>
-  rows.filter((r) => r.status === 'booked' && Date.parse(r.starts_at) > Date.now() && r.day <= addDays(today, 1));

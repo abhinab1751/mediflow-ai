@@ -85,6 +85,57 @@ const SHAPES = {
       />
     </>
   ),
+  home: (
+    <>
+      <path d="M7 22 24 7l17 15v18a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" />
+      <Draw tone d="M19 42V28h10v14" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="7" y="10" width="34" height="31" rx="6" />
+      <path d="M16 5v9M32 5v9" />
+      <Draw tone d="M7 20h34" />
+      <Draw tone d="M17 31l5 4 9-9" />
+    </>
+  ),
+  pill: (
+    <g className="icon-tilt">
+      <rect transform="rotate(-45 24 24)" x="6" y="15" width="36" height="18" rx="9" />
+      <path className="icon-tone" d="M17.5 17.5l13 13" />
+    </g>
+  ),
+  tube: (
+    <>
+      <path d="M17 6h14M20 6v14L9 38a3 3 0 0 0 3 4h24a3 3 0 0 0 3-4L28 20V6" />
+      <Draw tone d="M15 30h18" />
+    </>
+  ),
+  document: (
+    <>
+      <path d="M12 5h16l10 10v26a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      <Draw tone d="M17 24h14" />
+      <Draw tone d="M17 32h9" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M24 12c-4-4-10-4-18-4v29c8 0 14 0 18 4 4-4 10-4 18-4V8c-8 0-14 0-18 4z" />
+      <Draw tone d="M24 12v29" />
+    </>
+  ),
+  person: (
+    <>
+      <circle className="icon-tone icon-pop" cx="24" cy="16" r="9" />
+      <Draw d="M8 42c1-10 8-14 16-14s15 4 16 14" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M24 6 43 40H5z" />
+      <Draw tone d="M24 18v11M24 34.5v.1" />
+    </>
+  ),
   message: (
     <>
       <path d="M8 9h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H22l-9 8v-8H8a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z" />

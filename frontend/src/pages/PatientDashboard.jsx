@@ -1,46 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   Bell,
-  BookOpen,
-  CalendarDays,
   Check,
-  ClipboardList,
-  FileText,
-  FlaskConical,
-  HeartPulse,
   Home,
   Info,
   Lock,
-  MessageCircle,
-  MessageSquare,
-  Pill,
-  Plus,
   ShieldCheck,
   Upload,
-  UserRound,
 } from 'lucide-react';
 import { AssistantPanel } from '../components/AssistantPanel.jsx';
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
-import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyCheckups } from '../components/MyCheckups.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { PatientProfile } from '../components/PatientProfile.jsx';
 import { ReminderSettings } from '../components/ReminderSettings.jsx';
-import { PatientSummary } from '../components/PatientSummary.jsx';
+import { PageShell } from '../components/PageShell.jsx';
+import { PatientHome } from '../components/PatientHome.jsx';
 import { MyTests } from '../components/MyTests.jsx';
-import { TestReminders } from '../components/TestReminders.jsx';
-import { TodayReminders } from '../components/TodayReminders.jsx';
 import { ReportSummaryCard } from '../components/ReportSummaryCard.jsx';
 import { VisitLine } from '../components/VisitLine.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { LanguagePicker } from '../components/LanguagePicker.jsx';
+import { LanguageSwitch } from '../components/LanguagePicker.jsx';
 import { HandoverStatus } from '../components/HandoverStatus.jsx';
 import {
   PREGNANCY_OPTIONS,
@@ -48,7 +33,7 @@ import {
   WARNING_LABEL,
   WARNING_SIGNS,
 } from '../lib/safety.js';
-import { languageCode, languageName } from '../lib/patientText.js';
+import { htmlLang, languageCode, languageName, say } from '../lib/patientText.js';
 import { pickedCheckup, pickedTime } from '../lib/pickedTime.js';
 import { readingLanguage } from '../lib/readingLanguage.js';
 import { isToDo, testNames } from '../lib/tests.js';
@@ -63,7 +48,6 @@ export function PatientDashboard() {
   );
   const [profile, setProfile] = useState(undefined); // undefined: loading, null: never saved
   const [lang, setLang] = useState(readingLanguage.get);
-  const [intakes, setIntakes] = useState([]);
   const [consent, setConsent] = useState({ granted: true, notice_version: '2026-12-01' });
 
   // Detail state
@@ -148,25 +132,28 @@ export function PatientDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const [list, cons, rpts] = await Promise.all([
-        api.listIntakes(),
+      const [cons, rpts] = await Promise.all([
         api.getConsent(),
         api.listPatientReports().catch(() => []),
       ]);
-      setIntakes(Array.isArray(list) ? list : []);
       if (cons) setConsent(cons);
       api.myAppointments().then(countBooked).catch(() => {});
       api.myCheckups().then(countCheckups).catch(() => {});
       api.myTestOrders().then(setTestOrders).catch(() => {});
       setReports(Array.isArray(rpts) ? rpts : []);
     } catch (err) {
-      showToast(err.message || 'Could not load intakes.', 'danger');
+      showToast(err.message || 'Could not load your pages.', 'danger');
     }
   }, [showToast, countBooked, countCheckups]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // The home page is long, and the next page must not open in the middle.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
 
   const openDetail = async (intakeId) => {
     try {
@@ -180,7 +167,7 @@ export function PatientDashboard() {
       setDrafts(Array.isArray(dr) ? dr : []);
       setTab('detail');
     } catch (err) {
-      showToast(err.message || 'Could not load intake details.', 'danger');
+      showToast(err.message || 'Could not open this health form.', 'danger');
     }
   };
 
@@ -229,7 +216,7 @@ export function PatientDashboard() {
       const res = await api.checkIntake(payload);
       setSafetyResult(res);
       showToast(
-        res.escalate ? 'Urgent safety guidance shown.' : 'Intake submitted for review.',
+        res.escalate ? 'Urgent safety guidance shown.' : 'Health form sent to the clinic.',
         res.escalate ? 'danger' : 'default',
       );
       if (!res.escalate) {
@@ -241,7 +228,7 @@ export function PatientDashboard() {
       }
       loadData();
     } catch (err) {
-      showToast(err.message || 'Could not submit intake.', 'danger');
+      showToast(err.message || 'Could not send the health form.', 'danger');
     } finally {
       setChecking(false);
     }
@@ -369,30 +356,44 @@ export function PatientDashboard() {
     }
   };
 
-  const navItems = [
-    { key: 'overview', label: 'Overview', icon: Home },
-    { key: 'assistant', label: 'Write to the clinic', icon: MessageCircle },
-    { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
-    { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkupCount },
-    { key: 'intake', label: 'New intake', icon: Plus },
-    { key: 'prescriptions', label: 'Prescriptions', icon: Pill },
-    { key: 'tests', label: 'Tests', icon: FlaskConical, count: testOrders.filter(isToDo).length },
-    { key: 'reports', label: 'Reports', icon: FileText, count: reports.length },
-    { key: 'guides', label: 'Health guides', icon: BookOpen },
-    { key: 'profile', label: 'Your profile', icon: UserRound },
-    { key: 'privacy', label: 'Privacy & consent', icon: ShieldCheck },
+  const menu = [
+    { items: [{ key: 'overview', label: 'Home', icon: 'home' }] },
+    {
+      title: 'Care',
+      items: [
+        { key: 'appointments', label: 'Appointments', icon: 'calendar', count: bookedCount },
+        { key: 'assistant', label: 'Write to the clinic', icon: 'message' },
+        { key: 'checkups', label: 'Health check-ups', icon: 'cardiology', count: checkupCount },
+      ],
+    },
+    {
+      title: 'Records',
+      items: [
+        { key: 'prescriptions', label: 'Prescriptions', icon: 'pill' },
+        { key: 'tests', label: 'Tests', icon: 'tube', count: testOrders.filter(isToDo).length },
+        { key: 'reports', label: 'Reports', icon: 'document' },
+      ],
+    },
+    {
+      title: 'Account',
+      items: [
+        { key: 'profile', label: 'Your profile', icon: 'person' },
+        { key: 'privacy', label: 'Privacy & consent', icon: 'shield' },
+        { key: 'guides', label: 'Health guides', icon: 'book' },
+      ],
+    },
   ];
 
   const titles = {
-    overview: 'Overview',
+    overview: <span lang={htmlLang(lang)}>{say(lang, 'next')}</span>,
     assistant: 'Write to the clinic',
     appointments: 'Appointments',
     checkups: 'Health check-ups',
-    intake: 'New intake',
-    detail: 'Intake details',
+    intake: 'Fill the health form',
+    detail: 'Your health form',
     prescriptions: 'Prescriptions',
     tests: 'Tests',
-    reports: 'Reports & old prescriptions',
+    reports: 'Reports and old prescriptions',
     guides: 'Health guides',
     profile: 'Your profile',
     privacy: 'Privacy & consent',
@@ -403,51 +404,24 @@ export function PatientDashboard() {
 
   const reviewDone = workflow?.status === 'approved' || workflow?.status === 'rejected';
 
-  const reviewedCount = intakes.filter(
-    (i) => i.workflow_status === 'approved' || i.workflow_status === 'rejected',
-  ).length;
-  const escalatedCount = intakes.filter(
-    (i) => i.escalated || i.workflow_status === 'urgent_stopped',
-  ).length;
-
   return (
-    <DashboardShell
-      roleLabel="Patient"
-      navItems={navItems}
+    <PageShell
+      menu={menu}
       activeKey={tab === 'detail' ? 'overview' : tab}
       onNav={handleNav}
+      action={{ label: 'Fill the health form', shortLabel: 'Health form', onClick: () => handleNav('intake') }}
       title={titles[tab]}
-      topbarAction={
-        tab !== 'intake' ? (
-          <RollButton
-            type="button"
-            onClick={() => handleNav('intake')}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-action px-3.5 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New intake</span>
-          </RollButton>
-        ) : (
-          <RollButton
-            type="button"
-            onClick={() => handleNav('overview')}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back</span>
-          </RollButton>
+      aside={
+        ['overview', 'assistant', 'prescriptions', 'tests'].includes(tab) && (
+          <LanguageSwitch lang={lang} onPick={pickLanguage} />
         )
       }
     >
-      {['overview', 'assistant', 'prescriptions', 'tests'].includes(tab) && (
-        <LanguagePicker lang={lang} onPick={pickLanguage} />
-      )}
-
       {tab === 'overview' && (
         <>
           {!consent.granted && (
-            <div className="flex items-start gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex items-start gap-3 rounded-[20px] border border-warn-line bg-warn-soft px-5 py-4 text-[15px] text-warn">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
                 <strong className="font-semibold">Your consent is not active.</strong> Urgent safety
                 checks still work, but forms and your profile cannot be saved until you give consent
@@ -457,7 +431,7 @@ export function PatientDashboard() {
           )}
 
           {profile === null && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3 text-[13px] text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-line bg-elevated px-5 py-4 text-[15px] text-ink">
               <span>
                 <strong className="font-semibold">Complete your profile.</strong> Your doctor sees your
                 allergies and medicines, and you type less next time.
@@ -465,121 +439,14 @@ export function PatientDashboard() {
               <RollButton
                 type="button"
                 onClick={() => setTab('profile')}
-                className="h-8 cursor-pointer rounded-lg bg-action px-3 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
+                className="h-10 cursor-pointer rounded-full bg-action px-4 text-[14px] font-semibold text-action-ink transition hover:bg-action-hover"
               >
                 Open your profile
               </RollButton>
             </div>
           )}
 
-          <TodayReminders onOpen={setTab} lang={lang} />
-
-          <TestReminders lang={lang} orders={testOrders} onOpen={() => setTab('tests')} />
-
-          <PatientSummary onOpen={setTab} lang={lang} />
-
-          <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-elevated sm:grid-cols-3">
-            {[
-              { label: 'Total intakes', value: intakes.length, sub: 'Sent to the clinic' },
-              { label: 'Reviewed by clinician', value: reviewedCount, sub: 'Approved or returned' },
-              { label: 'Urgent escalations', value: escalatedCount, sub: 'Stopped by safety rules' },
-            ].map((k, idx) => (
-              <div
-                key={k.label}
-                className={`px-6 py-5 ${
-                  idx < 2 ? 'border-b border-line sm:border-b-0 sm:border-r' : ''
-                }`}
-              >
-                <div className="text-[12px] font-medium text-ink-muted">{k.label}</div>
-                <div className="mt-1.5 text-[28px] font-medium leading-none tracking-[-0.04em] tabular-nums text-ink">
-                  {k.value}
-                </div>
-                <div className="mt-1.5 text-[12px] text-ink-secondary">{k.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
-              <div>
-                <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-                  Your intakes
-                </h2>
-                <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                  Select one to see its progress and the clinic's reply.
-                </p>
-              </div>
-              <RollButton
-                type="button"
-                onClick={loadData}
-                className="h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
-              >
-                Refresh
-              </RollButton>
-            </div>
-
-            {intakes.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-line bg-subtle text-[11.5px] font-medium text-ink-muted">
-                      <th className="px-6 py-2.5">Main concern</th>
-                      <th className="px-6 py-2.5">Status</th>
-                      <th className="px-6 py-2.5">Submitted</th>
-                      <th className="px-6 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {intakes.map((item) => (
-                      <tr
-                        key={item.id}
-                        onClick={() => openDetail(item.id)}
-                        className="cursor-pointer border-b border-line-subtle transition last:border-none hover:bg-hover"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="max-w-[340px] truncate text-[13.5px] font-medium text-ink">
-                            {item.main_concern}
-                          </div>
-                          <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
-                            ID · {item.id.slice(0, 8)}
-                          </div>
-                          <VisitLine visit={item.visit} urgent={item.escalated} className="mt-1.5" />
-                          {item.clinician_note && (
-                            <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink">
-                              <MessageSquare className="h-3.5 w-3.5" />
-                              Note from your clinician
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-6 py-4">
-                          <StatusBadge
-                            status={item.workflow_status || (item.escalated ? 'urgent_stopped' : 'awaiting_review')}
-                            escalated={item.escalated}
-                          />
-                        </td>
-                        <td className="px-6 py-4 text-[13px] text-ink-secondary">
-                          {formatDate(item.submitted_at)}
-                        </td>
-                        <td className="px-6 py-4 text-right text-ink-muted">
-                          <ArrowRight className="ml-auto h-4 w-4" />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2.5 px-6 py-12 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                  <ClipboardList className="h-4 w-4" />
-                </div>
-                <h3 className="text-[15px] font-semibold text-ink">No intakes yet</h3>
-                <p className="max-w-sm text-[13px] text-ink-secondary">
-                  Tell the clinic what is wrong. We check for urgent warning signs first, then send it to a doctor.
-                </p>
-              </div>
-            )}
-          </section>
+          <PatientHome lang={lang} onNav={handleNav} onOpenForm={openDetail} onSendResult={sendResultFor} />
         </>
       )}
 
@@ -641,8 +508,8 @@ export function PatientDashboard() {
                   {safetyResult.escalate
                     ? 'Urgent safety flag detected'
                     : safetyResult.ai_check === 'unavailable'
-                      ? 'Intake submitted, but the safety check is incomplete'
-                      : 'Intake submitted. No warning signs were found'}
+                      ? 'Health form sent, but the safety check is incomplete'
+                      : 'Health form sent. No warning signs were found'}
                 </strong>
                 <p className="mt-1 leading-relaxed">{safetyResult.message}</p>
                 {safetyResult.flags?.length > 0 && (
@@ -663,7 +530,7 @@ export function PatientDashboard() {
                     onClick={() => handleNav('overview')}
                     className="mt-3 h-8 cursor-pointer rounded-lg border border-line bg-elevated px-3 text-[12.5px] font-medium text-ink transition hover:bg-hover"
                   >
-                    View my intakes
+                    See my health forms
                   </RollButton>
                 )}
               </div>
@@ -677,7 +544,7 @@ export function PatientDashboard() {
           <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
             <div className="border-b border-line px-6 py-4">
               <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-                Submit structured intake
+                Tell the clinic what is wrong
               </h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">
                 Your answers are checked for urgent warning signs, then sent to the clinic.
@@ -839,7 +706,7 @@ export function PatientDashboard() {
                     </>
                   ) : (
                     <p className="text-ink-secondary">
-                      A clinician reviewed this intake and did not add a note.
+                      A clinician read this form and did not add a note.
                     </p>
                   )}
                 </div>
@@ -850,7 +717,7 @@ export function PatientDashboard() {
               <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
                 <div>
                   <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-                    Intake summary
+                    What you wrote
                   </h2>
                   <p className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
                     ID · {selected.id}
@@ -942,7 +809,7 @@ export function PatientDashboard() {
               {[
                 {
                   dot: 'bg-success',
-                  title: 'Intake received',
+                  title: 'Health form received',
                   meta: formatDate(selected.submitted_at),
                 },
                 {
@@ -1291,8 +1158,8 @@ export function PatientDashboard() {
               </h3>
               <p className="mt-0.5 text-[12.5px] text-ink-secondary">
                 {consent.granted
-                  ? 'Consent is currently granted. Non-urgent intakes can be saved and prepared for clinician review.'
-                  : 'Consent is withdrawn. New non-urgent intakes cannot be saved or reviewed.'}
+                  ? 'Consent is currently granted. Health forms can be saved and prepared for a doctor to read.'
+                  : 'Consent is withdrawn. New health forms that are not urgent cannot be saved or read.'}
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -1320,7 +1187,7 @@ export function PatientDashboard() {
             <ul className="flex flex-col gap-3 p-6 text-[13.5px] text-ink-secondary">
               <li className="flex items-center gap-2.5">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-ink" />
-                Intakes only accept age, duration, main concern, and configured warning signs.
+                Health forms only accept age, duration, main concern, and configured warning signs.
               </li>
               <li className="flex items-center gap-2.5">
                 <Lock className="h-4 w-4 shrink-0 text-ink" />
@@ -1340,6 +1207,6 @@ export function PatientDashboard() {
           </section>
         </div>
       )}
-    </DashboardShell>
+    </PageShell>
   );
 }

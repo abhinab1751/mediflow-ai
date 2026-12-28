@@ -80,7 +80,7 @@ const testOf = (order) => ({
   doctor: order.doctor.full_name,
 });
 
-/** What the patient sees on the Overview page. */
+/** What the patient sees on their home page. */
 export function demoSummary() {
   const urgent = demoStore
     .listIntakes()
