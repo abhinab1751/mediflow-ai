@@ -15,6 +15,7 @@ export function DashboardShell({
   onNav,
   title,
   topbarAction,
+  hasProfile = true,
   children,
 }) {
   const { session, signOut } = useAuth();
@@ -86,12 +87,13 @@ export function DashboardShell({
         <div className="mt-auto flex flex-col gap-2.5 border-t border-line pt-3.5">
           <button
             type="button"
+            disabled={!hasProfile}
             onClick={() => {
               setMenuOpen(false);
               onNav('profile');
             }}
-            aria-label="Open your profile"
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition hover:bg-hover"
+            aria-label={hasProfile ? 'Open your profile' : undefined}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition enabled:hover:bg-hover disabled:cursor-default"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action text-[11.5px] font-semibold text-action-ink">
               {initials(session?.name || session?.username)}

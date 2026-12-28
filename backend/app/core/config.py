@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     oidc_issuer: str = "http://127.0.0.1:8080/realms/mediflow"
     oidc_audience: str = "mediflow-api"
     clinic_timezone: str = "Asia/Kolkata"  # decides when a new day of tokens starts
+    # The website uses this to make someone a doctor. scripts/setup_login.py writes it to .env.
+    keycloak_server_secret: SecretStr = SecretStr("")
     # Only the scripts use the admin password, the Google secret and the email settings.
     keycloak_admin_password: SecretStr = SecretStr("")
     google_client_id: str = ""  # empty means: no Google login

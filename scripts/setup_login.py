@@ -1,4 +1,5 @@
-"""Sets up sign-up, forgotten passwords, emails and Google login, and updates the database.
+"""Sets up sign-up, forgotten passwords, emails, Google login and the website's own access to
+accounts, and updates the database.
 
   python -m scripts.setup_login
 
@@ -6,6 +7,7 @@ Safe to run again, for example after adding the Google key to .env. Accounts are
 """
 
 import json
+import secrets
 import subprocess
 import sys
 from datetime import datetime
@@ -105,6 +107,49 @@ def set_up_google(keycloak: Keycloak) -> str:
     return "on"
 
 
+def server_secret() -> str:
+    """From .env. The first time, a new one is made and added to the end of .env."""
+    secret = get_settings().keycloak_server_secret.get_secret_value()
+    if secret:
+        return secret
+    secret = secrets.token_urlsafe(32)
+    env = ROOT / ".env"
+    before = env.read_text(encoding="utf-8") if env.exists() else ""
+    gap = "\n" if before and not before.endswith("\n") else ""
+    with env.open("a", encoding="utf-8") as file:
+        file.write(f"{gap}\n# Made by scripts/setup_login.py. Never share it.\n"
+                   f"KEYCLOAK_SERVER_SECRET={secret}\n")
+    print("Added KEYCLOAK_SERVER_SECRET to .env.")
+    return secret
+
+
+def set_up_server_access(keycloak: Keycloak) -> None:
+    """Lets the admin page make someone a doctor. It can manage users and read settings."""
+    wanted = {"clientId": "mediflow-server", "name": "MediFlow server", "enabled": True,
+              "publicClient": False, "secret": server_secret(), "serviceAccountsEnabled": True,
+              "standardFlowEnabled": False, "directAccessGrantsEnabled": False,
+              "fullScopeAllowed": False}  # its tokens hold only the two roles below
+
+    def find(name: str) -> dict | None:
+        return next(iter(keycloak.call("GET", "/clients", params={"clientId": name})), None)
+
+    before = find("mediflow-server")
+    if before:
+        keycloak.call("PUT", f"/clients/{before['id']}", json={**before, **wanted})
+    else:
+        keycloak.call("POST", "/clients", json=wanted)
+    server = f"/clients/{find('mediflow-server')['id']}"
+    # Keycloak's admin API refuses every token without this scope.
+    scope = next(s for s in keycloak.call("GET", "/client-scopes") if s["name"] == "kc-admin-api")
+    keycloak.call("PUT", f"{server}/default-client-scopes/{scope['id']}")
+    account = keycloak.call("GET", f"{server}/service-account-user")
+    manager = find("realm-management")["id"]
+    roles = [keycloak.call("GET", f"/clients/{manager}/roles/{name}")
+             for name in ("manage-users", "view-realm")]
+    keycloak.call("POST", f"/users/{account['id']}/role-mappings/clients/{manager}", json=roles)
+    keycloak.call("POST", f"{server}/scope-mappings/clients/{manager}", json=roles)
+
+
 def reconnect_demo_accounts(keycloak: Keycloak) -> None:
     """A demo account that Keycloak made again has a new id. Points our records to it."""
     with get_session_factory().begin() as session:
@@ -129,11 +174,13 @@ def main() -> None:
     keycloak = Keycloak(wait_seconds=180)
     set_up_realm(keycloak)
     google = set_up_google(keycloak)
+    set_up_server_access(keycloak)
     reconnect_demo_accounts(keycloak)
     settings = get_settings()
     print("\nLogin is ready.")
     print("  Sign-up and forgotten passwords: on")
     print(f"  Google: {google}")
+    print("  Adding doctors on the admin page: on. Start the website's server again now")
     print("  Emails: " + (f"sent with {settings.smtp_host}" if settings.smtp_user
                           else "test inbox at http://127.0.0.1:8025"))
 

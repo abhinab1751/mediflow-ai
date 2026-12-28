@@ -20,6 +20,7 @@ class Booking(BaseModel):
     package: str = Field(max_length=20)
     starts_at: AwareDatetime
     maybe_pregnant: bool | None = None
+    price: int  # the price the patient saw
 
 
 class Step(BaseModel):
@@ -32,6 +33,12 @@ class Step(BaseModel):
 def free_days(factory: sessionmaker[Session] = Depends(get_session_factory)) -> list[dict]:
     """For the open pages of the website. Only free times, and no login needed."""
     return service.free_days(factory)
+
+
+@router.get("/public/checkups/prices")
+def prices(factory: sessionmaker[Session] = Depends(get_session_factory)) -> dict[str, int]:
+    """The price of each package now, in rupees. No login needed."""
+    return service.prices(factory)
 
 
 @router.get("/checkups")
@@ -49,7 +56,7 @@ def book(
     factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> dict:
     return service.book(factory, user, data.booking_id, data.package, data.starts_at,
-                        data.maybe_pregnant)
+                        data.maybe_pregnant, data.price)
 
 
 @router.post("/checkups/{booking_id}/cancel")

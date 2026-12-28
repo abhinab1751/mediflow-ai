@@ -24,9 +24,9 @@ function FreeTimes({ doctor }) {
   return (
     <>
       <TimePicker days={doctor.days} startsAt={startsAt} onPick={setStartsAt} />
-      {!nextDay(doctor) ? null : session?.role === 'clinician' ? (
+      {!nextDay(doctor) ? null : session && session.role !== 'patient' ? (
         <p className="mt-4 text-[13px] text-ink-secondary">
-          You are signed in as a doctor. Only patients can book.
+          You are signed in as {session.role === 'admin' ? 'an admin' : 'a doctor'}. Only patients can book.
         </p>
       ) : (
         <>

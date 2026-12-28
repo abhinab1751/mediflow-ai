@@ -174,7 +174,47 @@ function profileOf(doctor) {
   return { qualification, languages, photo: photo || '' };
 }
 
+const comingUp = (state, id) =>
+  state.bookings.filter(
+    (b) =>
+      b.doctor_id === id &&
+      ['requested', 'booked'].includes(b.status) &&
+      Date.parse(b.starts_at) > Date.now(),
+  );
+
 export const demoAppointments = {
+  /** For the admin page. */
+  adminList() {
+    const state = load();
+    return state.doctors
+      .filter((d) => !d.left)
+      .map((d) => ({
+        id: d.id,
+        name: d.display_name,
+        email: `${d.display_name.split(' ').at(-1).toLowerCase()}@example.test`,
+        status: d.accepting ? 'taking' : 'not_taking',
+        speciality: d.speciality,
+        department: d.department,
+        coming_up: comingUp(state, d.id).length,
+      }));
+  },
+
+  removeDoctor(id) {
+    if (id === ME) throw fail(409, 'The Demo clinician button uses this doctor. Try another one.');
+    const state = load();
+    const rows = comingUp(state, id);
+    rows.forEach((b) =>
+      Object.assign(b, {
+        cancelled_by: b.status === 'requested' ? 'rejected' : 'clinic',
+        status: 'cancelled',
+        clinic_reason: 'This doctor has left the clinic. Please book another doctor.',
+      }),
+    );
+    Object.assign(state.doctors.find((d) => d.id === id), { left: true, accepting: false });
+    save(state);
+    return { cancelled: rows.length };
+  },
+
   doctors() {
     const state = load();
     const today = dayOf(Date.now());

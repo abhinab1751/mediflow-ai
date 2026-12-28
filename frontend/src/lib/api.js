@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
+import { demoAdmin } from './demoAdmin.js';
 import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
@@ -179,6 +180,48 @@ export const api = {
     const res = await fetch(`${CONFIG.apiBaseUrl}/public/checkups/days`);
     if (!res.ok) throw await errorFrom(res, 'Could not load the free times');
     return res.json();
+  },
+
+  // The price of each package now, such as { basic: 999 }. Works without a session.
+  async checkupPrices() {
+    if (!isLive()) return demoCheckups.prices();
+    const res = await fetch(`${CONFIG.apiBaseUrl}/public/checkups/prices`);
+    if (!res.ok) throw await errorFrom(res, 'Could not load the prices');
+    return res.json();
+  },
+
+  async adminDoctors() {
+    if (!isLive()) return demoAdmin.doctors();
+    return request('/admin/doctors');
+  },
+
+  // The result is added, invited, or confirm: ask the admin, then send it again with confirmed.
+  async addDoctor(data) {
+    if (!isLive()) return demoAdmin.add(data);
+    return request('/admin/doctors', { method: 'POST', body: JSON.stringify(data) });
+  },
+
+  async inviteDoctor(id) {
+    if (!isLive()) return { email_sent: true };
+    return request(`/admin/doctors/${encodeURIComponent(id)}/invite`, { method: 'POST' });
+  },
+
+  async removeDoctor(id) {
+    if (!isLive()) return demoAdmin.remove(id);
+    return request(`/admin/doctors/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async adminPrices() {
+    if (!isLive()) return demoCheckups.priceList();
+    return request('/admin/prices');
+  },
+
+  async setPrice(key, price) {
+    if (!isLive()) return demoCheckups.setPrice(key, price, getStoredSession()?.username);
+    return request(`/admin/prices/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ price }),
+    });
   },
 
   async myCheckups() {

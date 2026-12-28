@@ -4,6 +4,7 @@ import { addDays } from './appointments.js';
 import { CATALOG, PREGNANT_TEXT, findPackage, hasXray } from './checkups.js';
 
 const KEY = 'mediflow_demo_checkups_v1';
+const PRICES_KEY = 'mediflow_demo_prices_v1';
 const BOOKING_DAYS = 14;
 
 function fail(status, message) {
@@ -42,7 +43,32 @@ const view = (row) => ({
 });
 const byTime = (a, b) => a.starts_at.localeCompare(b.starts_at);
 
+function priceChanges() {
+  try {
+    return JSON.parse(localStorage.getItem(PRICES_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
 export const demoCheckups = {
+  priceList() {
+    const changes = priceChanges();
+    return CATALOG.packages.map(({ key, name, about, price }) => ({
+      key, name, about, price, changed_at: null, changed_by: null, ...changes[key],
+    }));
+  },
+
+  prices() {
+    return Object.fromEntries(this.priceList().map((p) => [p.key, p.price]));
+  },
+
+  setPrice(key, price, changed_by) {
+    const change = { price, changed_by, changed_at: new Date().toISOString() };
+    localStorage.setItem(PRICES_KEY, JSON.stringify({ ...priceChanges(), [key]: change }));
+    return this.priceList().find((p) => p.key === key);
+  },
+
   days() {
     const taken = load().filter((r) => r.status !== 'cancelled');
     return Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today(), n + 1))
@@ -59,13 +85,15 @@ export const demoCheckups = {
 
   mine: () => load().map(view).sort(byTime),
 
-  book({ booking_id, package: key, starts_at, maybe_pregnant }, patient, consent) {
+  book({ booking_id, package: key, starts_at, maybe_pregnant, price }, patient, consent) {
     if (!consent) throw fail(403, 'Consent is required. You can give it under Privacy & consent.');
     const rows = load();
     const done = rows.find((r) => r.id === booking_id);
     if (done) return view(done);
     const pack = findPackage(key);
     if (!pack) throw fail(404, 'This check-up is no longer offered.');
+    const now = this.prices()[key];
+    if (price !== now) throw fail(409, `The price is now ₹${now}. Please check it and book again.`);
     if (hasXray(pack)) {
       if (maybe_pregnant === null) throw fail(422, 'Please answer the question about pregnancy.');
       if (maybe_pregnant) throw fail(409, PREGNANT_TEXT);
@@ -77,7 +105,7 @@ export const demoCheckups = {
     if (!day) throw fail(409, 'This time is now full. Please choose another one.');
     const row = {
       id: booking_id,
-      package: pack,
+      package: { ...pack, price },
       patient,
       day: day.day,
       time: day.times.find((t) => t.starts_at === starts_at).time,

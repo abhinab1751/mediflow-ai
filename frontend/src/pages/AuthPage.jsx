@@ -8,9 +8,10 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
-import { openKeycloak } from '../lib/auth.js';
+import { homeFor, openKeycloak } from '../lib/auth.js';
 import { RollButton } from '../components/RollButton.jsx';
 
+const ROLES = ['patient', 'clinician', 'admin'];
 const NO_KEYCLOAK =
   'Could not reach the login service. Start it with: docker compose up -d. You can still use Demo mode.';
 const BUTTON =
@@ -46,7 +47,7 @@ export function AuthPage() {
   const { showToast } = useToast();
 
   const [mode, setMode] = useState(params.get('mode') === 'signup' ? 'signup' : 'signin');
-  const [role, setRole] = useState(params.get('role') === 'clinician' ? 'clinician' : 'patient');
+  const [role, setRole] = useState(ROLES.includes(params.get('role')) ? params.get('role') : 'patient');
   const [email, setEmail] = useState(params.get('email') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -92,7 +93,7 @@ export function AuthPage() {
     try {
       const session = await signInLive(cleanEmail, password);
       showToast(`Signed in as ${session.name || session.username}`);
-      navigate(session.role === 'clinician' ? '/clinician' : '/patient');
+      navigate(homeFor(session.role));
     } catch (err) {
       setLoading(false);
       if (err instanceof TypeError) {
@@ -108,7 +109,7 @@ export function AuthPage() {
   const handleDemo = () => {
     signInDemo(role, email.trim());
     showToast(`Signed in as demo ${role}`);
-    navigate(role === 'clinician' ? '/clinician' : '/patient');
+    navigate(homeFor(role));
   };
 
   return (
@@ -174,9 +175,9 @@ export function AuthPage() {
               <div
                 role="tablist"
                 aria-label="Account role"
-                className="mt-5 grid grid-cols-2 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
+                className="mt-5 grid grid-cols-3 gap-0.5 rounded-md border border-line bg-subtle p-0.5"
               >
-                {['patient', 'clinician'].map((r) => (
+                {ROLES.map((r) => (
                   <button
                     key={r}
                     type="button"
@@ -209,7 +210,7 @@ export function AuthPage() {
                     type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
+                    placeholder={role === 'admin' ? 'Your admin email' : `${role}_demo`}
                     autoComplete="username"
                     className="h-10 w-full rounded-md border border-line bg-elevated px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-muted hover:border-line-strong focus:border-ink"
                   />
@@ -277,11 +278,18 @@ export function AuthPage() {
               </div>
 
               <div className="mt-5 rounded-md border border-line bg-subtle px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
-                Demo account:{' '}
-                <code className="rounded border border-line bg-elevated px-1 py-0.5 text-[11px] text-ink">
-                  {role === 'clinician' ? 'clinician_demo' : 'patient_demo'}
-                </code>{' '}
-                or click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately.
+                {role === 'admin' ? (
+                  'Admins sign in with their own account, or'
+                ) : (
+                  <>
+                    Demo account:{' '}
+                    <code className="rounded border border-line bg-elevated px-1 py-0.5 text-[11px] text-ink">
+                      {role}_demo
+                    </code>{' '}
+                    or
+                  </>
+                )}{' '}
+                click <strong className="font-semibold text-ink">Demo {role}</strong> to explore immediately.
               </div>
             </>
           )}

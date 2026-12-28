@@ -25,9 +25,15 @@ function parseJwt(token) {
 
 function roleFromClaims(claims) {
   const roles = (claims && claims.realm_access && claims.realm_access.roles) || [];
-  if (roles.includes('clinician') || roles.includes('admin')) return 'clinician';
+  // The highest role first, as in backend/app/services/accounts.py.
+  if (roles.includes('admin')) return 'admin';
+  if (roles.includes('clinician')) return 'clinician';
   return 'patient';
 }
+
+const HOMES = { admin: '/admin', clinician: '/clinician', patient: '/patient' };
+/** The page that a person sees after signing in. */
+export const homeFor = (role) => HOMES[role] || HOMES.patient;
 
 function base64Url(bytes) {
   let str = '';
@@ -130,17 +136,12 @@ export function clearStoredSession() {
 }
 
 export function createDemoSession(role = 'patient', emailOrName = '') {
-  const isClinician = role === 'clinician';
-  const cleanName = emailOrName
-    ? emailOrName.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '')
-    : isClinician
-      ? 'clinician_demo'
-      : 'patient_demo';
+  const cleanName = emailOrName.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '');
   return saveSession({
     mode: 'demo',
     token: null,
-    username: cleanName || (isClinician ? 'clinician_demo' : 'patient_demo'),
-    role: isClinician ? 'clinician' : 'patient',
+    username: cleanName || `${role}_demo`,
+    role,
   });
 }
 
@@ -241,8 +242,7 @@ async function handleOidcCallback() {
   if (!savedRaw || !code) {
     // Another tab has finished this sign-in, or it took too long.
     const session = getStoredSession();
-    const home = session?.role === 'clinician' ? '/clinician' : '/patient';
-    window.location.replace(session ? home : '/auth');
+    window.location.replace(session ? homeFor(session.role) : '/auth');
     return null;
   }
   const saved = JSON.parse(savedRaw);

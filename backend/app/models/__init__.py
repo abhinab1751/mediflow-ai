@@ -2,6 +2,7 @@ from backend.app.models.account import AuditEvent, ConsentRecord, User
 from backend.app.models.appointment import Appointment, DoctorHours
 from backend.app.models.base import Base
 from backend.app.models.checkup import CheckupBooking
+from backend.app.models.checkup_price import CheckupPrice
 from backend.app.models.draft import DraftSummary, ReviewAction
 from backend.app.models.handover import Handover
 from backend.app.models.intake import IntakeRecord
@@ -16,7 +17,7 @@ from backend.app.models.visit import Visit
 from backend.app.models.workflow import WorkflowRun
 
 __all__ = [
-    "Appointment", "AuditEvent", "Base", "CheckupBooking", "ConsentRecord",
+    "Appointment", "AuditEvent", "Base", "CheckupBooking", "CheckupPrice", "ConsentRecord",
     "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
     "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary", "Prescriber", "Prescription",

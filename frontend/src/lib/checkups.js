@@ -2,7 +2,8 @@ import CATALOG from '../../../backend/app/catalog/checkups.json';
 import { dayLabel, timeLabel } from './appointments.js';
 import { radiationWarnings } from './tests.js';
 
-// The server reads this same file, so both always show the same tests and prices.
+// The server reads this same file, so both always show the same tests. An admin can change the
+// prices, so pages take those from the server: see usePrices.js.
 export { CATALOG };
 export const PACKAGES = CATALOG.packages;
 export const findPackage = (key) => PACKAGES.find((p) => p.key === key);

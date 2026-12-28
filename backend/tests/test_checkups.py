@@ -12,6 +12,7 @@ from backend.app.services import checkup_service as service
 from backend.app.services.appointment_links import clinic_day
 from backend.tests.test_appointments import patient
 from backend.tests.test_workflow import doctor
+from backend.tests.tokens import auth
 
 client = TestClient(app)
 
@@ -23,7 +24,8 @@ def days():
 
 
 def book(headers, package="basic", day=0, slot=0, **changes):
-    body = {"booking_id": str(uuid.uuid4()), "package": package,
+    price = client.get("/public/checkups/prices").json().get(package, 1)
+    body = {"booking_id": str(uuid.uuid4()), "package": package, "price": price,
             "starts_at": days()[day]["times"][slot]["starts_at"]} | changes
     return client.post("/checkups", json=body, headers=headers)
 
@@ -159,10 +161,10 @@ def test_the_clinic_marks_on_the_day_and_can_undo(db):
     assert mark(booking_id, "no_show").json()["status"] == "no_show"
 
 
-def test_a_booking_keeps_its_price_and_is_in_the_audit(db, monkeypatch):
+def test_a_booking_keeps_its_price_and_is_in_the_audit(db):
     headers = patient()
     book(headers)
-    monkeypatch.setitem(service.PACKAGES, "basic", service.PACKAGES["basic"] | {"price": 1})
+    client.put("/admin/prices/basic", json={"price": 1}, headers=auth("boss", ("admin",)))
     assert mine(headers)[0]["package"]["price"] == 999
     with db() as session:
         assert "checkup.book" in session.scalars(select(AuditEvent.action)).all()

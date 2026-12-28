@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { PACKAGES, PREGNANT_TEXT, checkupBadge, findPackage, hasXray, whenText } from '../lib/checkups.js';
 import { pickedCheckup } from '../lib/pickedTime.js';
 import { rupees } from '../lib/tests.js';
+import { priceText } from '../lib/usePrices.js';
 import { RollButton } from './RollButton.jsx';
 import { TimePicker, findTime } from './TimePicker.jsx';
 
@@ -69,6 +70,7 @@ export function MyCheckups({ consentGranted, onCount }) {
   const { showToast } = useToast();
   const [rows, setRows] = useState(null);
   const [days, setDays] = useState(null);
+  const [prices, setPrices] = useState(null);
   const [failed, setFailed] = useState(false);
   // What was chosen on the open page, before signing in.
   const [key, setKey] = useState(() => findPackage(pickedCheckup.get()?.checkup)?.key || null);
@@ -79,9 +81,14 @@ export function MyCheckups({ consentGranted, onCount }) {
 
   const load = useCallback(async () => {
     try {
-      const [mine, free] = await Promise.all([api.myCheckups(), api.checkupDays()]);
+      const [mine, free, now] = await Promise.all([
+        api.myCheckups(),
+        api.checkupDays(),
+        api.checkupPrices(),
+      ]);
       setRows(mine);
       setDays(free);
+      setPrices(now);
       onCount(mine);
       setFailed(false);
     } catch {
@@ -109,6 +116,7 @@ export function MyCheckups({ consentGranted, onCount }) {
         package: key,
         starts_at: time.starts_at,
         maybe_pregnant: asks ? maybePregnant : null,
+        price: prices[key], // the server refuses if it changed in the meantime
       });
       showToast(`Booked for ${whenText(row)}.`);
       bookingId.current = crypto.randomUUID();
@@ -192,7 +200,7 @@ export function MyCheckups({ consentGranted, onCount }) {
                 >
                   <span className="flex justify-between gap-3 text-[14px] font-medium text-ink">
                     {p.name}
-                    <span className="tabular-nums">{rupees(p.price)}</span>
+                    <span className="tabular-nums">{priceText(prices, p.key)}</span>
                   </span>
                   <span className="mt-1 block text-[12.5px] leading-[1.5]">{p.tests.join(', ')}</span>
                 </button>
