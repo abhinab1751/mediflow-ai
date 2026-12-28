@@ -115,7 +115,7 @@ function Checkups() {
         <div className="flex flex-col items-start gap-5">
           <Heading>Check up before anything hurts</Heading>
           <p className="max-w-[420px] text-[16px] leading-[1.6] text-ink-secondary">
-            Every test and the price are shown before you book. You pay at the clinic. These are example
+            Every test and the price are shown before you book. You pay after you book. These are example
             tests and prices.
           </p>
           <RollButton as={Link} to="/checkups" className={MAIN}>

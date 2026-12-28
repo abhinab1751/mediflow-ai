@@ -36,11 +36,15 @@ function today() {
 }
 const at = (day, time) => new Date(`${day}T${time}:00`);
 
+const upcoming = (row) => row.status === 'booked' && Date.parse(row.starts_at) > Date.now();
 const view = (row) => ({
   ...row,
+  payment: row.payment || null,
   status: row.status === 'booked' && row.day < today() ? 'past' : row.status,
-  can_cancel: row.status === 'booked' && Date.parse(row.starts_at) > Date.now(),
+  can_cancel: upcoming(row),
+  can_pay: upcoming(row) && !row.payment,
 });
+const refund = (row) => (row.payment ? { payment: 'refunded' } : {});
 const byTime = (a, b) => a.starts_at.localeCompare(b.starts_at);
 
 function priceChanges() {
@@ -125,9 +129,20 @@ export const demoCheckups = {
     if (!view(row).can_cancel) {
       throw fail(409, 'This check-up can no longer be cancelled here. Please call the clinic.');
     }
-    Object.assign(row, { status: 'cancelled', cancelled_by: 'patient' });
+    Object.assign(row, { status: 'cancelled', cancelled_by: 'patient', ...refund(row) });
     save(rows);
     return view(row);
+  },
+
+  /** Demo mode has no payment window: the click itself counts as paid. */
+  pay(id) {
+    const rows = load();
+    const row = rows.find((r) => r.id === id);
+    if (!row) throw fail(404, 'Not found.');
+    if (!view(row).can_pay) throw fail(409, 'This check-up can no longer be paid online.');
+    row.payment = 'paid';
+    save(rows);
+    return { paid: true };
   },
 
   clinicList(consent) {
@@ -149,7 +164,9 @@ export const demoCheckups = {
     if (row.status === 'cancelled') throw fail(409, 'This check-up was cancelled.');
     if (step === 'cancel') {
       if (row.status !== 'booked') throw fail(409, 'This check-up is already marked. Undo that first.');
-      Object.assign(row, { status: 'cancelled', cancelled_by: 'clinic', clinic_reason: reason || null });
+      Object.assign(row, {
+        status: 'cancelled', cancelled_by: 'clinic', clinic_reason: reason || null, ...refund(row),
+      });
     } else {
       if (row.day > today()) throw fail(409, 'The day of this check-up has not come yet.');
       row.status = step;

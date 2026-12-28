@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     video_stun_url: str = ""
     video_turn_url: str = ""
     video_turn_secret: SecretStr = SecretStr("")
+    # Online payment. Only test keys work (rzp_test_...). Empty means: patients pay at the clinic.
+    razorpay_key_id: str = ""
+    razorpay_key_secret: SecretStr = SecretStr("")
     postgres_password: SecretStr = SecretStr("")
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5433

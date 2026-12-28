@@ -11,6 +11,7 @@ from backend.app.core import security
 from backend.app.db.session import get_session_factory
 from backend.app.main import app
 from backend.app.models import Base
+from backend.app.services import razorpay_service
 from backend.app.services.assistant_service import get_assistant_gateway_provider
 from backend.app.services.llm_gateway import GatewayError
 from backend.app.services.safety_service import get_safety_gateway_provider
@@ -26,6 +27,7 @@ def no_ai():
 @pytest.fixture(autouse=True)
 def db(monkeypatch):
     monkeypatch.setattr(security, "signing_key", lambda token: KEY.public_key())
+    monkeypatch.setattr(razorpay_service, "_keys", lambda: ("", ""))  # never your own test keys
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )

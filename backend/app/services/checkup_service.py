@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.radiation import check_tests
 from backend.app.models import CheckupBooking, CheckupPrice, User
+from backend.app.services import payment_service
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import (
     as_utc, clinic_day, clinic_zone, clock, day_start)
@@ -86,7 +87,7 @@ def free_days(factory: sessionmaker[Session]) -> list[dict]:
             for day in days]
 
 
-def _view(row: CheckupBooking) -> dict:
+def _view(session: Session, row: CheckupBooking) -> dict:
     at = as_utc(row.starts_at)
     past = row.status == "booked" and clinic_day(at) < clinic_day()
     return {
@@ -99,6 +100,7 @@ def _view(row: CheckupBooking) -> dict:
         "cancelled_by": row.cancelled_by,
         "clinic_reason": row.clinic_reason,
         "can_cancel": row.status == "booked" and at > datetime.now(timezone.utc),
+        **payment_service.fields(session, row),
     }
 
 
@@ -106,7 +108,7 @@ def mine(factory: sessionmaker[Session], patient: User) -> list[dict]:
     """A patient always sees their own, also after withdrawing consent."""
     with factory.begin() as session:
         audit(session, patient.id, "checkup.mine")
-        return [_view(row) for row in session.scalars(
+        return [_view(session, row) for row in session.scalars(
             select(CheckupBooking).where(CheckupBooking.patient_id == patient.id)
             .order_by(CheckupBooking.starts_at))]
 
@@ -121,7 +123,7 @@ def book(factory: sessionmaker[Session], patient: User, booking_id: uuid.UUID, k
                                      maybe_pregnant, price)
                 audit(session, patient.id, "checkup.book", booking_id,
                       "denied" if problem else "ok")
-                result = _view(row) if row else None
+                result = _view(session, row) if row else None
             break
         except IntegrityError:
             problem = TAKEN
@@ -181,13 +183,14 @@ def cancel_mine(factory: sessionmaker[Session], patient: User, booking_id: uuid.
         if row is None or row.patient_id != patient.id:
             problem = NOT_FOUND
         elif row.status != "cancelled":  # a double click is fine
-            if not _view(row)["can_cancel"]:
+            if not _view(session, row)["can_cancel"]:
                 problem = (409, "This check-up can no longer be cancelled here. "
                                 "Please call the clinic.")
             else:
                 row.status, row.cancelled_by = "cancelled", "patient"
+                payment_service.after_cancel(session, booking_id)
         if not problem:
-            result = _view(row)
+            result = _view(session, row)
         audit(session, patient.id, "checkup.cancel", booking_id, "denied" if problem else "ok")
     if problem:
         raise HTTPException(*problem)
@@ -197,7 +200,7 @@ def cancel_mine(factory: sessionmaker[Session], patient: User, booking_id: uuid.
 def _clinic_view(session: Session, row: CheckupBooking, name: str) -> dict:
     """The place stays taken, but a withdrawn consent hides who the patient is."""
     shown = has_consent(session, row.patient_id)
-    return {**_view(row), "patient": name if shown else None,
+    return {**_view(session, row), "patient": name if shown else None,
             "has_xray": has_radiation(row.package),
             "today": clinic_day(as_utc(row.starts_at)) == clinic_day()}
 
@@ -230,6 +233,7 @@ def mark(factory: sessionmaker[Session], clinician: User, booking_id: uuid.UUID,
             else:
                 row.status, row.cancelled_by = "cancelled", "clinic"
                 row.clinic_reason = reason or None
+                payment_service.after_cancel(session, booking_id)
         elif clinic_day(as_utc(row.starts_at)) > clinic_day():
             problem = (409, "The day of this check-up has not come yet.")
         else:

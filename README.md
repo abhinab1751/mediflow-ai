@@ -80,6 +80,18 @@ Patients write in their own words under Write to the clinic, in English, Hindi o
 Only health messages are saved, not the rest of the chat. Reception gets a list of patients who missed
 a visit or a test, without the reason or the name of the test.
 
+## Online payment for check-ups
+Patients can pay for a booked check-up through Razorpay in test mode. No real money moves, and a live key
+is ignored. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env`. Without them, patients pay at the
+clinic.
+
+1. The server makes the order. The amount comes from the booking, never from the page.
+2. The patient pays in Razorpay's own window, so card details never reach MediFlow. Razorpay gets no
+   patient name and no health details from MediFlow.
+3. The server checks the signature and then asks Razorpay itself whether the money arrived.
+4. When the patient or the clinic cancels, the full amount goes back. A refund that fails stays due and
+   is tried again when the patient opens the page.
+
 ## Environment variables
 See `.env.example`.
 
