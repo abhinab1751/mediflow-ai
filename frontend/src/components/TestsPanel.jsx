@@ -141,7 +141,7 @@ export function TestsPanel({ orders, onReload, onOpenReport }) {
         <div className="border-b border-line px-6 py-4">
           <h2 className={HEADING}>Your open test orders</h2>
           <p className="mt-0.5 text-[12.5px] text-ink-muted">
-            To order tests, open a patient&apos;s brief and press Call in, then Order tests.
+            To order tests, open the notes of a patient and press Call in, then Order tests.
           </p>
           {toRemind > 0 && (
             <p className="mt-1.5 text-[12.5px] font-medium text-warn">

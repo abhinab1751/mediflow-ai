@@ -68,7 +68,7 @@ export function briefAsText(brief) {
   const { note } = brief;
   const list = (items) => items.map((item) => `- ${item}`);
   return [
-    `PATIENT BRIEF (test version, made-up data)${brief.urgent ? ' - URGENT' : ''}`,
+    `PATIENT NOTES (test version, made-up data)${brief.urgent ? ' - URGENT' : ''}`,
     `Token ${brief.token ?? 'not given'} · ${brief.patient} · ${note.age_years} years`,
     ...doctorLines(brief.record).map((line) => `${line.label}: ${line.items.join('; ')}`),
     `${brief.desk ? 'Main concern' : "Patient's words"}: "${note.patient_words}"`,

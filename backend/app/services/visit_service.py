@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.models import DraftSummary, Handover, IntakeRecord, User, Visit
+from backend.app.models import DraftSummary, Handover, IntakeRecord, Prescriber, User, Visit
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, booked_times, clinic_day, day_start
 
@@ -111,18 +111,21 @@ def todays_patients(factory: sessionmaker[Session], clinician: User) -> list[dic
             select(DraftSummary).where(DraftSummary.intake_id.in_(ids))
             .order_by(DraftSummary.version))}  # later versions replace earlier ones
         called_by = [visit.called_by for _, visit, _ in rows if visit and visit.called_by]
+        # The name in the doctor's own profile comes before the name on the account.
         doctors = {user_id: name for user_id, name in session.execute(
-            select(User.id, User.name).where(User.id.in_(called_by)))}
+            select(User.id, func.coalesce(Prescriber.full_name, User.name))
+            .outerjoin(Prescriber, Prescriber.doctor_id == User.id)
+            .where(User.id.in_(called_by)))}
         booked = booked_times(session, [intake for intake, _, _ in rows])
         audit(session, clinician.id, "visit.list")
         patients = [_view(intake, visit, name, drafts.get(intake.id), doctors, today,
-                          booked.get(intake.id))
+                          booked.get(intake.id), clinician.id)
                     for intake, visit, name in rows]
     return sorted(patients, key=_order)
 
 
 def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSummary | None,
-          doctors: dict, today: date, booked: dict | None) -> dict:
+          doctors: dict, today: date, booked: dict | None, clinician_id: uuid.UUID) -> dict:
     waiting_since = as_utc(intake.submitted_at)
     if booked and not intake.escalated:  # an urgent patient never waits for a booked time
         waiting_since = max(waiting_since, booked["starts_at"])
@@ -144,6 +147,8 @@ def _view(intake: IntakeRecord, visit: Visit | None, name: str, draft: DraftSumm
         "appointment": booked,
         "called_at": visit.called_at if visit else None,
         "called_by": doctors.get(visit.called_by) if visit else None,
+        # By account, because two doctors can have the same name.
+        "called_by_me": bool(visit and visit.called_by == clinician_id),
         "done_at": visit.done_at if visit else None,
         "draft_id": str(draft.id) if draft else None,
         "draft_status": draft.review_status if draft else None,

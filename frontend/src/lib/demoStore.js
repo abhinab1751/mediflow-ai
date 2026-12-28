@@ -682,7 +682,7 @@ export const demoStore = {
     return { ...row };
   },
 
-  listToday() {
+  listToday(clinician = 'clinician_demo') {
     const state = load();
     giveTokens(state);
     save(state);
@@ -716,6 +716,7 @@ export const demoStore = {
           submitted_at: i.submitted_at,
           called_at: i.visit?.called_at || null,
           called_by: i.visit?.called_by || null,
+          called_by_me: i.visit?.called_by === clinician,
           done_at: i.visit?.done_at || null,
           draft_id: draft?.draft_id || null,
           draft_status: draft?.review_status || null,

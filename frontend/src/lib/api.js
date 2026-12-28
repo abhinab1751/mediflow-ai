@@ -147,7 +147,8 @@ export const api = {
 
   async todaysPatients() {
     if (!isLive()) {
-      return demoAppointments.joinToday(demoStore.listToday(), demoStore.allIntakes());
+      const patients = demoStore.listToday(getStoredSession()?.username);
+      return demoAppointments.joinToday(patients, demoStore.allIntakes());
     }
     return request('/review/today');
   },

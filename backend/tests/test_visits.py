@@ -5,17 +5,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend.app.main import app
-from backend.app.models import AuditEvent, IntakeRecord, Visit
+from backend.app.models import AuditEvent, IntakeRecord, User, Visit
 from backend.app.services import visit_service
 from backend.app.services.visit_service import clinic_day
 from backend.tests.test_ai_safety import FOUND, MISSED, NOTHING, safety_ai
+from backend.tests.test_prescriptions import DETAILS
 from backend.tests.test_workflow import doctor, submit
 
 client = TestClient(app)
 
 
-def today():
-    return client.get("/review/today", headers=doctor()).json()
+def today(name="doc_a"):
+    return client.get("/review/today", headers=doctor(name)).json()
 
 
 def press(row, step, name="doc_a"):
@@ -99,6 +100,19 @@ def test_two_doctors_cannot_call_the_same_patient():
     assert press(row, "call", "doc_a").status_code == 200  # a double click is fine
     assert press(row, "call", "doc_b").status_code == 409
     assert today()[0]["called_by"] == "doc_a"
+
+
+def test_the_list_knows_who_called_by_account_and_not_by_name(db):
+    submit()
+    assert today()[0]["called_by_me"] is False
+    press(today()[0], "call", "doc_a")
+    client.put("/review/prescriber", json=DETAILS, headers=doctor("doc_a"))
+    client.put("/review/prescriber", json=DETAILS, headers=doctor("doc_b"))
+    with db.begin() as session:  # an older account, whose name differs from the profile
+        session.scalars(select(User).where(User.username == "doc_a")).one().full_name = "Old Name"
+    mine, other = today("doc_a")[0], today("doc_b")[0]
+    assert mine["called_by"] == other["called_by"] == DETAILS["full_name"]
+    assert mine["called_by_me"] is True and other["called_by_me"] is False
 
 
 def test_an_unfinished_urgent_patient_stays_after_midnight(db):

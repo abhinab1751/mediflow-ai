@@ -37,3 +37,30 @@ export function waitText(minutes) {
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
+
+/** Someone who sent the form early is not waiting until the booked time comes. */
+export const notDueYet = (patient) => new Date(patient.waiting_since).getTime() > Date.now();
+
+/** This doctor called the patient in. */
+export const isMine = (patient) => patient.status === 'with_doctor' && patient.called_by_me;
+
+/**
+ * The parts of the page. big: whom this doctor sees now. When the room is empty it is the next
+ * patient, but never before an urgent one, who has a card of their own.
+ */
+export function sortToday(patients) {
+  const active = patients.filter((p) => p.status !== 'done');
+  const here = active.filter(isMine);
+  const urgent = active.filter((p) => p.urgent && p.status === 'waiting');
+  const next = active.find((p) => p.status === 'waiting' && !p.urgent && !notDueYet(p));
+  const big = here.length || urgent.length || !next ? here : [next];
+  return {
+    big,
+    urgent,
+    // Those with another doctor come last.
+    others: ['waiting', 'with_doctor'].flatMap((status) =>
+      active.filter((p) => p.status === status && !big.includes(p) && !urgent.includes(p)),
+    ),
+    done: patients.filter((p) => p.status === 'done'),
+  };
+}
