@@ -6,7 +6,8 @@ They come from facts the form did not give. A clinician must review this list be
 
 def questions_to_ask(*, pregnancy_status: str | None, weeks_pregnant: int | None,
                      days_since_birth: int | None, started: str | None, has_medicines: bool,
-                     has_past_visits: bool) -> list[str]:
+                     has_past_visits: bool, asked: bool = False) -> list[str]:
+    """asked: a doctor already asked about medicines, allergies and illnesses in this form."""
     questions = []
     if pregnancy_status == "pregnant" and weeks_pregnant is None:
         questions.append("How many weeks pregnant are you?")
@@ -17,6 +18,8 @@ def questions_to_ask(*, pregnancy_status: str | None, weeks_pregnant: int | None
     if not started:
         questions.append("When exactly did it start?")
     questions.append("Is it getting better, worse or staying the same?")
+    if asked:
+        return questions
     questions.append("Are you still taking the medicines in your reports, and anything else?"
                      if has_medicines else "Which medicines are you taking?")
     questions.append("Are you allergic to anything?")

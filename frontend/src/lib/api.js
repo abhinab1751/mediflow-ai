@@ -146,7 +146,7 @@ export const api = {
 
   async todaysPatients() {
     if (!isLive()) {
-      return demoAppointments.joinToday(demoStore.listToday(), demoStore.listIntakes());
+      return demoAppointments.joinToday(demoStore.listToday(), demoStore.allIntakes());
     }
     return request('/review/today');
   },
@@ -154,7 +154,8 @@ export const api = {
   async patientBrief(intakeId) {
     if (!isLive()) {
       const brief = demoStore.getBrief(intakeId);
-      return { ...brief, profile: demoProfile.get(), record: demoRecord(intakeId), ai_summary: null };
+      const profile = brief.desk ? null : demoProfile.get();
+      return { ...brief, profile, record: demoRecord(intakeId), ai_summary: null };
     }
     return request(`/review/today/${encodeURIComponent(intakeId)}/brief`);
   },
@@ -241,38 +242,45 @@ export const api = {
 
   // By a part of the name or the phone number.
   async findPatients(text) {
-    if (!isLive()) return demoReception.find(text, demoStore.getConsent().granted, demoStore.listIntakes());
+    if (!isLive()) return demoReception.find(text, demoStore.getConsent().granted, demoStore.allIntakes());
     return request(`/reception/patients?q=${encodeURIComponent(text)}`);
   },
 
   async addDeskPatient(patient) {
-    if (!isLive()) return demoReception.add(patient);
+    if (!isLive()) {
+      const person = demoReception.add(patient);
+      demoStore.hideDeskPatient(person.id, false);
+      return person;
+    }
     return request('/reception/patients', { method: 'POST', body: JSON.stringify(patient) });
   },
 
   // A patient without an account no longer agrees that the clinic keeps the name and phone.
   async withdrawDeskPatient(id) {
-    if (!isLive()) return demoReception.withdraw(id);
+    if (!isLive()) {
+      demoStore.hideDeskPatient(id, true);
+      return demoReception.withdraw(id);
+    }
     return request(`/reception/patients/${encodeURIComponent(id)}/withdraw`, { method: 'POST' });
   },
 
   // Without a day the clinic's own today is used.
   async receptionDay(day) {
     if (!isLive()) {
-      return demoReception.day(day, demoStore.getConsent().granted, demoStore.listIntakes());
+      return demoReception.day(day, demoStore.getConsent().granted, demoStore.allIntakes());
     }
     return request(`/reception/day${day ? `?day=${encodeURIComponent(day)}` : ''}`);
   },
 
   async bookForPatient(booking) {
     if (!isLive()) {
-      return demoReception.book(booking, demoStore.getConsent().granted, demoStore.listIntakes());
+      return demoReception.book(booking, demoStore.getConsent().granted, demoStore.allIntakes());
     }
     return request('/reception/appointments', { method: 'POST', body: JSON.stringify(booking) });
   },
 
   async cancelForPatient(id) {
-    if (!isLive()) return demoAppointments.cancel(id, demoStore.listIntakes());
+    if (!isLive()) return demoAppointments.cancel(id, demoStore.allIntakes());
     return request(`/reception/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
 
@@ -332,7 +340,7 @@ export const api = {
   },
 
   async myAppointments() {
-    if (!isLive()) return demoAppointments.mine(demoStore.listIntakes());
+    if (!isLive()) return demoAppointments.mine(demoStore.allIntakes());
     return request('/appointments');
   },
 
@@ -342,14 +350,14 @@ export const api = {
         booking,
         getStoredSession()?.username || 'patient_demo',
         demoStore.getConsent().granted,
-        demoStore.listIntakes(),
+        demoStore.allIntakes(),
       );
     }
     return request('/appointments', { method: 'POST', body: JSON.stringify(booking) });
   },
 
   async cancelAppointment(id) {
-    if (!isLive()) return demoAppointments.cancel(id, demoStore.listIntakes());
+    if (!isLive()) return demoAppointments.cancel(id, demoStore.allIntakes());
     return request(`/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
 
@@ -359,7 +367,7 @@ export const api = {
       return demoAppointments.schedule(
         day,
         demoStore.getConsent().granted,
-        demoStore.listIntakes(),
+        demoStore.allIntakes(),
       );
     }
     return request(`/review/schedule${day ? `?day=${encodeURIComponent(day)}` : ''}`);
@@ -380,10 +388,32 @@ export const api = {
 
   // step is accept, reject, done, no_show, cancel or booked (undo). The patient sees the reason.
   async markAppointment(id, step, reason) {
-    if (!isLive()) return demoAppointments.mark(id, step, demoStore.listIntakes(), reason);
+    if (!isLive()) return demoAppointments.mark(id, step, demoStore.allIntakes(), reason);
     return request(`/review/schedule/${encodeURIComponent(id)}/${step}`, {
       method: 'POST',
       body: JSON.stringify({ reason: reason || null }),
+    });
+  },
+
+  // A patient without an account: what a doctor wrote last time, and the start of today's visit.
+  async lastDeskVisit(appointmentId) {
+    if (!isLive()) {
+      return demoStore.lastDeskVisit(demoAppointments.deskBooking(appointmentId, demoStore.allIntakes()));
+    }
+    return request(`/review/desk-visits/${encodeURIComponent(appointmentId)}`);
+  },
+
+  async startDeskVisit(appointmentId, form) {
+    if (!isLive()) {
+      return demoStore.startDeskVisit(
+        demoAppointments.deskBooking(appointmentId, demoStore.allIntakes()),
+        form,
+        getStoredSession()?.username,
+      );
+    }
+    return request(`/review/desk-visits/${encodeURIComponent(appointmentId)}`, {
+      method: 'POST',
+      body: JSON.stringify(form),
     });
   },
 
@@ -505,7 +535,7 @@ export const api = {
     if (!isLive()) {
       return demoTests.doctorOrders(
         demoStore.listReports(),
-        demoStore.getConsent().granted,
+        (deskId) => demoStore.isShown(deskId),
         'patient_demo',
       );
     }

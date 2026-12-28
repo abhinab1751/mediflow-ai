@@ -80,9 +80,10 @@ function NewPatient({ typed, onAdded, onBack }) {
       <div className="rounded-xl border border-line bg-subtle px-4 py-3 text-[13px] text-ink">
         <p className="font-medium">Read this to the patient:</p>
         <p className="mt-1 leading-relaxed text-ink-secondary">
-          “The clinic saves your name, your phone number and what the visit is for. Your doctor sees
-          this. Reception sees your name, number and times. You can ask us to stop at any time. Do
-          you agree?”
+          “The clinic saves your name, your phone number, what the visit is for, and what the doctor
+          writes down, such as your allergies and your prescription. The clinic&apos;s doctors see
+          this. Reception sees only your name, number and times. You can ask us to stop at any time.
+          Do you agree?”
         </p>
         <label className="mt-3 flex cursor-pointer items-center gap-2.5 font-medium">
           <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="h-4 w-4" />

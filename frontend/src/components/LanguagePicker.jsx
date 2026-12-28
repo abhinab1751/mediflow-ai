@@ -2,16 +2,16 @@ import React from 'react';
 import { Languages } from 'lucide-react';
 import { READING_LANGUAGES, htmlLang } from '../lib/patientText.js';
 
-/** The language of the patient's medicines, tests and reminders. */
-export function LanguagePicker({ lang, onPick }) {
+/** The language of the patient's medicines, tests and reminders, or of a page to print. */
+export function LanguagePicker({ lang, onPick, label = 'Read your medicines, tests and reminders in' }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-secondary print:hidden">
       <span className="inline-flex items-center gap-1.5">
         <Languages className="h-4 w-4" />
-        Read your medicines, tests and reminders in
+        {label}
       </span>
       <div role="group" aria-label="Language" className="flex gap-1.5">
-        {READING_LANGUAGES.map(({ code, label }) => (
+        {READING_LANGUAGES.map(({ code, label: name }) => (
           <button
             key={code}
             type="button"
@@ -24,7 +24,7 @@ export function LanguagePicker({ lang, onPick }) {
                 : 'border-line bg-elevated text-ink-secondary hover:border-line-strong hover:text-ink'
             }`}
           >
-            {label}
+            {name}
           </button>
         ))}
       </div>

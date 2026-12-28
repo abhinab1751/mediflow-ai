@@ -17,6 +17,7 @@ from backend.app.models import IntakeRecord, Lab, User
 from backend.app.services.accounts import audit
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
 from backend.app.services.prescription_service import access_problem, not_seen
+from backend.app.services.profile_service import DESK_NO_AI
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,8 @@ def draft_from_notes(factory: sessionmaker[Session], gateway: LLMGateway, doctor
         problem = access_problem(session, intake)
         if not problem and (waiting := not_seen(session, intake)):
             problem = (409, waiting)
+        if not problem and intake.entered_by:
+            problem = DESK_NO_AI
         clinic_tests = [test["name"] for lab in session.scalars(
             select(Lab).where(Lab.active.is_(True)).order_by(Lab.name)) for test in lab.tests]
         audit(session, doctor.id, "notes.draft", intake_id, "denied" if problem else "ok")

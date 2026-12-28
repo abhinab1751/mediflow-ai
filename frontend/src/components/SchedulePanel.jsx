@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { addDays, dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
+import { DeskVisitForm } from './DeskVisitForm.jsx';
 import { HoursForm } from './HoursForm.jsx';
 import { RollButton } from './RollButton.jsx';
 
@@ -66,7 +67,7 @@ function RequestRow({ row, busy, onMark, onOpen }) {
   );
 }
 
-function BookedRow({ row, busy, onMark, onOpenBrief }) {
+function BookedRow({ row, busy, onMark, onOpenBrief, onStart }) {
   const [asking, setAsking] = useState(false);
   const status = statusOf(row.status);
   const open = row.status === 'booked' || row.status === 'past';
@@ -93,7 +94,10 @@ function BookedRow({ row, busy, onMark, onOpenBrief }) {
         </p>
         {!row.has_account && open && (
           <p className="mt-1 text-[12.5px] text-ink-muted">
-            No MediFlow account, so no health form will come.
+            No MediFlow account, so no health form will come.{' '}
+            {row.can_start
+              ? 'When the patient is with you, press Start visit.'
+              : row.status === 'booked' && 'You can start the visit here on the day.'}
             {!row.started && ' If you cancel, reception is asked to call this patient.'}
           </p>
         )}
@@ -102,6 +106,15 @@ function BookedRow({ row, busy, onMark, onOpenBrief }) {
         {row.intake_id && (
           <RollButton type="button" className={BUTTON} onClick={() => onOpenBrief(row.intake_id)}>
             Open brief
+          </RollButton>
+        )}
+        {row.can_start && !asking && (
+          <RollButton
+            type="button"
+            className="h-9 cursor-pointer rounded-lg bg-action px-3.5 text-[13px] font-medium text-action-ink transition hover:opacity-90"
+            onClick={() => onStart(row)}
+          >
+            Start visit
           </RollButton>
         )}
         {open && !asking && (
@@ -187,6 +200,7 @@ export function SchedulePanel({ onOpenBrief }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [visiting, setVisiting] = useState(null); // the row of a patient without an account
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -235,6 +249,19 @@ export function SchedulePanel({ onOpenBrief }) {
           setEditing(false);
           load();
         }}
+      />
+    );
+  }
+
+  if (visiting) {
+    return (
+      <DeskVisitForm
+        row={visiting}
+        onClose={() => {
+          setVisiting(null);
+          load();
+        }}
+        onStarted={onOpenBrief}
       />
     );
   }
@@ -354,6 +381,7 @@ export function SchedulePanel({ onOpenBrief }) {
               row={row}
               busy={busy}
               onOpenBrief={onOpenBrief}
+              onStart={setVisiting}
               onMark={mark}
             />
           ))

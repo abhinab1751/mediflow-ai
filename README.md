@@ -34,6 +34,11 @@ Reception staff book at `/reception` for walk-in patients and people who phone. 
 account is saved only after saying yes to reception. Reception never sees the reason of a visit or
 any health details.
 
+A doctor starts the visit of a patient without an account with Start visit, under Appointments, on the
+day of the appointment. The doctor asks the questions of the health form and then prints the
+prescription and the test orders. No AI is used for these patients, because they only said yes to
+the clinic. If such a patient signs up later, the old records do not move to the new account.
+
 Doctors can also be added without the admin page:
 
     python -m scripts.doctor add someone@example.com

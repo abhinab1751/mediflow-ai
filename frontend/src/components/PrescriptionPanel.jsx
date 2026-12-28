@@ -12,7 +12,7 @@ import {
 } from '../lib/prescription.js';
 import { fillPrescription } from '../lib/doctorNotes.js';
 import { ageProblem, allergyText, patientDetails } from '../lib/profile.js';
-import { PatientReads } from './LanguagePicker.jsx';
+import { LanguagePicker, PatientReads } from './LanguagePicker.jsx';
 import { NotesBox } from './NotesBox.jsx';
 import { MedicineRow } from './MedicineRow.jsx';
 import { PrescriberForm } from './PrescriberForm.jsx';
@@ -63,16 +63,22 @@ function SignedList({ rows, onOpen }) {
   );
 }
 
-function SignedPage({ page, mine, onClose, onCancelled }) {
+/** desk: only for a patient without an account, who gets everything on paper. */
+function SignedPage({ page, mine, desk, onClose, onCancelled }) {
   const { showToast } = useToast();
   const [reason, setReason] = useState(null); // null: not cancelling
+  const [lang, setLang] = useState('en');
   const [busy, setBusy] = useState(false);
 
   const cancel = async () => {
     setBusy(true);
     try {
       onCancelled(await api.cancelPrescription(page.id, reason.trim()));
-      showToast('Prescription cancelled. The patient can see this.');
+      showToast(
+        desk
+          ? `Prescription cancelled. Please call the patient on ${desk.phone}.`
+          : 'Prescription cancelled. The patient can see this.',
+      );
       setReason(null);
     } catch (err) {
       showToast(err.message || 'Could not cancel.', 'danger');
@@ -96,10 +102,21 @@ function SignedPage({ page, mine, onClose, onCancelled }) {
           </RollButton>
         )}
       </div>
+      {desk && !page.cancelled && (
+        <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3.5 print:hidden">
+          <p className="text-[13.5px] font-medium text-ink">
+            Print this page and give it to the patient. They have no account, so they cannot see it online.
+          </p>
+          <LanguagePicker lang={lang} onPick={setLang} label="Also print how to take each medicine in" />
+        </div>
+      )}
       {reason !== null && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3.5 print:hidden">
           <label htmlFor="cancel_reason" className="text-[13px] font-medium text-danger">
-            Why? The patient will read this. A page that is already printed still has to be taken back.
+            {desk
+              ? `Why? This patient has no account and will not see this, so call them on ${desk.phone}.`
+              : 'Why? The patient will read this.'}{' '}
+            A page that is already printed still has to be taken back.
           </label>
           <input
             id="cancel_reason"
@@ -123,7 +140,7 @@ function SignedPage({ page, mine, onClose, onCancelled }) {
           </div>
         </div>
       )}
-      <PrescriptionSheet page={page} />
+      <PrescriptionSheet page={page} lang={lang} />
     </>
   );
 }
@@ -150,7 +167,9 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
       const details = patientDetails(next);
       if (!filled.current && details) {
         const { name, address, sex } = details;
-        setForm((f) => ({ ...f, patient_name: name, patient_address: address, sex }));
+        // The doctor asked about allergies a moment ago, at the start of this visit.
+        const asked = next.desk && { allergies: next.desk.allergies, no_allergies: !next.desk.allergies };
+        setForm((f) => ({ ...f, patient_name: name, patient_address: address, sex, ...asked }));
       }
       filled.current = true;
     } catch (err) {
@@ -184,6 +203,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
       <SignedPage
         page={open}
         mine={open.mine}
+        desk={data.desk}
         onClose={() => setOpen(null)}
         onCancelled={(page) => {
           setOpen({ ...page, mine: true });
@@ -236,7 +256,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
       setForm({ ...form, medicines: [{ ...EMPTY_MEDICINE }], diagnosis: '', advice: '', follow_up_days: '' });
       onNotes({ ...notes, done: [...done, 'prescription'] });
       setOpen({ ...page, mine: true });
-      showToast('Signed. The patient can see it now.');
+      showToast(data.desk ? 'Signed. Print it for the patient.' : 'Signed. The patient can see it now.');
       load();
     } catch (err) {
       showToast(err.message || 'Could not sign.', 'danger');
@@ -311,7 +331,7 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
             disabled={busy || blocked.length > 0 || (warnings.length > 0 && !accepted)}
             onClick={sign}
           >
-            Sign and give to the patient
+            {data.desk ? 'Sign' : 'Sign and give to the patient'}
           </RollButton>
         </div>
       </>
@@ -334,22 +354,24 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
         How much, when and for how many days are translated. The signed page stays in English, and most
         notes and advice you type stay as you wrote them.
       </PatientReads>
-      <NotesBox
-        intakeId={intakeId}
-        notes={notes}
-        onNotes={onNotes}
-        blocked={Boolean(data.not_seen)}
-        replaces={Boolean(form.diagnosis || form.advice || form.medicines.some((m) => m.name))}
-        missing={waitingDraft ? missing : []}
-        optional={waitingDraft ? worthAdding(form, data) : []}
-        other={
-          testsInNotes.length > 0 && {
-            text: `Your notes also have tests: ${testsInNotes.join(', ')}.`,
-            label: 'Go to Order tests',
-            onOpen: onOrderTests,
+      {!data.desk && (
+        <NotesBox
+          intakeId={intakeId}
+          notes={notes}
+          onNotes={onNotes}
+          blocked={Boolean(data.not_seen)}
+          replaces={Boolean(form.diagnosis || form.advice || form.medicines.some((m) => m.name))}
+          missing={waitingDraft ? missing : []}
+          optional={waitingDraft ? worthAdding(form, data) : []}
+          other={
+            testsInNotes.length > 0 && {
+              text: `Your notes also have tests: ${testsInNotes.join(', ')}.`,
+              label: 'Go to Order tests',
+              onOpen: onOrderTests,
+            }
           }
-        }
-      />
+        />
+      )}
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div>
@@ -407,6 +429,16 @@ export function PrescriptionPanel({ intakeId, notes, onNotes, onOrderTests }) {
             {data.profile && (
               <span className={`text-[12.5px] ${data.profile.allergies ? 'font-medium text-danger' : 'text-ink-secondary'}`}>
                 In the patient&apos;s profile: {allergyText(data.profile)}
+              </span>
+            )}
+            {data.desk && (
+              <span className={`text-[12.5px] ${data.desk.allergies ? 'font-medium text-danger' : 'text-ink-secondary'}`}>
+                Asked at the start of this visit: {data.desk.allergies || 'none known'}
+              </span>
+            )}
+            {data.desk?.medicines && (
+              <span className="text-[12.5px] text-ink-secondary">
+                Medicines the patient takes now: {data.desk.medicines.replace(/\s*\n\s*/g, ', ')}
               </span>
             )}
             {data.profile?.medicines && (

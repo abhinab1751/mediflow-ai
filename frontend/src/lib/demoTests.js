@@ -87,14 +87,18 @@ export const demoTests = {
     return row;
   },
 
-  mine: (reports) => load().orders.map((o) => view(o, reports)),
+  mine: (reports, deskId = null) =>
+    load().orders.filter((o) => (o.desk_id || null) === deskId).map((o) => view(o, reports)),
 
-  doctorOrders: (reports, granted, username) =>
-    granted ? load().orders.map((o) => ({ ...view(o, reports), username })) : [],
+  doctorOrders: (reports, isShown, username) =>
+    load()
+      .orders.filter((o) => isShown(o.desk_id))
+      .map((o) => ({ ...view(o, reports), username: o.desk_id ? o.username : username })),
 
   // started: what the prescription page needs, which is the same patient and doctor
   start(started, reports) {
-    const { labs, orders } = load();
+    const { labs, orders: all } = load();
+    const orders = all.filter((o) => (o.desk_id || null) === started.desk_id);
     const { prescriptions: _unused, last, ...patient } = started;
     const before = orders[0]?.patient || last;
     return {
@@ -122,6 +126,9 @@ export const demoTests = {
       id: data.order_id,
       number: `TO-${Array.from({ length: 8 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')}`,
       intake_id: intakeId,
+      desk_id: started.desk_id,
+      desk_phone: started.desk?.phone || null,
+      username: started.patient,
       ordered_day: today(),
       due_day: addDays(today(), data.within_days),
       cancel_reason: null,
@@ -161,6 +168,9 @@ export const demoTests = {
     const state = load();
     const row = state.orders.find((o) => o.id === id);
     if (!row) throw fail(404, 'Not found.');
+    if (row.desk_id) {
+      throw fail(409, 'This patient has no account and cannot see a reminder. Please call.');
+    }
     if (view(row, reports).status !== 'ordered') {
       throw fail(409, 'This order no longer waits for a result, so no reminder is needed.');
     }

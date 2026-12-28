@@ -374,7 +374,10 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
                 "reason": row.reason if shown else None,
                 "status": state["status"],
                 "booked_via": row.booked_via,
-                "has_account": account is not None,  # without one, no form will come
+                "has_account": account is not None,
+                # Without an account no form will come, so the doctor fills it in.
+                "can_start": bool(shown and account is None and day == today
+                                  and state["status"] in ("booked", "no_show")),
                 "intake_id": state["intake_id"] if shown else None,
                 "token": state["token"] if shown else None,
             })
@@ -457,7 +460,7 @@ def mark(factory: sessionmaker[Session], doctor: User, appointment_id: uuid.UUID
         elif step in ("accept", "reject") or row.status == "requested":
             problem = _answer(session, row, step, reason)
         elif progress_of(session, [row])[row.id]["intake_id"]:
-            problem = (409, "This patient has sent the form. Use Today's patients instead.")
+            problem = (409, "This patient is already under Today's patients. Please use that page.")
         elif step == "no_show" and as_utc(row.starts_at) > datetime.now(timezone.utc):
             problem = (409, "This appointment has not started yet.")
         elif step == "cancel":

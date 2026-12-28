@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import {
   briefAsText,
+  deskFacts,
   noSignsText,
   reportLine,
   signText,
@@ -168,7 +169,7 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
               {brief.patient} · {note.age_years} years
             </h2>
             <p className="text-[12.5px] text-ink-secondary">
-              {STATUS_TEXT[brief.status]} · form sent {formatDate(brief.submitted_at)}
+              {STATUS_TEXT[brief.status]} · {brief.desk ? 'started' : 'form sent'} {formatDate(brief.submitted_at)}
             </p>
           </div>
           {brief.urgent && (
@@ -182,22 +183,24 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
           <DoctorSummary record={brief.record} />
         </Part>
 
-        <div className="print:hidden">
-          <Part
-            title="AI summary"
-            note="An AI draft. It can be wrong or miss something. Check it against the record."
-          >
-            <AiSummary
-              intakeId={intakeId}
-              summary={brief.ai_summary}
-              urgent={brief.urgent}
-              language={brief.profile?.language}
-              onWritten={load}
-            />
-          </Part>
-        </div>
+        {!brief.desk && (
+          <div className="print:hidden">
+            <Part
+              title="AI summary"
+              note="An AI draft. It can be wrong or miss something. Check it against the record."
+            >
+              <AiSummary
+                intakeId={intakeId}
+                summary={brief.ai_summary}
+                urgent={brief.urgent}
+                language={brief.profile?.language}
+                onWritten={load}
+              />
+            </Part>
+          </div>
+        )}
 
-        <Part title="In the patient's own words">
+        <Part title={brief.desk ? 'What is wrong' : "In the patient's own words"}>
           <p className="whitespace-pre-wrap break-words text-[16px]">“{note.patient_words}”</p>
           <p className="mt-1.5 text-[13px] text-ink-secondary">
             Started: {startedText(note)} · Pregnancy: {pregnancyLine(note)}
@@ -227,6 +230,21 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
               </p>
             )}
             <ProfileFacts profile={brief.profile} />
+          </Part>
+        )}
+
+        {brief.desk && (
+          <Part title="Asked at the start of this visit" note="This patient has no MediFlow account.">
+            <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2 print:grid-cols-2">
+              {deskFacts(brief.desk).map(([label, value]) => (
+                <div key={label} className="min-w-0 break-words">
+                  <dt className="inline text-ink-muted">{label}: </dt>
+                  <dd className={`inline whitespace-pre-line ${label === 'Allergies' && brief.desk.allergies ? 'font-semibold text-danger' : ''}`}>
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </Part>
         )}
 

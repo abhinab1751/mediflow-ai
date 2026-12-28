@@ -211,7 +211,8 @@ export function TodayPanel({ today, booked, onOpenBrief, onOpenSchedule }) {
         >
           Your bookings: <strong className="font-semibold">{booked.today} today</strong> without a
           form yet, and <strong className="font-semibold">{booked.later} on later days</strong>.
-          Patients join this list when they send their form.{' '}
+          Patients join this list when they send their form. For a patient without an account, press
+          Start visit under Appointments.{' '}
           <span className="font-medium underline">Show appointments</span>
         </button>
       )}

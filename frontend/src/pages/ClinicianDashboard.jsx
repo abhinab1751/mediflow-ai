@@ -422,7 +422,12 @@ export function ClinicianDashboard() {
       )}
 
       {tab === 'schedule' && (
-        <SchedulePanel onOpenBrief={(intakeId) => openBrief(intakeId, 'schedule')} />
+        <SchedulePanel
+          onOpenBrief={(intakeId) => {
+            openBrief(intakeId, 'schedule');
+            today.reload(); // a visit that just started is new on that list
+          }}
+        />
       )}
 
       {tab === 'checkups' && <ClinicCheckups checkups={checkups} />}

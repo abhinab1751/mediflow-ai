@@ -44,12 +44,15 @@ function stillTaking(rows) {
 export const NOT_SEEN =
   'Press Call in first. You can only do this for a patient you have seen.';
 
-// Demo mode has one patient, so every saved prescription belongs to them.
+// Rows without a desk_id belong to the demo patient, the others to a patient whom reception added.
+const rowsOf = (deskId) => load().rows.filter((r) => (r.desk_id || null) === deskId);
+
 export const demoPrescriptions = {
-  mine: () => load().rows,
+  mine: (deskId = null) => rowsOf(deskId),
 
   start(brief) {
-    const { prescriber, rows } = load();
+    const { prescriber } = load();
+    const rows = rowsOf(brief.desk_id);
     const last = rows[0];
     return {
       patient: brief.patient,
@@ -58,7 +61,9 @@ export const demoPrescriptions = {
       main_concern: brief.note.patient_words,
       not_seen: brief.status === 'waiting' ? NOT_SEEN : null,
       prescriber,
-      profile: demoProfile.get(),
+      profile: brief.desk ? null : demoProfile.get(),
+      desk: brief.desk,
+      desk_id: brief.desk_id,
       last: last ? { ...last.patient, allergies: last.allergies } : null,
       prescriptions: rows.map((r) => ({ ...r, mine: true })),
     };
@@ -72,7 +77,8 @@ export const demoPrescriptions = {
   },
 
   check(brief, data) {
-    const profile = demoProfile.get();
+    const profile = brief.desk || demoProfile.get();
+    const source = brief.desk ? 'the form of this visit' : "the patient's profile";
     const saved = profile?.allergies || '';
     const typed = data.allergies;
     const result = checkMedicines(data.medicines, {
@@ -82,10 +88,10 @@ export const demoPrescriptions = {
       age_years: brief.note.age_years,
       pregnancy_status: brief.note.pregnancy_status,
       current: [
-        ...stillTaking(load().rows),
+        ...stillTaking(rowsOf(brief.desk_id)),
         ...listed(profile?.medicines || '').map((name) => ({
           name,
-          where: " (from the patient's profile)",
+          where: ` (from ${source})`,
         })),
       ],
     });
@@ -93,7 +99,7 @@ export const demoPrescriptions = {
       result.warnings.unshift({
         id: `profile:${saved.toLowerCase()}`,
         kind: 'allergy',
-        message: `You ticked no known allergies, but the patient's profile says "${saved}".`,
+        message: `You ticked no known allergies, but ${source} says "${saved}".`,
       });
     }
     return result;
@@ -114,6 +120,7 @@ export const demoPrescriptions = {
       id: prescription_id,
       number: `RX-${Array.from({ length: 8 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')}`,
       intake_id: brief.intake_id,
+      desk_id: brief.desk_id,
       signed_at: now.toISOString(),
       signed_day: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
       signed_time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,

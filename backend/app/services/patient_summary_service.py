@@ -21,6 +21,7 @@ from backend.app.services.accounts import audit, has_consent
 from backend.app.services.llm_gateway import GatewayError, LLMGateway
 from backend.app.services.patient_message_service import (
     newest_message, patient_facts, shown_to_patient)
+from backend.app.services.profile_service import DESK_NO_AI
 from backend.app.services.record_service import doctor_record, patient_record
 from backend.app.services.report_service import flagged_values, sent_reports
 
@@ -40,6 +41,8 @@ def _problem(session: Session, intake: IntakeRecord | None) -> tuple[int, str] |
         return NOT_FOUND
     if not has_consent(session, intake.patient_id):
         return NO_CONSENT
+    if intake.entered_by:
+        return DESK_NO_AI
     return URGENT if intake.escalated else None
 
 

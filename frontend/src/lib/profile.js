@@ -51,13 +51,14 @@ export function ageProblem({ age_years, profile }) {
   );
 }
 
-/** Name, sex and address: from the profile first, then from the last page. */
+/** Name, sex and address: from the profile first, then from the last page. desk: a patient
+    without an account, whose name reception wrote down. */
 export function patientDetails(data) {
-  const { profile, last } = data;
+  const { profile, last, desk } = data;
   if (ageProblem(data)) return null;
-  if (!profile && !last) return null;
+  if (!profile && !last && !desk) return null;
   return {
-    name: profile?.full_name || last?.name || '',
+    name: profile?.full_name || last?.name || (desk ? data.patient : ''),
     sex: profile?.sex || last?.sex || '',
     address: profile?.address || last?.address || '',
   };

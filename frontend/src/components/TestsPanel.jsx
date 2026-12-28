@@ -30,6 +30,7 @@ function OrderRows({ rows, onOpen }) {
           <span className="block text-[12.5px] font-normal text-ink-secondary">
             Ordered {dayLabel(row.ordered_day)} · by {dayLabel(row.due_day)} ·{' '}
             {row.lab ? row.lab.name : 'any lab'}
+            {isToDo(row) && row.desk_phone && ` · No account, call ${row.desk_phone}`}
             {isToDo(row) && row.reminder && ` · Reminded ${dayLabel(row.reminded_day)}`}
           </span>
         </span>
@@ -131,7 +132,7 @@ export function TestsPanel({ orders, onReload, onOpenReport }) {
   );
   const closed = sorted.filter((r) => !isOpen(r)).sort((a, b) => b.ordered_day.localeCompare(a.ordered_day));
   const waiting = sorted.filter(isOpen);
-  const toRemind = dueSoon(rows).filter((r) => !r.reminder).length;
+  const toRemind = dueSoon(rows).filter((r) => !r.reminder && !r.desk_phone).length;
   return (
     <>
       {warning}
