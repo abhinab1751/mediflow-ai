@@ -8,14 +8,15 @@ import { TimePicker, findTime } from '../components/TimePicker.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { findPackage, hasXray, whenText } from '../lib/checkups.js';
+import { priceText, usePrices } from '../lib/usePrices.js';
 import { pickedCheckup } from '../lib/pickedTime.js';
-import { rupees } from '../lib/tests.js';
 
 /** One package: what is in it, how to prepare, and the free mornings. */
 export function CheckupPage() {
   const { key } = useParams();
   const pack = findPackage(key);
   const { session } = useAuth();
+  const prices = usePrices();
   const navigate = useNavigate();
   const [days, setDays] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -54,7 +55,7 @@ export function CheckupPage() {
           <div>
             <PageTitle about={pack.about}>{pack.name}</PageTitle>
             <p className="mt-4 font-serif text-[34px] leading-none tracking-[-0.025em] text-ink">
-              {rupees(pack.price)}
+              {priceText(prices, pack.key)}
             </p>
             <p className="mt-1.5 text-[13px] text-ink-muted">Example price. You pay at the clinic.</p>
           </div>
@@ -87,9 +88,9 @@ export function CheckupPage() {
           ) : (
             <>
               <TimePicker days={days} startsAt={startsAt} onPick={setStartsAt} />
-              {session?.role === 'clinician' ? (
+              {session && session.role !== 'patient' ? (
                 <p className="mt-4 text-[13px] text-ink-secondary">
-                  You are signed in as a doctor. Only patients can book.
+                  You are signed in as {session.role === 'admin' ? 'an admin' : 'a doctor'}. Only patients can book.
                 </p>
               ) : (
                 <>

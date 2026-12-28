@@ -1,4 +1,5 @@
 import uuid
+from datetime import timezone
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +24,15 @@ def role_from(claims: dict) -> str | None:
     return next((role for role in ROLE_ORDER if role in roles), None)
 
 
+def _ended(user: User, claims: dict) -> bool:
+    """Was this token made before an admin removed the doctor? Tokens last five minutes."""
+    at = user.signed_out_at
+    if at is None:
+        return False
+    at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)  # the test database has no zone
+    return claims.get("iat", 0) <= at.timestamp()
+
+
 def authenticate(factory: sessionmaker[Session], token: str | None) -> User | None:
     """Checks the Keycloak token, then finds or creates our user record."""
     claims = read_token(token) if token else None
@@ -41,6 +51,8 @@ def authenticate(factory: sessionmaker[Session], token: str | None) -> User | No
                                 full_name=full_name, role=role, is_active=True)
                     session.add(user)
                     audit(session, user.id, "user.provision", user.id)
+                elif _ended(user, claims):
+                    return None
                 elif (user.role, user.username) != (role, name):
                     if user.role != role:
                         audit(session, user.id, "user.role_sync", user.id)

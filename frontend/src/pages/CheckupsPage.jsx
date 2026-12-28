@@ -4,9 +4,10 @@ import { Check } from 'lucide-react';
 import { PageTitle, PublicLayout } from '../components/PublicLayout.jsx';
 import { RollButton } from '../components/RollButton.jsx';
 import { PACKAGES } from '../lib/checkups.js';
-import { rupees } from '../lib/tests.js';
+import { priceText, usePrices } from '../lib/usePrices.js';
 
 export function CheckupsPage() {
+  const prices = usePrices();
   return (
     <PublicLayout title="Health check-ups">
       <PageTitle about="Pick a package and a morning. You pay at the clinic. Feeling ill now? See a doctor instead of booking a check-up.">
@@ -20,7 +21,7 @@ export function CheckupsPage() {
               <p className="text-[14px] text-ink-secondary">{pack.about}</p>
             </div>
             <p className="font-serif text-[36px] leading-none tracking-[-0.025em] text-ink">
-              {rupees(pack.price)}
+              {priceText(prices, pack.key)}
             </p>
             <ul className="flex flex-col gap-2 text-[14px] text-ink-secondary">
               {pack.tests.map((name) => (

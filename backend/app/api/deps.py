@@ -23,6 +23,12 @@ def current_patient(user: User = Depends(current_user)) -> User:
     return user
 
 
+def current_admin(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admins only.")
+    return user
+
+
 def current_clinician(user: User = Depends(current_user)) -> User:
     if user.role != "clinician":
         raise HTTPException(403, "Clinicians only.")

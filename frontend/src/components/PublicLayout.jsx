@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
+import { homeFor } from '../lib/auth.js';
 import { BrandMark } from './BrandMark.jsx';
 import { RollButton } from './RollButton.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
@@ -59,7 +60,7 @@ export function PublicLayout({ title, children }) {
               <ThemeToggle />
               <RollButton
                 as={Link}
-                to={session ? (session.role === 'clinician' ? '/clinician' : '/patient') : '/auth'}
+                to={session ? homeFor(session.role) : '/auth'}
                 className="inline-flex h-8 items-center rounded-full bg-action px-4 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
               >
                 {session ? 'Dashboard' : 'Sign in'}

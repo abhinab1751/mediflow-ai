@@ -8,6 +8,7 @@ import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { HeroScene } from '../components/three/HeroScene.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { homeFor } from '../lib/auth.js';
 import { RollButton } from '../components/RollButton.jsx';
 
 export function LandingPage() {
@@ -50,7 +51,7 @@ export function LandingPage() {
             {session ? (
               <RollButton
                 as={Link}
-                to={session.role === 'clinician' ? '/clinician' : '/patient'}
+                to={homeFor(session.role)}
                 className="inline-flex h-8 items-center rounded-full bg-action px-4 text-[12.5px] font-medium text-action-ink transition hover:bg-action-hover"
               >
                 Dashboard

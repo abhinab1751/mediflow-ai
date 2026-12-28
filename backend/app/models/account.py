@@ -24,6 +24,8 @@ class User(Base):
     full_name: Mapped[str | None] = mapped_column(String(80))
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Set when an admin removes a doctor. Older sign-ins stop working at once.
+    signed_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = timestamp()
 
     @hybrid_property

@@ -6,17 +6,17 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.radiation import check_tests
-from backend.app.models import CheckupBooking, User
+from backend.app.models import CheckupBooking, CheckupPrice, User
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import (
     as_utc, clinic_day, clinic_zone, clock, day_start)
 
-# The web app reads this same file.
+# The web app reads this same file. Its prices count only until an admin changes them.
 CATALOG = json.loads((Path(__file__).parents[1] / "catalog/checkups.json")
                      .read_text(encoding="utf-8"))
 PACKAGES = {package["key"]: package for package in CATALOG["packages"]}
@@ -30,6 +30,24 @@ PREGNANT = (409, "This check-up has an X-ray, which can harm an unborn baby, so 
 
 def has_radiation(package: dict) -> bool:
     return bool(check_tests(package["tests"], age_years=0, pregnancy_status="pregnant"))
+
+
+def newest_prices(session: Session) -> dict[str, CheckupPrice]:
+    """The last change of each package. A package that was never changed is not in it."""
+    newest = select(func.max(CheckupPrice.id)).group_by(CheckupPrice.package)
+    return {row.package: row for row in session.scalars(
+        select(CheckupPrice).where(CheckupPrice.id.in_(newest)))}
+
+
+def prices_now(session: Session) -> dict[str, int]:
+    changed = newest_prices(session)
+    return {key: changed[key].price if key in changed else package["price"]
+            for key, package in PACKAGES.items()}
+
+
+def prices(factory: sessionmaker[Session]) -> dict[str, int]:
+    with factory.begin() as session:
+        return prices_now(session)
 
 
 def _open_days() -> list[date]:
@@ -94,13 +112,13 @@ def mine(factory: sessionmaker[Session], patient: User) -> list[dict]:
 
 
 def book(factory: sessionmaker[Session], patient: User, booking_id: uuid.UUID, key: str,
-         starts_at: datetime, maybe_pregnant: bool | None) -> dict:
+         starts_at: datetime, maybe_pregnant: bool | None, price: int) -> dict:
     problem, result = TAKEN, None
     for _attempt in range(3):  # someone else may take the same place at the same moment
         try:
             with factory.begin() as session:
                 problem, row = _book(session, patient, booking_id, key, as_utc(starts_at),
-                                     maybe_pregnant)
+                                     maybe_pregnant, price)
                 audit(session, patient.id, "checkup.book", booking_id,
                       "denied" if problem else "ok")
                 result = _view(row) if row else None
@@ -113,7 +131,7 @@ def book(factory: sessionmaker[Session], patient: User, booking_id: uuid.UUID, k
 
 
 def _book(session: Session, patient: User, booking_id: uuid.UUID, key: str, starts_at: datetime,
-          maybe_pregnant: bool | None) -> tuple[tuple[int, str] | None, CheckupBooking | None]:
+          maybe_pregnant: bool | None, price: int) -> tuple[tuple[int, str] | None, CheckupBooking | None]:
     if not has_consent(session, patient.id):
         return (403, "Consent is required. You can give it under Privacy & consent."), None
     # Bookings by the same patient wait for each other here.
@@ -124,6 +142,9 @@ def _book(session: Session, patient: User, booking_id: uuid.UUID, key: str, star
     package = PACKAGES.get(key)
     if package is None:
         return (404, "This check-up is no longer offered."), None
+    package = {**package, "price": prices_now(session)[key]}
+    if price != package["price"]:
+        return (409, f"The price is now ₹{package['price']}. Please check it and book again."), None
     if has_radiation(package):
         if maybe_pregnant is None:
             return (422, "Please answer the question about pregnancy."), None

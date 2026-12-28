@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import { homeFor } from './lib/auth.js';
 import { EmergencyBar } from './components/EmergencyBar.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
@@ -12,12 +13,15 @@ import { DepartmentsPage } from './pages/DepartmentsPage.jsx';
 import { DoctorPage } from './pages/DoctorPage.jsx';
 import { DoctorsPage } from './pages/DoctorsPage.jsx';
 import { PatientDashboard } from './pages/PatientDashboard.jsx';
+import { AdminDashboard } from './pages/AdminDashboard.jsx';
 import { ClinicianDashboard } from './pages/ClinicianDashboard.jsx';
 
-function RequireAuth({ children, fallbackRole }) {
+/** Each role has its own pages. Someone with another role goes to theirs. */
+function RequireAuth({ children, role }) {
   const { session, ready } = useAuth();
   if (!ready) return null;
-  if (!session) return <Navigate to={`/auth?role=${fallbackRole}`} replace />;
+  if (!session) return <Navigate to={`/auth?role=${role}`} replace />;
+  if (session.role !== role) return <Navigate to={homeFor(session.role)} replace />;
   return children;
 }
 
@@ -27,15 +31,15 @@ function CallbackRedirect() {
   useEffect(() => {
     if (justSignedInViaSSO && session) {
       clearSSOFlag();
-      navigate(session.role === 'clinician' ? '/clinician' : '/patient', { replace: true });
+      navigate(homeFor(session.role), { replace: true });
     }
   }, [justSignedInViaSSO, session, clearSSOFlag, navigate]);
   return null;
 }
 
-/** Patients and visitors always see the emergency bar. Doctors do not need it. */
+/** Patients and visitors always see the emergency bar. Doctors and admins do not need it. */
 function PageFrame({ children }) {
-  const shown = !useLocation().pathname.startsWith('/clinician');
+  const shown = !/^\/(clinician|admin)/.test(useLocation().pathname);
   return (
     <div style={{ '--bar-h': shown ? '44px' : '0px' }}>
       {shown && <EmergencyBar />}
@@ -64,7 +68,7 @@ export function App() {
                 <Route
                   path="/patient/*"
                   element={
-                    <RequireAuth fallbackRole="patient">
+                    <RequireAuth role="patient">
                       <PatientDashboard />
                     </RequireAuth>
                   }
@@ -72,8 +76,16 @@ export function App() {
                 <Route
                   path="/clinician/*"
                   element={
-                    <RequireAuth fallbackRole="clinician">
+                    <RequireAuth role="clinician">
                       <ClinicianDashboard />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/admin/*"
+                  element={
+                    <RequireAuth role="admin">
+                      <AdminDashboard />
                     </RequireAuth>
                   }
                 />
