@@ -12,6 +12,7 @@ from backend.app.models.lab import Lab, TestOrder
 from backend.app.models.patient_summary import PatientMessage, PatientSummary
 from backend.app.models.prescription import Prescriber, Prescription
 from backend.app.models.profile import PatientProfile
+from backend.app.models.reminder import ReminderEmail, ReminderSettings
 from backend.app.models.report import PatientReport
 from backend.app.models.research import ResearchNote
 from backend.app.models.visit import Visit
@@ -22,6 +23,6 @@ __all__ = [
     "DeskPatient", "DoctorHours", "DraftSummary",
     "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
     "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary", "Prescriber", "Prescription",
-    "ResearchNote", "ReviewAction", "TestOrder",
+    "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "TestOrder",
     "User", "Visit", "WorkflowRun",
 ]

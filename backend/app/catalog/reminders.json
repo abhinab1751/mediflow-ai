@@ -1,0 +1,27 @@
+{
+  "note": "The web app and the server both read this file. Fixed wording, no AI translates. A person who reads Hindi well, and a clinician, must check it before real patients use it.",
+  "medicine_times": {
+    "morning": ["08:00"],
+    "night": ["20:00"],
+    "twice": ["08:00", "20:00"],
+    "three": ["08:00", "14:00", "20:00"],
+    "four": ["08:00", "12:00", "16:00", "20:00"],
+    "weekly": ["08:00"],
+    "once": [],
+    "needed": []
+  },
+  "email": {
+    "English": {
+      "subject": "You have a reminder in MediFlow",
+      "body": "Hello,\n\nYou have a reminder in MediFlow. Sign in to read it:\n{link}\n\nTo keep your health private, this email does not say what the reminder is about.\n\nYou can turn these emails off under Your profile in MediFlow.\n\nThis email was sent automatically, so please do not reply. In an emergency, call 112."
+    },
+    "Hindi": {
+      "subject": "MediFlow में आपके लिए एक रिमाइंडर है",
+      "body": "नमस्ते,\n\nMediFlow में आपके लिए एक रिमाइंडर है। इसे पढ़ने के लिए साइन इन करें:\n{link}\n\nआपकी सेहत की जानकारी निजी रहे, इसलिए इस ईमेल में नहीं लिखा है कि रिमाइंडर किस बारे में है।\n\nआप MediFlow में Your profile पेज पर इन ईमेल को बंद कर सकते हैं।\n\nयह ईमेल अपने आप भेजा गया है, इसलिए कृपया इसका जवाब न दें। इमरजेंसी में 112 पर कॉल करें।"
+    },
+    "Hinglish": {
+      "subject": "MediFlow mein aapke liye ek reminder hai",
+      "body": "Namaste,\n\nMediFlow mein aapke liye ek reminder hai. Ise padhne ke liye sign in karein:\n{link}\n\nAapki sehat ki jaankari private rahe, isliye is email mein nahi likha hai ki reminder kis baare mein hai.\n\nAap MediFlow mein Your profile page par in emails ko band kar sakte hain.\n\nYeh email apne aap bheja gaya hai, isliye please iska jawab na dein. Emergency mein 112 par call karein."
+    }
+  }
+}

@@ -46,6 +46,27 @@ Doctors can also be added without the admin page:
 
 Emails appear in the test inbox at http://127.0.0.1:8025 until SMTP is set in `.env`.
 
+## Reminder emails
+Patients get an email about appointments, check-ups, tests and medicines. It only says that there is a
+reminder: the patient signs in to read it. Ordinary code sends them, no AI. Keep this running in its
+own terminal. While it is stopped, no reminders are sent:
+
+    python -m scripts.send_reminders --watch
+
+To see what is planned, and to test one without waiting for its time:
+
+    python -m scripts.send_reminders --list
+    python -m scripts.send_reminders --at "2026-12-31 08:00"
+
+- Appointments: at 18:00 the evening before, and 2 hours before. Check-ups: the evening before.
+- Tests: at 09:00 on the day before the last day, on that day and one day late, until a result comes
+  in. Also when the doctor sends a reminder.
+- Medicines: at the times in `backend/app/catalog/reminders.json`. None for "one time only" and "only
+  when needed".
+
+Once the website is hosted, let a scheduler run the command without `--watch` every 5 minutes.
+Patients turn the emails off under Your profile. Patients without an account get none.
+
 ## Environment variables
 See `.env.example`.
 

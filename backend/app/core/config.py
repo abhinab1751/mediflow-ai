@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     oidc_issuer: str = "http://127.0.0.1:8080/realms/mediflow"
     oidc_audience: str = "mediflow-api"
     clinic_timezone: str = "Asia/Kolkata"  # decides when a new day of tokens starts
+    web_app_url: str = "http://127.0.0.1:5173"  # the link in reminder emails
     # The website uses this to make someone a doctor. scripts/setup_login.py writes it to .env.
     keycloak_server_secret: SecretStr = SecretStr("")
     # Only the scripts use the admin password, the Google secret and the email settings.

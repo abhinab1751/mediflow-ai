@@ -24,7 +24,7 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
     setBusy(true);
     try {
       onChanged(await api.remindAboutTests(order.id, reminder.trim().replace(/\s+/g, ' ')));
-      showToast('Reminder sent. The patient sees it on their page.');
+      showToast('Reminder sent. The patient sees it on their page, and an email tells them to look.');
       setReminder(null);
     } catch (err) {
       showToast(err.message || 'Could not send the reminder.', 'danger');
@@ -99,7 +99,8 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
       {reminder !== null && order.status === 'ordered' && (
         <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3.5 print:hidden">
           <label htmlFor="order_reminder" className="text-[13px] font-medium text-ink">
-            Check this reminder, and change it if you like. The patient reads it on their page.
+            Check this reminder, and change it if you like. The patient reads it on their page. An
+            email only tells them to look there.
           </label>
           <textarea
             id="order_reminder"

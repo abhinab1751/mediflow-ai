@@ -440,6 +440,16 @@ export const api = {
     return request('/profile/language', { method: 'PUT', body: JSON.stringify({ language }) });
   },
 
+  async reminderSettings() {
+    if (!isLive()) return demoProfile.reminders();
+    return request('/reminder-settings');
+  },
+
+  async saveReminderSettings(settings) {
+    if (!isLive()) return demoProfile.saveReminders(settings);
+    return request('/reminder-settings', { method: 'PUT', body: JSON.stringify(settings) });
+  },
+
   // The doctor's own profile, or null until it is saved once.
   async myDetails() {
     if (!isLive()) return demoPrescriptions.details();

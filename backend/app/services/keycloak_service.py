@@ -63,6 +63,13 @@ class Keycloak:
         found = self._call("GET", "/users", params={"email": email, "exact": "true"}).json()
         return found[0] if found else None
 
+    def confirmed_email(self, account_id: str) -> str | None:
+        """None: the account is gone or switched off, or nobody confirmed that the email is theirs."""
+        reply = self._call("GET", f"/users/{account_id}", allowed=(404,))
+        account = {} if reply.status_code == 404 else reply.json()
+        ok = account.get("enabled") and account.get("emailVerified")
+        return account.get("email") if ok else None
+
     def roles(self, account_id: str) -> set[str]:
         reply = self._call("GET", f"/users/{account_id}/role-mappings/realm", allowed=(404,))
         return set() if reply.status_code == 404 else {role["name"] for role in reply.json()}

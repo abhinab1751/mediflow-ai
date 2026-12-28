@@ -63,6 +63,11 @@ def _status(order: TestOrder, results: list[PatientReport]) -> str:
     return "result_seen" if results else "ordered"
 
 
+def waiting_for_result(session: Session, orders: list[TestOrder]) -> list[TestOrder]:
+    results = _results(session, orders)
+    return [order for order in orders if _status(order, results[order.id]) == "ordered"]
+
+
 def _views(session: Session, orders: list[TestOrder]) -> list[dict]:
     results, today = _results(session, orders), clinic_day()
     phones = {row.user_id: row.phone for row in session.scalars(select(DeskPatient).where(
