@@ -2,12 +2,14 @@ import React from 'react';
 import { Bell } from 'lucide-react';
 import { htmlLang, listDay, say } from '../lib/patientText.js';
 import { dueSoon, dueText, patientPrepLines } from '../lib/reminders.js';
+import { todayText } from '../lib/profile.js';
 import { isToDo } from '../lib/tests.js';
 
 /** Tests to do now, and the reminders from the doctor. No AI is used here. */
 export function TestReminders({ orders, onOpen, lang = 'en' }) {
   const t = (key, values) => say(lang, key, values);
-  const due = dueSoon(orders);
+  const asked = (o) => isToDo(o) && o.remind_day === todayText(); // the patient chose this day
+  const due = [...new Set([...dueSoon(orders), ...(orders || []).filter(asked)])];
   const rows = (orders || []).filter((o) => due.includes(o) || (isToDo(o) && o.reminder));
   if (!rows.length) return null;
   return (

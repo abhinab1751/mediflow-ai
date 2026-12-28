@@ -314,6 +314,45 @@ export const demoAppointments = {
     return patientView(state, booking, intakes);
   },
 
+  /** Coming appointments, each with the days on which it could be instead. */
+  timesToMove(intakes) {
+    const state = load();
+    const today = dayOf(Date.now());
+    const rows = this.mine(intakes).filter((row) => row.can_cancel);
+    return rows.map((row) => {
+      const doctor = state.doctors.find(
+        (d) => d.id === state.bookings.find((b) => b.id === row.id).doctor_id,
+      );
+      const { id, day, time, status } = row;
+      return {
+        id, doctor: row.doctor, day, time, status,
+        needs_answer: !doctor.auto_confirm,
+        days: Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today, n))
+          .filter((d) => !rows.some((other) => other !== row && other.day === d))
+          .map((d) => ({ day: d, times: freeTimes(state, doctor, d).map((t) => ({ ...t, day: d })) })),
+      };
+    });
+  },
+
+  /** The old time is only given up when the new one can be booked. */
+  move(id, starts_at, consent, intakes) {
+    const before = load();
+    const old = before.bookings.find((b) => b.id === id && !b.desk_id);
+    if (!old) throw fail(404, 'Not found.');
+    if (!patientView(before, old, intakes).can_cancel) {
+      throw fail(409, 'This appointment can no longer be changed here. Please call the clinic.');
+    }
+    this.cancel(id, intakes);
+    try {
+      const { doctor_id, patient, reason } = old;
+      const reply = this.book({ doctor_id, starts_at, reason }, patient, consent, intakes);
+      return reply.appointment;
+    } catch (err) {
+      save(before);
+      throw err;
+    }
+  },
+
   /** For reception: the coming appointments of one patient without an account. */
   ofDeskPatient(deskId, intakes) {
     const state = load();
@@ -332,6 +371,7 @@ export const demoAppointments = {
     return {
       day: shownDay,
       today,
+      missed: this.missed(consent, myPhone, intakes),
       appointments: state.bookings
         .filter((b) => b.status !== 'cancelled' && dayOf(b.starts_at) === shownDay)
         .sort(byTime)
@@ -363,6 +403,28 @@ export const demoAppointments = {
           clinic_reason: b.clinic_reason || null,
         })),
     };
+  },
+
+  /** For reception: the doctor pressed "Did not come", and the patient has not booked again. */
+  missed(consent, myPhone, intakes) {
+    const state = load();
+    const from = Date.now() - 7 * 86400000;
+    return state.bookings
+      .filter((b) => isShown(b, consent) && !b.told && Date.parse(b.starts_at) >= from)
+      .filter((b) => progress(b, intakes).status === 'no_show')
+      .filter((b) => !state.bookings.some((other) =>
+        (other.desk_id || null) === (b.desk_id || null) &&
+        ['requested', 'booked'].includes(other.status) && Date.parse(other.starts_at) > Date.now()))
+      .sort(byTime)
+      .map((b) => ({
+        kind: 'visit',
+        id: b.id,
+        day: dayOf(b.starts_at),
+        time: timeOf(b.starts_at),
+        doctor: state.doctors.find((d) => d.id === b.doctor_id).display_name,
+        patient: b.patient,
+        phone: b.desk_id ? b.phone : myPhone,
+      }));
   },
 
   told(id) {

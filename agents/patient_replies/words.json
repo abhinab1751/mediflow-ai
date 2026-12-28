@@ -1,0 +1,59 @@
+{
+  "note": "The server and demo mode both read this file. These words are used when the AI does not answer, and to notice health messages without the AI. A person who reads Hindi well, and a clinician, must check them before real patients use them. Urgent words are in agents/safety/red_flags.json.",
+  "visit": [
+    "\\bapp?oint?ments?\\b|\\bbooking\\b|\\bresched|\\bpostpon|\\bprepon|\\bcancel",
+    "\\b(?:come|coming|visit)\\b[^.!?]{0,40}\\b(?:instead|today|tomorrow|another|later|earlier|(?:mon|tues|wednes|thurs|fri|satur|sun)day|on|at|after|before)\\b",
+    "\\b(?:can't|cannot|can not|cant|won't|unable to|not able to|not be able to) (?:come|make it|visit|reach)\\b",
+    "\\b(?:another|different|other|new|earlier|later|change (?:the|my)) (?:time|day|date|slot)\\b",
+    "\\b(?:aa|aana|aane)\\b[^.!?]{0,20}\\b(?:sak|paa?un|paoon|paa?y|chaa?h)",
+    "\\b(?:aaj|kal|parson?|baad mein?)\\b[^.!?]{0,20}\\b(?:aa jaa?u|aaun|aau\\b|aa rah)",
+    "\\b(?:samay|time|date|din)\\b[^.!?]{0,8}\\b(?:badal|change)",
+    "अपॉइंटमेंट|अपॉइन्टमेंट|अपाइंटमेंट|(?:समय|तारीख|टाइम|दिन) बदल",
+    "(?:आ|आना|आने)[^.!?।]{0,3} (?:नहीं )?(?:सक|पाऊ|पाई|पाया|चाह)|(?:आज|कल|परसों)[^.!?।]{0,12}(?:आऊ|आ जाऊ)"
+  ],
+  "test": [
+    "\\btests?\\b|\\blab\\b|\\bsample\\b|\\bscan\\b|\\bx-?ray\\b|\\bultrasound\\b|\\breports?\\b|\\bjaa?nch\\b",
+    "टेस्ट|जांच|जाँच|लैब|सैंपल|एक्स-?रे|रिपोर्ट"
+  ],
+  "health": [
+    "dizz|\\bvomit|\\bnause|\\bpain(?:s|ful)?\\b|(?:head|stomach|tooth|back|ear|body)[- ]?ache|\\baching\\b|\\bhurt|\\bfever|\\brash(?:es)?\\b|\\bitch|\\bswell|\\bswollen|\\bbleed|\\bcough|\\bweak|\\bburning\\b|\\bnumb(?:ness)?\\b|\\bbreath|\\ballerg|\\binfect|\\bsymptom|\\bpregnan|\\bdiarr|\\bloose motion",
+    "\\bblood\\b(?! (?:tests?|samples?|reports?|work|group|sugar tests?))",
+    "\\b(?:feel|feels|feeling|felt) (?:\\w+ )?(?:sick|ill|unwell|bad|badly|worse|strange|weird|low|cold|hot|sleepy|tired|anxious|not (?:well|good))\\b|\\bnot (?:feeling )?(?:well|good|better)\\b|\\bunwell\\b|\\bworse\\b|\\bi(?:'m| am) (?:sick|ill)\\b",
+    "\\bside[- ]?effect|\\bmedicines?\\b|\\bmedication|\\btablets?\\b|\\bpills?\\b|\\bcapsules?\\b|\\bsyrup\\b|\\bantibiotic|\\bdos(?:e|es|age)\\b|\\bparacetamol\\b",
+    "\\b(?:sugar|bp|blood pressure)\\b[^.!?]{0,15}\\b(?:high|low|zyada|kam|badh|gir)",
+    "\\bchakk?ar\\b|\\bulti(?:yaa?n)?\\b|\\bdard\\b|\\bbukha?ar\\b|\\bkhujli\\b|\\bsoo?jan\\b|\\bkhaa?nsi\\b|\\bkamzori\\b|\\bdast\\b|\\bjalan\\b|\\bghabrahat\\b|\\bsaa?ns\\b|\\bbimaa?r|\\btakleef\\b|\\btaklif\\b|\\bpet kharab",
+    "\\b(?:khoon|khun)\\b(?! (?:ki |ka )?(?:jaa?nch|test|sample|report))",
+    "\\bdawaa?(?:i|iyan|iyaan)?\\b|\\bgoli(?:yan)?\\b|\\btabii?y[ae]t\\b|\\b(?:theek|thik|accha|acha) nahin? (?:lag|hai|hoo?n|hu)",
+    "चक्कर|उल्टी|उलटी|दर्द|बुखार|बुख़ार|खुजली|सूजन|खांसी|खाँसी|कमज़?ोरी|दस्त|जलन|घबराहट|सांस|साँस|बीमार|तकलीफ|तकलीफ़|दवा|गोली|तबी?यत",
+    "(?:खून|ख़ून)(?! (?:की |का )?(?:जांच|जाँच|टेस्ट|रिपोर्ट))",
+    "(?:ठीक|अच्छा) नहीं (?:लग|हूँ|हूं|है)"
+  ],
+  "clauses": "[.,;!?।\\n]+|\\bbut\\b|\\band\\b|\\blekin\\b|\\bmagar\\b|\\baur\\b|लेकिन|मगर|और|(?=\\binstead of\\b)",
+  "not_free": {
+    "whole": "\\bcan't\\b|\\bcannot\\b|\\bcan not\\b|\\bcant\\b|\\bwon't\\b|\\bunable\\b|\\bnot (?:be )?(?:able|free|possible|on)\\b|\\bbusy\\b|\\binstead of\\b",
+    "until": "\\bnahin?\\b|\\bnai\\b|\\bke bajay\\b|नहीं|नही|के बजाय"
+  },
+  "days": [
+    ["\\btoday\\b|\\btonight\\b|\\bthis (?:morning|afternoon|evening)\\b|\\baaj\\b|आज", 0],
+    ["\\btomorrow\\b|\\btomorow\\b|\\btmrw\\b|\\bkal\\b|कल", 1],
+    ["\\bday after tomorrow\\b|\\bparson?\\b|परसों", 2]
+  ],
+  "weekdays": [
+    "\\bmon(?:day)?\\b|\\bsom[vw]aa?r\\b|सोमवार",
+    "\\btue(?:s|sday)?\\b|\\bmangal[vw]aa?r\\b|मंगलवार",
+    "\\bwed(?:nesday)?\\b|\\bbudh[vw]aa?r\\b|बुधवार",
+    "\\bthu(?:rs|rsday)?\\b|\\bguru[vw]aa?r\\b|\\bbrihaspati[vw]aa?r\\b|गुरुवार|बृहस्पतिवार",
+    "\\bfri(?:day)?\\b|\\bshukra?[vw]aa?r\\b|शुक्रवार",
+    "\\bsaturday\\b|\\bshani[vw]aa?r\\b|शनिवार",
+    "\\bsunday\\b|\\bravi[vw]aa?r\\b|\\bit[vw]aa?r\\b|रविवार|इतवार"
+  ],
+  "date": "\\b([0-9]{1,2}) ?(?:(?:st|nd|rd|th|tareekh|tarikh|jan|january|feb|february|mar|march|apr|april|may|june?|july?|aug|august|sept?|september|oct|october|nov|november|dec|december)\\b|तारीख)",
+  "clock": "\\b([0-9]{1,2})(?:[:.]([0-5][0-9]))? ?(?:(am|pm|a\\.m|p\\.m|o'?clock|baje|bje)\\b|(बजे))",
+  "after": ["\\b(?:after|from|since) ?$", "^\\.? ?(?:ke baa?d|onwards|or later|के बाद)"],
+  "before": ["\\b(?:before|by|until|till) ?$", "^\\.? ?(?:se pehle|se pahle|tak\\b|or earlier|से पहले|तक)"],
+  "parts": [
+    ["\\bmorning\\b|\\bsubah\\b|\\bsawere\\b|सुबह|सवेरे", null, "12:00"],
+    ["\\bafternoon\\b|\\bdopa?h?a?r\\b|\\bdophar\\b|दोपहर", "12:00", "16:00"],
+    ["\\bevening\\b|\\btonight\\b|\\bnight\\b|\\bshaa?m\\b|\\braat\\b|शाम|रात", "16:00", null]
+  ]
+}

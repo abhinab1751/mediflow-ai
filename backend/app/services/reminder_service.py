@@ -95,12 +95,17 @@ def _tests(session: Session, first: datetime, last: datetime) -> Iterator[tuple[
     orders = waiting_for_result(session, list(session.scalars(select(TestOrder).where(
         TestOrder.due_day.between(clinic_day(first) - timedelta(days=1),
                                   clinic_day(last) + timedelta(days=1))
+        | TestOrder.remind_day.between(clinic_day(first), clinic_day(last))
         | (TestOrder.reminded_at >= first)))))
     for order in orders:
         for name, days in (("before", -1), ("today", 0), ("late", 1)):
             day = order.due_day + timedelta(days=days)
             yield Reminder(order.patient_id, "tests", f"test:{order.id}:{name}",
                            _at(day, TEST_TIME), _at(day, TEST_END)), order.created_at
+        if order.remind_day:  # the patient asked the assistant for this day
+            yield Reminder(order.patient_id, "tests", f"test:{order.id}:patient:{order.remind_day}",
+                           _at(order.remind_day, TEST_TIME),
+                           _at(order.remind_day, TEST_END)), order.remind_asked_at
         if order.reminded_at:  # the doctor pressed "Send this reminder"
             at = as_utc(order.reminded_at)
             yield Reminder(order.patient_id, "tests", f"test:{order.id}:doctor:{at.timestamp():.0f}",

@@ -180,6 +180,39 @@ export const demoTests = {
     return view(row, reports);
   },
 
+  remindMe(id, day, reports) {
+    const state = load();
+    const row = state.orders.find((o) => o.id === id && !o.desk_id);
+    if (!row) throw fail(404, 'Not found.');
+    if (view(row, reports).status !== 'ordered') {
+      throw fail(409, 'This test no longer waits for a result, so no reminder is needed.');
+    }
+    if (day <= today() || day > addDays(today(), 14)) {
+      throw fail(422, 'Please choose a day within the next 14 days.');
+    }
+    row.remind_day = day;
+    save(state);
+    return view(row, reports);
+  },
+
+  /** For reception: no result came in, and nobody has called yet. It never says which test. */
+  late: (reports, isShown) =>
+    load()
+      .orders.filter((o) => isShown(o.desk_id) && !o.called)
+      .map((o) => view(o, o.desk_id ? [] : reports))
+      .filter((o) => o.late && o.due_day >= addDays(today(), -14) && !(o.remind_day >= today()))
+      .map((o) => ({
+        kind: 'test', id: o.id, day: o.due_day, time: null, doctor: o.doctor.full_name, desk_id: o.desk_id,
+      })),
+
+  called(id) {
+    const state = load();
+    const row = state.orders.find((o) => o.id === id);
+    if (row) row.called = true;
+    save(state);
+    return { id };
+  },
+
   checkOpen(id) {
     const row = load().orders.find((o) => o.id === id);
     if (!row) throw fail(404, 'Not found.');

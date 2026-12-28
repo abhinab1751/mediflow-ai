@@ -39,6 +39,27 @@ function CallRow({ row, busy, onTold }) {
   );
 }
 
+function MissedRow({ row, busy, onCalled }) {
+  return (
+    <article className="flex flex-wrap items-start gap-x-5 gap-y-3 border-b border-line px-6 py-4 last:border-b-0">
+      <div className="min-w-[220px] flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-[14px] font-medium text-ink">{row.patient}</span>
+          <Phone number={row.phone} />
+        </div>
+        <p className="mt-1 break-words text-[13px] text-ink-secondary">
+          {row.kind === 'visit'
+            ? `Did not come to ${row.doctor} on ${dayLabel(row.day)}, ${timeLabel(row.time)}. Ask if they want a new time.`
+            : `A test for ${row.doctor} was due by ${dayLabel(row.day)}, and no result has come in. For questions about it, ask ${row.doctor}.`}
+        </p>
+      </div>
+      <RollButton type="button" className={BUTTON} disabled={busy} onClick={onCalled}>
+        I called
+      </RollButton>
+    </article>
+  );
+}
+
 function AppointmentRow({ row, busy, onCancel }) {
   const [asking, setAsking] = useState(false);
   const status = statusOf(row.status);
@@ -78,7 +99,7 @@ function AppointmentRow({ row, busy, onCancel }) {
   );
 }
 
-/** Every doctor's appointments, day by day, and the patients whom reception must call. */
+/** Every doctor's appointments, day by day, the patients to call, and who missed something. */
 export function ReceptionDay({ onCalls }) {
   const { showToast } = useToast();
   const [day, setDay] = useState(null); // null means today
@@ -92,7 +113,7 @@ export function ReceptionDay({ onCalls }) {
       const next = await api.receptionDay(day);
       setData(next);
       setFailed(false);
-      onCalls(next.to_call.length);
+      onCalls(next.to_call.length + next.missed.length);
     } catch {
       setFailed(true);
     }
@@ -185,6 +206,28 @@ export function ReceptionDay({ onCalls }) {
               row={row}
               busy={busy}
               onTold={() => run(() => api.markTold(row.id), `${row.patient} is off the list.`)}
+            />
+          ))}
+        </section>
+      )}
+
+      {data.missed.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
+          <div className="border-b border-line px-6 py-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+              Missed a visit or a test ({data.missed.length})
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-ink-muted">
+              A short call can help. Do not talk about the reason or the result. If the patient feels unwell,
+              tell a doctor at once, or 112 in an emergency.
+            </p>
+          </div>
+          {data.missed.map((row) => (
+            <MissedRow
+              key={row.id}
+              row={row}
+              busy={busy}
+              onCalled={() => run(() => api.markCalled(row.kind, row.id), `${row.patient} is off the list.`)}
             />
           ))}
         </section>

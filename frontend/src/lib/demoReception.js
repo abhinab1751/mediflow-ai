@@ -40,6 +40,15 @@ function view(person, intakes) {
 }
 
 export const demoReception = {
+  /** Late tests with the name and phone of the demo patient, or of a patient without an account. */
+  withNames(tests) {
+    const people = load();
+    return tests.map(({ desk_id, ...row }) => {
+      const { name, phone } = people.find((p) => p.id === desk_id) || account();
+      return { ...row, patient: name, phone };
+    });
+  },
+
   find(text, consent, intakes) {
     const words = text.trim().toLowerCase();
     const byName = /[^\d ()+-]/.test(words);

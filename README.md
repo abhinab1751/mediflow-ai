@@ -67,6 +67,19 @@ To see what is planned, and to test one without waiting for its time:
 Once the website is hosted, let a scheduler run the command without `--watch` every 5 minutes.
 Patients turn the emails off under Your profile. Patients without an account get none.
 
+## The assistant for patients
+Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.
+
+1. The fixed safety rules look first. Urgent words show the emergency advice at once, without any AI.
+2. The AI (`OPENROUTER_MODEL`) only says what the message is about and which day the patient wants. When
+   it does not answer, the fixed words in `agents/patient_replies/words.json` are used.
+3. Ordinary code offers free times or a new test reminder. Nothing changes until the patient confirms.
+4. A health message goes to the doctors, under Patient messages. The assistant gives no advice, and
+   every sentence that a patient reads is a fixed one or was written by a doctor.
+
+Only health messages are saved, not the rest of the chat. Reception gets a list of patients who missed
+a visit or a test, without the reason or the name of the test.
+
 ## Environment variables
 See `.env.example`.
 

@@ -11,6 +11,7 @@ from backend.app.core import security
 from backend.app.db.session import get_session_factory
 from backend.app.main import app
 from backend.app.models import Base
+from backend.app.services.assistant_service import get_assistant_gateway_provider
 from backend.app.services.llm_gateway import GatewayError
 from backend.app.services.safety_service import get_safety_gateway_provider
 from backend.app.services.workflow_service import get_gateway_provider, get_saver_provider
@@ -35,6 +36,7 @@ def db(monkeypatch):
     app.dependency_overrides[get_saver_provider] = lambda: (lambda: saver)
     app.dependency_overrides[get_gateway_provider] = lambda: no_ai
     app.dependency_overrides[get_safety_gateway_provider] = lambda: no_ai
+    app.dependency_overrides[get_assistant_gateway_provider] = lambda: no_ai
     app.dependency_overrides[optional_gateway] = lambda: None
     yield factory
     app.dependency_overrides.clear()

@@ -14,6 +14,7 @@ import {
   Home,
   Info,
   Lock,
+  MessageCircle,
   MessageSquare,
   Pill,
   Plus,
@@ -21,6 +22,7 @@ import {
   Upload,
   UserRound,
 } from 'lucide-react';
+import { AssistantPanel } from '../components/AssistantPanel.jsx';
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
 import { DashboardShell } from '../components/DashboardShell.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
@@ -369,6 +371,7 @@ export function PatientDashboard() {
 
   const navItems = [
     { key: 'overview', label: 'Overview', icon: Home },
+    { key: 'assistant', label: 'Write to the clinic', icon: MessageCircle },
     { key: 'appointments', label: 'Appointments', icon: CalendarDays, count: bookedCount },
     { key: 'checkups', label: 'Health check-ups', icon: HeartPulse, count: checkupCount },
     { key: 'intake', label: 'New intake', icon: Plus },
@@ -382,6 +385,7 @@ export function PatientDashboard() {
 
   const titles = {
     overview: 'Overview',
+    assistant: 'Write to the clinic',
     appointments: 'Appointments',
     checkups: 'Health check-ups',
     intake: 'New intake',
@@ -435,7 +439,7 @@ export function PatientDashboard() {
         )
       }
     >
-      {['overview', 'prescriptions', 'tests'].includes(tab) && (
+      {['overview', 'assistant', 'prescriptions', 'tests'].includes(tab) && (
         <LanguagePicker lang={lang} onPick={pickLanguage} />
       )}
 
@@ -578,6 +582,19 @@ export function PatientDashboard() {
           </section>
         </>
       )}
+
+      {/* Always there, so that the chat is not lost when the patient looks at another page. */}
+      <AssistantPanel
+        active={tab === 'assistant'}
+        lang={lang}
+        consentGranted={consent.granted}
+        onOpen={setTab}
+        onChanged={loadData}
+        onSendForm={(text) => {
+          setConcern(text);
+          handleNav('intake');
+        }}
+      />
 
       {tab === 'appointments' && (
         <AppointmentsPanel

@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAdmin } from './demoAdmin.js';
+import { demoAssistant } from './demoAssistant.js';
 import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
@@ -267,7 +268,10 @@ export const api = {
   // Without a day the clinic's own today is used.
   async receptionDay(day) {
     if (!isLive()) {
-      return demoReception.day(day, demoStore.getConsent().granted, demoStore.allIntakes());
+      const data = demoReception.day(day, demoStore.getConsent().granted, demoStore.allIntakes());
+      const tests = demoTests.late(demoStore.listReports(), (deskId) => demoStore.isShown(deskId));
+      const missed = [...data.missed, ...demoReception.withNames(tests)];
+      return { ...data, missed: missed.sort((a, b) => a.day.localeCompare(b.day)) };
     }
     return request(`/reception/day${day ? `?day=${encodeURIComponent(day)}` : ''}`);
   },
@@ -288,6 +292,47 @@ export const api = {
   async markTold(id) {
     if (!isLive()) return demoAppointments.told(id);
     return request(`/reception/appointments/${encodeURIComponent(id)}/told`, { method: 'POST' });
+  },
+
+  // Reception has called about a missed visit or a late test. kind is visit or test.
+  async markCalled(kind, id) {
+    if (!isLive()) return kind === 'visit' ? demoAppointments.told(id) : demoTests.called(id);
+    return request(`/reception/missed/${kind}/${encodeURIComponent(id)}/called`, { method: 'POST' });
+  },
+
+  // What the assistant answers: facts only, no sentences. message holds text, earlier, about, topic.
+  async askAssistant(message) {
+    if (!isLive()) {
+      return demoAssistant.answer(
+        message,
+        demoStore.getConsent().granted,
+        demoStore.allIntakes(),
+        demoStore.listReports(),
+      );
+    }
+    return request('/assistant/messages', { method: 'POST', body: JSON.stringify(message) });
+  },
+
+  // The patient's own health messages, with what a doctor answered.
+  async myConcerns() {
+    if (!isLive()) return demoAssistant.mine();
+    return request('/assistant/concerns');
+  },
+
+  async listConcerns() {
+    if (!isLive()) {
+      return demoAssistant.list(demoStore.getConsent().granted, demoStore.listIntakes(), 'patient_demo');
+    }
+    return request('/review/concerns');
+  },
+
+  // An empty answer only marks the message as read.
+  async readConcern(id, answer) {
+    if (!isLive()) return demoAssistant.read(id, answer, getStoredSession()?.username);
+    return request(`/review/concerns/${encodeURIComponent(id)}/read`, {
+      method: 'POST',
+      body: JSON.stringify({ answer }),
+    });
   },
 
   async adminPrices() {
@@ -359,6 +404,15 @@ export const api = {
   async cancelAppointment(id) {
     if (!isLive()) return demoAppointments.cancel(id, demoStore.allIntakes());
     return request(`/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+
+  // Another time with the same doctor. The old time stays when this fails.
+  async moveAppointment(id, startsAt) {
+    if (!isLive()) return demoAppointments.move(id, startsAt, demoStore.getConsent().granted, demoStore.allIntakes());
+    return request(`/appointments/${encodeURIComponent(id)}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ starts_at: startsAt }),
+    });
   },
 
   // Without a day the clinic's own today is used.
@@ -539,6 +593,15 @@ export const api = {
   async myTestOrders() {
     if (!isLive()) return demoTests.mine(demoStore.listReports());
     return request('/test-orders');
+  },
+
+  // The patient asks for one more reminder on this day.
+  async remindMeAboutTest(id, day) {
+    if (!isLive()) return demoTests.remindMe(id, day, demoStore.listReports());
+    return request(`/test-orders/${encodeURIComponent(id)}/remind-me`, {
+      method: 'POST',
+      body: JSON.stringify({ day }),
+    });
   },
 
   async doctorTestOrders() {
