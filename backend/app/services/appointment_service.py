@@ -58,8 +58,9 @@ def _taken(session: Session, doctor_ids: list[uuid.UUID], first: date,
     return taken
 
 
-def _free(hours: DoctorHours, day: date, taken: list[tuple[datetime, datetime]]) -> list[datetime]:
-    if not hours.accepting:
+def _free(hours: DoctorHours, day: date, taken: list[tuple[datetime, datetime]],
+          online: bool = True) -> list[datetime]:
+    if online and not hours.accepting:  # reception can still book this doctor
         return []
     now, step = datetime.now(timezone.utc), timedelta(minutes=hours.slot_minutes)
     # Compares whole periods: a booking made before the doctor changed the length still counts.
@@ -74,14 +75,17 @@ def _profile(row: Prescriber | None) -> dict:
             "languages": known_languages(row.languages)}
 
 
-def _doctors(session: Session) -> list[dict]:
-    """Every doctor who takes bookings, with the free times of the next days."""
+def _doctors(session: Session, online: bool = True) -> list[dict]:
+    """Every doctor who takes bookings, with the free times of the next days.
+
+    Reception (online is False) also gets the doctors whom patients cannot book online.
+    """
     first = clinic_day()
     days = [first + timedelta(days=n) for n in range(BOOKING_DAYS)]
     doctors = session.scalars(
         select(DoctorHours).join(User, User.id == DoctorHours.doctor_id)
-        .where(DoctorHours.accepting.is_(True), User.is_active.is_(True),
-               User.role == "clinician")
+        .where(User.is_active.is_(True), User.role == "clinician",
+               *((DoctorHours.accepting.is_(True),) if online else ()))
         .order_by(DoctorHours.display_name)).all()
     ids = [d.doctor_id for d in doctors]
     taken = _taken(session, ids, first, days[-1])
@@ -101,7 +105,7 @@ def _doctors(session: Session) -> list[dict]:
         "minutes": doctor.slot_minutes,
         "days": [{"day": day.isoformat(),
                   "times": [{"starts_at": at, "time": clock(at)}
-                            for at in _free(doctor, day, taken[doctor.doctor_id])]}
+                            for at in _free(doctor, day, taken[doctor.doctor_id], online)]}
                  for day in days],
     } for doctor in doctors]
 
@@ -109,7 +113,7 @@ def _doctors(session: Session) -> list[dict]:
 def list_doctors(factory: sessionmaker[Session], user: User) -> list[dict]:
     with factory.begin() as session:
         audit(session, user.id, "doctor.list")
-        return _doctors(session)
+        return _doctors(session, online=user.role == "patient")
 
 
 def public_doctors(factory: sessionmaker[Session]) -> list[dict]:
@@ -118,18 +122,24 @@ def public_doctors(factory: sessionmaker[Session]) -> list[dict]:
 
 
 def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
-         starts_at: datetime, reason: str) -> dict:
-    """Urgent words are never booked for later: the patient is told to get help now."""
+         starts_at: datetime, reason: str, staff: User | None = None,
+         via: str | None = None) -> dict:
+    """Urgent words are never booked for later: the patient is told to get help now.
+
+    staff is the receptionist who books for a patient, and via says how the patient asked.
+    """
+    actor = staff or patient
     safety = check_safety_text(reason)
     if safety["escalate"]:
         with factory.begin() as session:
-            audit(session, patient.id, "appointment.book", outcome="urgent")
+            audit(session, actor.id, "appointment.book", outcome="urgent")
         return {"booked": False, **safety}
     starts_at = as_utc(starts_at)
     try:
         with factory.begin() as session:
-            problem, appointment = _book(session, patient, doctor_id, starts_at, reason)
-            audit(session, patient.id, "appointment.book",
+            problem, appointment = _book(session, patient, doctor_id, starts_at, reason,
+                                         staff, via)
+            audit(session, actor.id, "appointment.book",
                   appointment.id if appointment else None, "denied" if problem else "ok")
             result = _patient_views(session, [appointment])[0] if appointment else None
     except IntegrityError:
@@ -140,11 +150,13 @@ def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
 
 
 def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: datetime,
-          reason: str) -> tuple[tuple[int, str] | None, Appointment | None]:
-    if not has_consent(session, patient.id):
-        return (403, "Consent is required. You can give it under Privacy & consent."), None
+          reason: str, staff: User | None,
+          via: str | None) -> tuple[tuple[int, str] | None, Appointment | None]:
     # Bookings by the same patient, and for the same doctor, wait for each other here.
     session.scalar(select(User).where(User.id == patient.id).with_for_update(key_share=True))
+    if not has_consent(session, patient.id):
+        return ((409, "This patient has withdrawn consent, so nothing can be booked.") if staff
+                else (403, "Consent is required. You can give it under Privacy & consent.")), None
     hours = session.scalar(select(DoctorHours).where(DoctorHours.doctor_id == doctor_id)
                            .with_for_update(key_share=True))
     doctor = session.get(User, doctor_id)
@@ -161,21 +173,26 @@ def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: date
     upcoming = [row for row in upcoming
                 if row.status == "booked" or as_utc(row.starts_at) > now]
     if any(clinic_day(as_utc(row.starts_at)) == day for row in upcoming):
-        return (409, "You already have an appointment on this day. Cancel it first to change "
-                     "the time."), None
+        return (409, f"{'This patient' if staff else 'You'} already "
+                     f"{'has' if staff else 'have'} an appointment on this day. Cancel it first "
+                     "to change the time."), None
     if len(upcoming) >= MAX_UPCOMING:
-        return (409, f"You can have {MAX_UPCOMING} upcoming appointments at a time."), None
-    if starts_at not in _free(hours, day, _taken(session, [doctor_id], day, day)[doctor_id]):
+        return (409, f"{'A patient' if staff else 'You'} can have {MAX_UPCOMING} upcoming "
+                     "appointments at a time."), None
+    taken = _taken(session, [doctor_id], day, day)[doctor_id]
+    if starts_at not in _free(hours, day, taken, online=staff is None):
         return TAKEN, None
     appointment = Appointment(id=uuid.uuid4(), doctor_id=doctor_id, patient_id=patient.id,
                               starts_at=starts_at, minutes=hours.slot_minutes, reason=reason,
-                              status="booked" if hours.auto_confirm else "requested")
+                              # The clinic's own staff do not wait for the doctor's answer.
+                              status="booked" if staff or hours.auto_confirm else "requested",
+                              booked_via=via, booked_by=staff.id if staff else None)
     session.add(appointment)
     session.flush()
     return None, appointment
 
 
-def _progress(session: Session, appointments: list[Appointment]) -> dict[uuid.UUID, dict]:
+def progress_of(session: Session, appointments: list[Appointment]) -> dict[uuid.UUID, dict]:
     """Status of each appointment, with the visit of that day when a form was sent."""
     forms = first_forms(session, appointments)
     visits = {visit.intake_id: visit for visit in session.scalars(
@@ -202,7 +219,7 @@ def _patient_views(session: Session, appointments: list[Appointment]) -> list[di
     doctors = {row.doctor_id: row for row in session.scalars(
         select(DoctorHours).where(
             DoctorHours.doctor_id.in_([row.doctor_id for row in appointments])))}
-    progress, today = _progress(session, appointments), clinic_day()
+    progress, today = progress_of(session, appointments), clinic_day()
     now = datetime.now(timezone.utc)
     views = []
     for row in appointments:
@@ -239,23 +256,24 @@ def my_appointments(factory: sessionmaker[Session], patient: User) -> list[dict]
         return appointments_of(session, patient.id)
 
 
-def cancel_mine(factory: sessionmaker[Session], patient: User,
-                appointment_id: uuid.UUID) -> dict:
+def cancel_mine(factory: sessionmaker[Session], user: User, appointment_id: uuid.UUID,
+                is_staff: bool = False) -> dict:
+    """The patient cancels, or a receptionist does it because the patient asked."""
     problem, result = None, None
     with factory.begin() as session:
         row = _locked(session, appointment_id)
-        if row is None or row.patient_id != patient.id:
+        if row is None or not is_staff and row.patient_id != user.id:
             problem = NOT_FOUND
         elif row.status != "cancelled":  # a double click is fine
             if not _patient_views(session, [row])[0]["can_cancel"]:
-                problem = (409, "This appointment can no longer be cancelled here. "
-                                "Please call the clinic.")
+                problem = (409, "This appointment can no longer be cancelled here."
+                                + ("" if is_staff else " Please call the clinic."))
             else:
                 row.status, row.cancelled_by = "cancelled", "patient"
                 session.flush()
         if not problem:
             result = _patient_views(session, [row])[0]
-        audit(session, patient.id, "appointment.cancel", appointment_id,
+        audit(session, user.id, "appointment.cancel", appointment_id,
               "denied" if problem else "ok")
     if problem:
         raise HTTPException(*problem)
@@ -335,15 +353,16 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
     with factory.begin() as session:
         hours = session.get(DoctorHours, doctor.id)
         rows = session.execute(
-            select(Appointment, User.name).join(User, User.id == Appointment.patient_id)
+            select(Appointment, User.name, User.oidc_subject)
+            .join(User, User.id == Appointment.patient_id)
             .where(Appointment.doctor_id == doctor.id, Appointment.status != "cancelled",
                    Appointment.starts_at >= day_start(day),
                    Appointment.starts_at < day_start(day + timedelta(days=1)))
             .order_by(Appointment.starts_at)).all()
-        progress = _progress(session, [row for row, _ in rows])
+        progress = progress_of(session, [row for row, _, _ in rows])
         now = datetime.now(timezone.utc)
         appointments = []
-        for row, name in rows:
+        for row, name, account in rows:
             # The time stays blocked, but a withdrawn consent hides everything about the patient.
             shown, state = has_consent(session, row.patient_id), progress[row.id]
             appointments.append({
@@ -354,6 +373,8 @@ def doctor_day(factory: sessionmaker[Session], doctor: User, day: date | None) -
                 "patient": name if shown else None,
                 "reason": row.reason if shown else None,
                 "status": state["status"],
+                "booked_via": row.booked_via,
+                "has_account": account is not None,  # without one, no form will come
                 "intake_id": state["intake_id"] if shown else None,
                 "token": state["token"] if shown else None,
             })
@@ -435,7 +456,7 @@ def mark(factory: sessionmaker[Session], doctor: User, appointment_id: uuid.UUID
                 409, "This appointment was cancelled.")
         elif step in ("accept", "reject") or row.status == "requested":
             problem = _answer(session, row, step, reason)
-        elif _progress(session, [row])[row.id]["intake_id"]:
+        elif progress_of(session, [row])[row.id]["intake_id"]:
             problem = (409, "This patient has sent the form. Use Today's patients instead.")
         elif step == "no_show" and as_utc(row.starts_at) > datetime.now(timezone.utc):
             problem = (409, "This appointment has not started yet.")
@@ -445,7 +466,7 @@ def mark(factory: sessionmaker[Session], doctor: User, appointment_id: uuid.UUID
             row.status = step
         if not problem:
             session.flush()
-            status = _progress(session, [row])[row.id]["status"]
+            status = progress_of(session, [row])[row.id]["status"]
         audit(session, doctor.id, f"appointment.{step}", appointment_id,
               "denied" if problem else "ok")
     if problem:

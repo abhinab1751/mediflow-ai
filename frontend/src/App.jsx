@@ -15,6 +15,7 @@ import { DoctorsPage } from './pages/DoctorsPage.jsx';
 import { PatientDashboard } from './pages/PatientDashboard.jsx';
 import { AdminDashboard } from './pages/AdminDashboard.jsx';
 import { ClinicianDashboard } from './pages/ClinicianDashboard.jsx';
+import { ReceptionDashboard } from './pages/ReceptionDashboard.jsx';
 
 /** Each role has its own pages. Someone with another role goes to theirs. */
 function RequireAuth({ children, role }) {
@@ -37,9 +38,9 @@ function CallbackRedirect() {
   return null;
 }
 
-/** Patients and visitors always see the emergency bar. Doctors and admins do not need it. */
+/** Patients and visitors always see the emergency bar. The clinic's own staff do not need it. */
 function PageFrame({ children }) {
-  const shown = !/^\/(clinician|admin)/.test(useLocation().pathname);
+  const shown = !/^\/(clinician|reception|admin)/.test(useLocation().pathname);
   return (
     <div style={{ '--bar-h': shown ? '44px' : '0px' }}>
       {shown && <EmergencyBar />}
@@ -78,6 +79,14 @@ export function App() {
                   element={
                     <RequireAuth role="clinician">
                       <ClinicianDashboard />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/reception/*"
+                  element={
+                    <RequireAuth role="reception">
+                      <ReceptionDashboard />
                     </RequireAuth>
                   }
                 />

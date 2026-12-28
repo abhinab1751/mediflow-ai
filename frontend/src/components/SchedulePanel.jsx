@@ -82,10 +82,21 @@ function BookedRow({ row, busy, onMark, onOpenBrief }) {
           <span className="text-[14px] font-medium text-ink">{row.patient || 'Details hidden'}</span>
           <span className={status.className}>{status.label}</span>
           {row.token && <span className="text-[12.5px] text-ink-secondary">Token {row.token}</span>}
+          {row.booked_via && (
+            <span className="text-[12.5px] text-ink-secondary">
+              By reception, {row.booked_via === 'phone' ? 'on the phone' : 'at the desk'}
+            </span>
+          )}
         </div>
         <p className="mt-1 break-words text-[13px] text-ink-secondary">
           {row.reason ? `“${row.reason}”` : 'This patient has withdrawn consent.'}
         </p>
+        {!row.has_account && open && (
+          <p className="mt-1 text-[12.5px] text-ink-muted">
+            No MediFlow account, so no health form will come.
+            {!row.started && ' If you cancel, reception is asked to call this patient.'}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         {row.intake_id && (
@@ -291,7 +302,7 @@ export function SchedulePanel({ onOpenBrief }) {
       )}
       {!data.hours.accepting && (
         <p className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
-          Online booking is switched off. You can switch it on under Change hours.
+          Patients cannot book you online. Reception still can. You can switch it on under Change hours.
         </p>
       )}
 

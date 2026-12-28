@@ -1,6 +1,6 @@
-"""What the clinic's admin can do: add and remove doctors, and change check-up prices.
+"""What the clinic's admin can do: add and remove doctors and reception staff, and change prices.
 
-An admin sees no patient. Keycloak decides who is a doctor. No AI takes part.
+An admin sees no patient. Keycloak decides who has which role. No AI takes part.
 """
 
 from datetime import datetime, timezone
@@ -15,8 +15,13 @@ from backend.app.services.appointment_links import as_utc
 from backend.app.services.checkup_service import PACKAGES, newest_prices
 from backend.app.services.keycloak_service import Keycloak
 
-NOT_A_DOCTOR = (404, "This person is no longer a doctor.")
+WHO = {"clinician": "a doctor", "reception": "reception staff"}
+AUDIT = {"clinician": "admin.doctor", "reception": "admin.reception"}
 LEFT = "This doctor has left the clinic. Please book another doctor."
+
+
+def _no_longer(role: str) -> HTTPException:
+    return HTTPException(404, f"This person is no longer {WHO[role]}.")
 
 
 def _name(account: dict) -> str:
@@ -51,18 +56,30 @@ def _doctor_view(session: Session, account: dict) -> dict:
 
 
 def list_doctors(factory: sessionmaker[Session], keycloak: Keycloak, admin: User) -> list[dict]:
-    accounts = keycloak.doctors()
+    accounts = keycloak.members("clinician")
     with factory.begin() as session:
         audit(session, admin.id, "admin.doctors")
         shown = [_doctor_view(session, account) for account in accounts]
     return sorted(shown, key=lambda doctor: doctor["name"].casefold())
 
 
-def _account_problem(account: dict, roles: set[str]) -> str | None:
+def list_reception(factory: sessionmaker[Session], keycloak: Keycloak, admin: User) -> list[dict]:
+    accounts = keycloak.members("reception")
+    with factory.begin() as session:
+        audit(session, admin.id, "admin.reception")
+    return sorted(({"id": account["id"], "name": _name(account),
+                    "email": account.get("email") or account["username"],
+                    "status": "active" if account.get("emailVerified") else "invited"}
+                   for account in accounts), key=lambda person: person["name"].casefold())
+
+
+def _account_problem(account: dict, roles: set[str], role: str) -> str | None:
     if "admin" in roles:
-        return "This is an admin account. A doctor needs an account with another email."
-    if "clinician" in roles:
-        return "This person is already a doctor."
+        return "This is an admin account. Please use an account with another email."
+    if role in roles:
+        return f"This person is already {WHO[role]}."
+    if other := next((WHO[r] for r in WHO if r in roles), None):  # each person has one kind of page
+        return f"This person is {other}. Please use an account with another email."
     if not account.get("enabled", True):
         return "This account is switched off."
     if not account.get("emailVerified"):  # someone else may have typed this address
@@ -71,9 +88,9 @@ def _account_problem(account: dict, roles: set[str]) -> str | None:
     return None
 
 
-def add_doctor(factory: sessionmaker[Session], keycloak: Keycloak, admin: User, email: str,
-               full_name: str, confirmed: bool) -> dict:
-    """result is added, invited, or confirm: the account exists and the admin must say yes."""
+def add_staff(factory: sessionmaker[Session], keycloak: Keycloak, admin: User, role: str,
+              email: str, full_name: str, confirmed: bool) -> dict:
+    """role is clinician or reception. result is added, invited, or confirm: the account exists and the admin must say yes."""
     account = keycloak.find(email)
     email_sent = None
     if account is None:
@@ -81,7 +98,7 @@ def add_doctor(factory: sessionmaker[Session], keycloak: Keycloak, admin: User, 
         if account_id is None:
             raise HTTPException(409, "Someone just signed up with this email. Please try again.")
         try:
-            keycloak.set_doctor(account_id, True)
+            keycloak.set_role(account_id, role, True)
         except HTTPException:
             keycloak.delete(account_id)  # or the next try would find half an account
             raise
@@ -89,28 +106,29 @@ def add_doctor(factory: sessionmaker[Session], keycloak: Keycloak, admin: User, 
         result, name = "invited", full_name
     else:
         account_id, name = account["id"], _name(account)
-        if problem := _account_problem(account, keycloak.roles(account_id)):
+        if problem := _account_problem(account, keycloak.roles(account_id), role):
             raise HTTPException(409, problem)
         if not confirmed:
             return {"result": "confirm", "name": name, "email": email, "email_sent": None}
-        keycloak.set_doctor(account_id, True)
-        keycloak.sign_out(account_id)  # the next sign-in opens the doctor's pages
+        keycloak.set_role(account_id, role, True)
+        keycloak.sign_out(account_id)  # the next sign-in opens the new pages
         result = "added"
     with factory.begin() as session:
-        audit(session, admin.id, "admin.doctor_add", account_id)
+        audit(session, admin.id, f"{AUDIT[role]}_add", account_id)
     return {"result": result, "name": name, "email": email, "email_sent": email_sent}
 
 
-def send_invite(factory: sessionmaker[Session], keycloak: Keycloak, admin: User,
+def send_invite(factory: sessionmaker[Session], keycloak: Keycloak, admin: User, role: str,
                 account_id: str) -> dict:
-    account = next((a for a in keycloak.doctors() if a["id"] == account_id), None)
+    account = next((a for a in keycloak.members(role) if a["id"] == account_id), None)
     if account is None:
-        raise HTTPException(*NOT_A_DOCTOR)
+        raise _no_longer(role)
     if account.get("emailVerified"):
         raise HTTPException(409, "This person has already opened the link.")
     sent = keycloak.send_invite(account_id)
     with factory.begin() as session:
-        audit(session, admin.id, "admin.doctor_invite", account_id, "ok" if sent else "failed")
+        audit(session, admin.id, f"{AUDIT[role]}_invite", account_id,
+              "ok" if sent else "failed")
     return {"email_sent": sent}
 
 
@@ -118,7 +136,7 @@ def remove_doctor(factory: sessionmaker[Session], keycloak: Keycloak, admin: Use
                   account_id: str) -> dict:
     """The account stays, as a patient account. Coming appointments are cancelled."""
     if "clinician" not in keycloak.roles(account_id):
-        raise HTTPException(*NOT_A_DOCTOR)
+        raise _no_longer("clinician")
     cancelled = []
     with factory.begin() as session:
         user = session.scalar(select(User).where(User.oidc_subject == account_id))
@@ -131,16 +149,32 @@ def remove_doctor(factory: sessionmaker[Session], keycloak: Keycloak, admin: Use
             for row in cancelled:
                 row.cancelled_by = "rejected" if row.status == "requested" else "clinic"
                 row.status, row.clinic_reason = "cancelled", LEFT
-            if user.role == "clinician":
-                user.role = "patient"
-        audit(session, admin.id, "admin.doctor_remove", account_id)
-        session.flush()
-        # Last, so that nothing above is saved when Keycloak does not answer.
-        keycloak.sign_out(account_id)
-        keycloak.set_doctor(account_id, False)
-        if user:
-            user.signed_out_at = datetime.now(timezone.utc)
+        _end_role(session, keycloak, admin, user, account_id, "clinician")
     return {"cancelled": len(cancelled)}
+
+
+def remove_receptionist(factory: sessionmaker[Session], keycloak: Keycloak, admin: User,
+                        account_id: str) -> dict:
+    """The account stays, as a patient account. Bookings that this person made stay too."""
+    if "reception" not in keycloak.roles(account_id):
+        raise _no_longer("reception")
+    with factory.begin() as session:
+        user = session.scalar(select(User).where(User.oidc_subject == account_id))
+        _end_role(session, keycloak, admin, user, account_id, "reception")
+    return {"removed": True}
+
+
+def _end_role(session: Session, keycloak: Keycloak, admin: User, user: User | None,
+              account_id: str, role: str) -> None:
+    if user and user.role == role:
+        user.role = "patient"
+    audit(session, admin.id, f"{AUDIT[role]}_remove", account_id)
+    session.flush()
+    # Last, so that nothing above is saved when Keycloak does not answer.
+    keycloak.sign_out(account_id)
+    keycloak.set_role(account_id, role, False)
+    if user:
+        user.signed_out_at = datetime.now(timezone.utc)
 
 
 def list_prices(factory: sessionmaker[Session], admin: User) -> list[dict]:

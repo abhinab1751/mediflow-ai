@@ -29,6 +29,12 @@ def current_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
+def current_reception(user: User = Depends(current_user)) -> User:
+    if user.role != "reception":
+        raise HTTPException(403, "Reception staff only.")
+    return user
+
+
 def current_clinician(user: User = Depends(current_user)) -> User:
     if user.role != "clinician":
         raise HTTPException(403, "Clinicians only.")
