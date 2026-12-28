@@ -121,14 +121,18 @@ def why_not(sentence: dict, facts: list[dict], extra: list[str] = ()) -> str | N
 def _join_pieces(kept: list[dict], facts: list[dict]) -> list[dict]:
     """Some models split one fact into pieces, such as "21-year-old." and "For 4 days."
 
-    The fact's own words then replace the pieces, so nothing new is written here.
+    Others write the patient's words without quotation marks, as if a doctor had said them.
+    The fact's own words then replace the sentence, so nothing new is written here.
     """
     text_of = {fact["id"]: fact["text"] for fact in facts}
+    quoted = {fact["id"] for fact in facts if fact["kind"] == "form"}
     named = [sentence["facts"] for sentence in kept]
     joined = []
     for sentence in kept:
         ids = sentence["facts"]
-        if len(ids) == 1 and (named.count(ids) > 1 or len(_words(sentence["text"])) < 4):
+        pieces = named.count(ids) > 1 or len(_words(sentence["text"])) < 4
+        unquoted = ids[0] in quoted and not re.search('["“]', sentence["text"])
+        if len(ids) == 1 and (pieces or unquoted):
             sentence = {"text": text_of[ids[0]], "facts": ids}
         if sentence not in joined:
             joined.append(sentence)
