@@ -68,15 +68,15 @@ def build_facts(record: dict, *, age_years: int, main_concern: str, duration_day
         facts.append({"id": f"F{len(facts) + 1}", "kind": kind, "text": text,
                       "must": list(must), "important": important})
 
-    add("form", f'Today\'s form: {age_years}-year-old with "{typed(main_concern)}" '
-                f"for {_days(duration_days)}.")
+    add("form", f'Today\'s form: {age_years}-year-old, for {_days(duration_days)}: '
+                f'"{typed(main_concern)}".')
     if pregnancy_status in PREGNANCY:
         add("pregnancy", PREGNANCY[pregnancy_status], PREGNANCY_WORDS[pregnancy_status], True)
     if last := record["last_visit"]:
         add("last_visit", f"Last visit on {_day(last['day'])} for: {typed(last['reason'])}")
     if diagnosis := record["diagnosis"]:
         add("diagnosis", f"Diagnosis written by the doctor on {_day(diagnosis['day'])}: "
-                         f"{typed(diagnosis['text'])}")
+                         f"{typed(diagnosis['text'])}", important=True)
     for m in record["medicines"]:
         when, must = FREQUENCY[m["frequency"]]
         length = "" if m["frequency"] == "once" else f", for {_days(m['days'])}"

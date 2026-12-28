@@ -70,7 +70,7 @@ def test_the_safety_lab_checks_summaries():
 
 def test_one_wrong_sentence_does_not_remove_the_others():
     facts = build_facts(EMPTY, **FORM)
-    good = {"text": "30-year-old with itchy skin for 2 days.", "facts": ["F1", "F1"]}
+    good = {"text": '30-year-old with "itchy skin" for 2 days.', "facts": ["F1", "F1"]}
     kept, dropped = check_sentences([good, good, {"text": "It is eczema.", "facts": ["F1"]}], facts)
     assert kept == [{"text": good["text"], "facts": ["F1"]}] and dropped == ["new_word"]
 
@@ -81,10 +81,27 @@ def test_pieces_of_one_fact_become_one_sentence():
                         duration_days=4, pregnancy_status=None)
     pieces = [{"text": text, "facts": ["F1"]} for text in (
         'Today\'s form: "runny nose and sneezing".', "21-year-old.", "for 4 days.")]
-    whole = [{"text": 'Today\'s form: 21-year-old with "runny nose and sneezing" for 4 days.',
+    whole = [{"text": 'Today\'s form: 21-year-old, for 4 days: "runny nose and sneezing".',
               "facts": ["F1"]}]
     assert check_sentences(pieces, facts) == (whole, [])
     assert check_sentences(pieces[1:2], facts) == (whole, [])
+
+
+def test_the_words_of_the_patient_stay_in_quotation_marks():
+    # What a real model wrote. It reads as if the doctor had said it.
+    facts = build_facts(EMPTY, age_years=30, duration_days=5, pregnancy_status=None,
+                        main_concern="Runny nose is better, still sneezing a little")
+    said = "30-year-old with Runny nose is better, still sneezing a little for 5 days."
+    kept, dropped = check_sentences([{"text": said, "facts": ["F1"]}], facts)
+    assert dropped == [] and kept[0]["text"] == (
+        "Today's form: 30-year-old, for 5 days: \"Runny nose is better, still sneezing a little\".")
+
+
+def test_a_diagnosis_that_the_ai_left_out_is_listed():
+    use(Writer())
+    _, intake_id = rx.seen()
+    rx.sign(intake_id, rx.body(diagnosis="Allergic rash"))
+    assert any("Allergic rash" in fact for fact in write(intake_id).json()["left_out"])
 
 
 def test_a_wrong_piece_is_still_dropped():
