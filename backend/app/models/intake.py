@@ -27,6 +27,10 @@ class IntakeRecord(Base):
     rules_version: Mapped[str] = mapped_column(String(40))
     # What the AI second check said. Empty when the rules had already raised an alert.
     ai_safety: Mapped[dict | None] = mapped_column(JSON)
+    # Only for a patient without an account: the doctor who filled this in, and the patient's
+    # allergies, medicines and long-term illnesses as told to the doctor.
+    entered_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    asked: Mapped[dict | None] = mapped_column(JSON)
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

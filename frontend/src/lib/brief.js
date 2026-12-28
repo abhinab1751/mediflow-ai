@@ -5,9 +5,9 @@ import { doctorLines } from './summaryText.js';
 import { formatShortDate } from './utils.js';
 
 // Demo mode only. The live list comes from agents/care_coordination/brief.py.
-export function questionsToAsk(note, hasMedicines, hasPastVisits) {
+export function questionsToAsk(note, hasMedicines, hasPastVisits, asked = false) {
   const status = note.pregnancy_status;
-  return [
+  const questions = [
     ...(status === 'pregnant' && note.weeks_pregnant == null
       ? ['How many weeks pregnant are you?']
       : []),
@@ -17,6 +17,10 @@ export function questionsToAsk(note, hasMedicines, hasPastVisits) {
     ...(status ? [] : ['If it applies: are you pregnant, or did you give birth recently?']),
     ...(note.started ? [] : ['When exactly did it start?']),
     'Is it getting better, worse or staying the same?',
+  ];
+  if (asked) return questions; // a doctor already asked the rest in the form
+  return [
+    ...questions,
     hasMedicines
       ? 'Are you still taking the medicines in your reports, and anything else?'
       : 'Which medicines are you taking?',
@@ -27,6 +31,7 @@ export function questionsToAsk(note, hasMedicines, hasPastVisits) {
 
 const AI_CHECK_TEXT = {
   clear: 'None found by the rules or the AI check. This does not rule out an emergency.',
+  not_used: 'None found by the fixed rules. No AI check is used for a patient without an account.',
   unavailable: 'None found by the fixed rules. The AI safety check did not run.',
   demo: 'None found by the fixed rules. Demo mode has no AI check.',
 };
@@ -50,6 +55,14 @@ export function reportLine(report) {
   return `${report.title} (${kind}, ${when})`;
 }
 
+/** What the doctor asked at the start of the visit of a patient without an account. */
+export const deskFacts = (desk) => [
+  ['Allergies', desk.allergies || 'None known'],
+  ['Medicines now', desk.medicines || 'None written'],
+  ['Long-term illnesses', desk.conditions || 'None written'],
+  ['Phone', desk.phone],
+];
+
 // Plain text, to paste into the clinic's own software.
 export function briefAsText(brief) {
   const { note } = brief;
@@ -58,7 +71,7 @@ export function briefAsText(brief) {
     `PATIENT BRIEF (test version, made-up data)${brief.urgent ? ' - URGENT' : ''}`,
     `Token ${brief.token ?? 'not given'} · ${brief.patient} · ${note.age_years} years`,
     ...doctorLines(brief.record).map((line) => `${line.label}: ${line.items.join('; ')}`),
-    `Patient's words: "${note.patient_words}"`,
+    `${brief.desk ? 'Main concern' : "Patient's words"}: "${note.patient_words}"`,
     `Started: ${startedText(note)}`,
     `Pregnancy: ${pregnancyLine(note)}`,
     `Warning signs: ${note.signs.length ? note.signs.map(signText).join('; ') : noSignsText(brief)}`,
@@ -68,6 +81,9 @@ export function briefAsText(brief) {
           `Medicines (from the profile): ${brief.profile.medicines.replace(/\s*\n\s*/g, ', ') || 'none written'}`,
           `Long-term illnesses (from the profile): ${brief.profile.conditions.replace(/\s*\n\s*/g, ', ') || 'none written'}`,
         ]
+      : []),
+    ...(brief.desk
+      ? deskFacts(brief.desk).map(([label, value]) => `${label}: ${value.replace(/\s*\n\s*/g, ', ')}`)
       : []),
     '',
     'Worth asking:',

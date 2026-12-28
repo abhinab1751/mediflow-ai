@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.radiation import check_tests
 from backend.app.models import (
-    IntakeRecord, Lab, PatientReport, Prescriber, Prescription, TestOrder, User)
+    DeskPatient, IntakeRecord, Lab, PatientReport, Prescriber, Prescription, TestOrder, User)
 from backend.app.schemas.lab import LabIn, OrderIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day
 from backend.app.services.prescription_service import (
     NOT_FOUND, access_problem, doctor_profile, new_number, not_seen, prescriber_details)
-from backend.app.services.profile_service import for_doctor
+from backend.app.services.profile_service import for_desk, for_doctor
 
 MAX_LISTED = 200  # newest orders on the doctor's page
 
@@ -65,6 +65,8 @@ def _status(order: TestOrder, results: list[PatientReport]) -> str:
 
 def _views(session: Session, orders: list[TestOrder]) -> list[dict]:
     results, today = _results(session, orders), clinic_day()
+    phones = {row.user_id: row.phone for row in session.scalars(select(DeskPatient).where(
+        DeskPatient.user_id.in_([order.patient_id for order in orders])))}
     views = []
     for order in orders:
         status = _status(order, results[order.id])
@@ -81,6 +83,8 @@ def _views(session: Session, orders: list[TestOrder]) -> list[dict]:
             "reminder": order.reminder,
             "reminded_day": clinic_day(as_utc(order.reminded_at)).isoformat()
             if order.reminded_at else None,
+            # Only for a patient without an account, who sees nothing here and must be called.
+            "desk_phone": phones.get(order.patient_id),
             "results": [{"report_id": str(r.id), "title": r.title, "status": r.status,
                          "urgent": r.safety_escalated} for r in results[order.id]],
             **order.content,
@@ -113,6 +117,7 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
                 "not_seen": not_seen(session, intake),
                 "prescriber": doctor_profile(session.get(Prescriber, doctor.id)),
                 "profile": for_doctor(session, intake.patient_id),
+                "desk": for_desk(session, intake),
                 "last": {"name": last.content["patient"]["name"],
                          "sex": last.content["patient"]["sex"]} if last else None,
                 "labs": [_lab_view(lab) for lab in session.scalars(
@@ -230,6 +235,8 @@ def remind(factory: sessionmaker[Session], doctor: User, order_id: uuid.UUID, te
             problem = NOT_FOUND
         elif not has_consent(session, row.patient_id):
             problem = (409, "The patient has withdrawn consent.")
+        elif session.get(DeskPatient, row.patient_id):
+            problem = (409, "This patient has no account and cannot see a reminder. Please call.")
         elif _status(row, _results(session, [row])[row.id]) != "ordered":
             problem = (409, "This order no longer waits for a result, so no reminder is needed.")
         else:

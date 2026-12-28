@@ -148,7 +148,7 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
       setForm({ ...EMPTY, patient_name: form.patient_name, sex: form.sex });
       setAccepted([]);
       onNotes({ ...notes, done: [...done, 'tests'] });
-      showToast('Sent. The patient can see where to go.');
+      showToast(data.desk ? 'Ordered. Print it for the patient.' : 'Sent. The patient can see where to go.');
       await load();
       setOpenId(order.id);
       onChanged();
@@ -173,22 +173,24 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
         Where to go and by when are translated. A preparation such as “Only water for 8 hours” is too,
         but other words you type stay as you wrote them.
       </PatientReads>
-      <NotesBox
-        intakeId={intakeId}
-        notes={notes}
-        onNotes={onNotes}
-        blocked={Boolean(data.not_seen)}
-        replaces={tests.length > 0}
-        missing={waitingDraft ? missing : []}
-        optional={[]}
-        other={
-          medicinesInNotes.length > 0 && {
-            text: `Your notes also have medicines: ${medicinesInNotes.map((m) => m.name).join(', ')}.`,
-            label: 'Go to Prescription',
-            onOpen: onPrescribe,
+      {!data.desk && (
+        <NotesBox
+          intakeId={intakeId}
+          notes={notes}
+          onNotes={onNotes}
+          blocked={Boolean(data.not_seen)}
+          replaces={tests.length > 0}
+          missing={waitingDraft ? missing : []}
+          optional={[]}
+          other={
+            medicinesInNotes.length > 0 && {
+              text: `Your notes also have medicines: ${medicinesInNotes.map((m) => m.name).join(', ')}.`,
+              label: 'Go to Prescription',
+              onOpen: onPrescribe,
+            }
           }
-        }
-      />
+        />
+      )}
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line px-6 py-4">
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Order tests for {data.patient}</h2>
@@ -361,7 +363,7 @@ export function TestOrderPanel({ intakeId, notes, onNotes, onPrescribe, onOpenRe
               onClick={send}
               className="h-9 cursor-pointer rounded-lg bg-action px-4 text-[13px] font-medium text-action-ink transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
             >
-              Send to the patient
+              {data.desk ? 'Order these tests' : 'Send to the patient'}
             </RollButton>
             {missing.length > 0 && <span className="text-[12.5px] text-ink-secondary">{missing[0]}</span>}
           </div>

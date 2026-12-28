@@ -120,10 +120,10 @@ function freeTimes(state, doctor, day, online = true) {
 
 /** The first form sent on the day of the appointment, after booking it. */
 function formFor(booking, intakes) {
-  if (booking.desk_id) return undefined; // a patient without an account sends no form
   return intakes
     .filter(
       (i) =>
+        (i.desk_id || null) === (booking.desk_id || null) &&
         dayOf(i.submitted_at) === dayOf(booking.starts_at) && i.submitted_at >= booking.created_at,
     )
     .sort((a, b) => a.submitted_at.localeCompare(b.submitted_at))[0];
@@ -459,11 +459,34 @@ export const demoAppointments = {
             status,
             booked_via: b.booked_via || null,
             has_account: !b.desk_id,
-            intake_id: consent ? intake_id : null,
-            token: consent ? token : null,
+            can_start: Boolean(
+              b.desk_id && !b.hidden && shownDay === today && ['booked', 'no_show'].includes(status),
+            ),
+            intake_id: isShown(b, consent) ? intake_id : null,
+            token: isShown(b, consent) ? token : null,
           };
         }),
     };
+  },
+
+  /** The booking of a patient without an account, if the visit can start now. */
+  deskBooking(id, intakes) {
+    const booking = load().bookings.find((b) => b.id === id && b.doctor_id === ME);
+    if (!booking) throw fail(404, 'Not found.');
+    if (!booking.desk_id) {
+      throw fail(409, 'This patient has an account. Please ask them to send the health form.');
+    }
+    if (booking.hidden) {
+      throw fail(409, 'The patient has withdrawn consent, so this visit cannot be started.');
+    }
+    if (!['booked', 'no_show'].includes(booking.status)) {
+      throw fail(409, 'This appointment is closed. Press Undo first, or ask reception to book again.');
+    }
+    if (dayOf(booking.starts_at) !== dayOf(Date.now())) {
+      throw fail(409, 'You can start this visit only on the day of the appointment.');
+    }
+    const { desk_id, patient, phone } = booking;
+    return { desk_id, patient, phone, intake_id: formFor(booking, intakes)?.id || null };
   },
 
   saveHours(hours) {
@@ -503,7 +526,7 @@ export const demoAppointments = {
       return { id, status: booking.status };
     }
     if (progress(booking, intakes).intake_id) {
-      throw fail(409, "This patient has sent the form. Use Today's patients instead.");
+      throw fail(409, "This patient is already under Today's patients. Please use that page.");
     }
     if (step === 'no_show' && Date.parse(booking.starts_at) > Date.now()) {
       throw fail(409, 'This appointment has not started yet.');

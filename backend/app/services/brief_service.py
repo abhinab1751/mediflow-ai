@@ -12,7 +12,7 @@ from backend.app.models import (
     DraftSummary, Handover, IntakeRecord, ReviewAction, User, Visit)
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.patient_summary_service import summary_view
-from backend.app.services.profile_service import for_doctor
+from backend.app.services.profile_service import for_desk, for_doctor
 from backend.app.services.record_service import doctor_record
 from backend.app.services.report_service import flagged_values, sent_reports
 from backend.app.services.visit_service import ai_check, visit_status
@@ -45,6 +45,7 @@ def _brief(session: Session, intake: IntakeRecord) -> dict:
     reports = sent_reports(session, intake.patient_id)
     record = doctor_record(session, intake, flagged_values(reports))
     past = _past_visits(session, intake)
+    desk = for_desk(session, intake)
     note = build_note(
         age_years=intake.age_years, duration_days=intake.duration_days,
         main_concern=intake.main_concern, flags=intake.flags, ticked=intake.warning_signs,
@@ -57,6 +58,7 @@ def _brief(session: Session, intake: IntakeRecord) -> dict:
         "intake_id": str(intake.id),
         "patient": session.get(User, intake.patient_id).name,
         "profile": for_doctor(session, intake.patient_id),
+        "desk": desk,
         "token": visit.token if visit else None,
         "status": visit_status(visit),
         "urgent": intake.escalated,
@@ -69,7 +71,7 @@ def _brief(session: Session, intake: IntakeRecord) -> dict:
             pregnancy_status=intake.pregnancy_status, weeks_pregnant=note["weeks_pregnant"],
             days_since_birth=note["days_since_birth"], started=note["started"],
             has_medicines=any(report["medications"] for report in reports),
-            has_past_visits=bool(past)),
+            has_past_visits=bool(past), asked=bool(intake.asked)),
         "reports": reports[:MAX_ITEMS],
         "reports_total": len(reports),
         "past_visits": past[:MAX_ITEMS],

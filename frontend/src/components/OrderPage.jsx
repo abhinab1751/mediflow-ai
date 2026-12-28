@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { dayLabel } from '../lib/appointments.js';
 import { MAX_REMINDER, reminderDraft } from '../lib/reminders.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { LanguagePicker } from './LanguagePicker.jsx';
 import { TestOrderSheet } from './TestOrderSheet.jsx';
 import { RollButton } from './RollButton.jsx';
 
@@ -16,6 +17,8 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
   const [reason, setReason] = useState(null); // null: not cancelling
   const [reminder, setReminder] = useState(null); // null: not writing one
   const [busy, setBusy] = useState(false);
+  const [lang, setLang] = useState('en');
+  const phone = order.desk_phone; // only for a patient without an account, who gets it on paper
 
   const remind = async () => {
     setBusy(true);
@@ -34,7 +37,11 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
     try {
       onChanged(await api.stepTestOrder(order.id, name, (reason || '').trim()));
       showToast(
-        { complete: 'Marked as complete.', reopen: 'Open again.', cancel: 'Cancelled. The patient can see this.' }[name],
+        {
+          complete: 'Marked as complete.',
+          reopen: 'Open again.',
+          cancel: phone ? `Cancelled. Please call the patient on ${phone}.` : 'Cancelled. The patient can see this.',
+        }[name],
       );
       setReason(null);
     } catch (err) {
@@ -65,14 +72,14 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
         )}
         {mine && order.status === 'ordered' && reason === null && (
           <>
-            {reminder === null && (
+            {!phone && reminder === null && (
               <RollButton type="button" className={BUTTON} onClick={() => setReminder(reminderDraft(order))}>
                 <Bell className="h-3.5 w-3.5" />
                 Remind the patient
               </RollButton>
             )}
             <RollButton type="button" className={BUTTON} disabled={busy} onClick={() => step('complete')}>
-              Close without a result
+              {phone ? 'Mark as complete' : 'Close without a result'}
             </RollButton>
             <RollButton type="button" className={BUTTON} onClick={() => setReason('')}>
               Cancel this order
@@ -80,6 +87,15 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
           </>
         )}
       </div>
+      {phone && order.status === 'ordered' && (
+        <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3.5 print:hidden">
+          <p className="text-[13.5px] font-medium text-ink">
+            Print this page and give it to the patient. They have no account, so ask them to bring the
+            result on paper. To remind them, call {phone}.
+          </p>
+          <LanguagePicker lang={lang} onPick={setLang} label="Print it in" />
+        </div>
+      )}
       {reminder !== null && order.status === 'ordered' && (
         <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-elevated px-4 py-3.5 print:hidden">
           <label htmlFor="order_reminder" className="text-[13px] font-medium text-ink">
@@ -115,7 +131,9 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
       {reason !== null && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3.5 print:hidden">
           <label htmlFor="order_cancel_reason" className="text-[13px] font-medium text-danger">
-            Why? The patient will read this.
+            {phone
+              ? `Why? This patient has no account and will not see this, so call them on ${phone}.`
+              : 'Why? The patient will read this.'}
           </label>
           <input
             id="order_cancel_reason"
@@ -162,7 +180,7 @@ export function OrderPage({ order, mine, onClose, onChanged, onOpenReport }) {
           ))}
         </section>
       )}
-      <TestOrderSheet order={order} />
+      <TestOrderSheet order={order} lang={lang} />
     </>
   );
 }

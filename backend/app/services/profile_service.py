@@ -7,12 +7,13 @@ from datetime import date
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.models import PatientProfile, User
+from backend.app.models import DeskPatient, IntakeRecord, PatientProfile, User
 from backend.app.schemas.profile import ProfileIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import clinic_day
 
 NO_CONSENT = (403, "Consent is required. You can give it under Privacy & consent.")
+DESK_NO_AI = (409, "This patient has no account and has not agreed to AI, so AI is not used here.")
 FIELDS = tuple(ProfileIn.model_fields)
 
 
@@ -34,6 +35,16 @@ def for_doctor(session: Session, patient_id: uuid.UUID) -> dict | None:
     """The caller must check the patient's consent first."""
     row = session.get(PatientProfile, patient_id)
     return _view(row) if row else None
+
+
+def for_desk(session: Session, intake: IntakeRecord) -> dict | None:
+    """For a patient without an account: the phone number, and what the doctor asked at the
+    start of this visit. The caller must check the patient's consent first."""
+    row = session.get(DeskPatient, intake.patient_id)
+    if row is None:
+        return None
+    return {"phone": row.phone,
+            **(intake.asked or {"allergies": "", "medicines": "", "conditions": ""})}
 
 
 def my_profile(factory: sessionmaker[Session], patient: User) -> dict | None:

@@ -14,7 +14,7 @@ from backend.app.models import (
 from backend.app.schemas.prescription import PrescriberIn, PrescriptionIn, SignIn
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clock
-from backend.app.services.profile_service import for_doctor, listed
+from backend.app.services.profile_service import for_desk, for_doctor, listed
 from backend.app.services.visit_service import visit_status
 
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without 0/O and 1/I/L, which look alike
@@ -96,6 +96,7 @@ def start(factory: sessionmaker[Session], doctor: User, intake_id: uuid.UUID) ->
                 "not_seen": not_seen(session, intake),
                 "prescriber": doctor_profile(session.get(Prescriber, doctor.id)),
                 "profile": for_doctor(session, intake.patient_id),
+                "desk": for_desk(session, intake),
                 "last": {"name": last["patient"]["name"], "address": last["patient"]["address"],
                          "sex": last["patient"]["sex"], "allergies": last["allergies"]}
                 if last else None,
@@ -127,22 +128,26 @@ def save_prescriber(factory: sessionmaker[Session], doctor: User, data: Prescrib
 
 
 def _check(session: Session, intake: IntakeRecord, data: PrescriptionIn) -> dict:
-    """What the patient wrote in the profile counts too, even if the doctor did not type it."""
-    profile = session.get(PatientProfile, intake.patient_id)
-    saved = profile.allergies if profile else ""
+    """What the patient wrote in the profile counts too, even if the doctor did not type it.
+
+    A patient without an account has no profile. Then the form of this visit counts.
+    """
+    profile, asked = session.get(PatientProfile, intake.patient_id), intake.asked or {}
+    source = "the patient's profile" if profile else "the form of this visit"
+    saved = profile.allergies if profile else asked.get("allergies", "")
+    medicines = profile.medicines if profile else asked.get("medicines", "")
     allergies = data.allergies
     if saved.casefold() not in allergies.casefold():
         allergies = f"{allergies}, {saved}" if allergies else saved
     current = _still_taking(_of_patient(session, intake.patient_id))
-    current += [{"name": name, "where": " (from the patient's profile)"}
-                for name in listed(profile.medicines if profile else "")]
+    current += [{"name": name, "where": f" (from {source})"} for name in listed(medicines)]
     result = check_medicines(
         [m.model_dump() for m in data.medicines], allergies=allergies,
         age_years=intake.age_years, pregnancy_status=intake.pregnancy_status, current=current)
     if saved and data.no_allergies:
         result["warnings"].insert(0, {
             "id": f"profile:{saved.casefold()}", "kind": "allergy",
-            "message": f"You ticked no known allergies, but the patient's profile says \"{saved}\"."})
+            "message": f"You ticked no known allergies, but {source} says \"{saved}\"."})
     return result
 
 

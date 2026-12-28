@@ -334,6 +334,12 @@ function giveTokens(state) {
   }
 }
 
+function localDay(at) {
+  const d = new Date(at);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function visitStatus(visit) {
   if (visit?.done_at) return 'done';
   return visit?.called_at ? 'with_doctor' : 'waiting';
@@ -354,6 +360,10 @@ function visitError(message) {
   return err;
 }
 
+/** The demo patient uses the consent page. A patient whom reception added has their own yes. */
+const shown = (state, deskId) =>
+  deskId ? !state.intakes.some((i) => i.desk_id === deskId && i.hidden) : state.consent.granted;
+
 export const demoStore = {
   getConsent: () => load().consent,
 
@@ -364,10 +374,18 @@ export const demoStore = {
     return state.consent;
   },
 
+  /** The forms of the demo patient. */
   listIntakes() {
+    return this.allIntakes().filter((i) => !i.desk_id);
+  },
+
+  isShown: (deskId) => shown(load(), deskId),
+
+  allIntakes() {
     const state = load();
     return state.intakes.map((r) => ({
       id: r.id,
+      desk_id: r.desk_id || null,
       main_concern: r.main_concern,
       escalated: r.escalated,
       submitted_at: r.submitted_at,
@@ -481,6 +499,52 @@ export const demoStore = {
         model_id: d.model_id,
         created_at: d.created_at,
       }));
+  },
+
+  hideDeskPatient(deskId, hidden) {
+    const state = load();
+    state.intakes.filter((i) => i.desk_id === deskId).forEach((i) => Object.assign(i, { hidden }));
+    save(state);
+  },
+
+  lastDeskVisit(booking) {
+    const last = load().intakes.find((i) => i.desk_id === booking.desk_id); // the newest is first
+    return {
+      last: last ? { ...last.asked, age_years: last.age_years, day: localDay(last.submitted_at) } : null,
+    };
+  },
+
+  /** The doctor fills in the form. booking: from demoAppointments.deskBooking. */
+  startDeskVisit(booking, form, clinician = 'clinician_demo') {
+    const safety = checkSafetyLocal(form);
+    if (booking.intake_id) return { intake_id: booking.intake_id, ...safety }; // a double click
+    const state = load();
+    const now = new Date().toISOString();
+    const id = makeId('int');
+    state.intakes.unshift({
+      id,
+      desk_id: booking.desk_id,
+      phone: booking.phone,
+      patient: booking.patient,
+      asked: { allergies: form.allergies, medicines: form.medicines, conditions: form.conditions },
+      age_years: form.age_years,
+      duration_days: form.duration_days,
+      main_concern: form.main_concern,
+      warning_signs: form.warning_signs,
+      pregnancy_status: form.pregnancy_status,
+      flags: safety.flags,
+      escalated: safety.escalate,
+      rules_version: safety.rules_version,
+      submitted_at: now,
+      // The patient is already in the room, so nobody has to wait for them.
+      handover: safety.escalate
+        ? { id: makeId('hnd'), sent_at: now, seen_at: now, arrived_at: now, facts: {} }
+        : null,
+    });
+    giveTokens(state);
+    Object.assign(state.intakes[0].visit, { called_at: now, called_by: clinician });
+    save(state);
+    return { intake_id: id, ...safety };
   },
 
   getReviewQueue() {
@@ -622,7 +686,6 @@ export const demoStore = {
     const state = load();
     giveTokens(state);
     save(state);
-    if (!state.consent.granted) return [];
     const today = new Date().toDateString();
     const dayAgo = Date.now() - 24 * 3600 * 1000;
     const group = (p) =>
@@ -630,8 +693,9 @@ export const demoStore = {
     return state.intakes
       .filter(
         (i) =>
-          new Date(i.submitted_at).toDateString() === today ||
-          (i.escalated && !i.visit?.done_at && new Date(i.submitted_at).getTime() >= dayAgo),
+          shown(state, i.desk_id) &&
+          (new Date(i.submitted_at).toDateString() === today ||
+            (i.escalated && !i.visit?.done_at && new Date(i.submitted_at).getTime() >= dayAgo)),
       )
       .map((i) => {
         const draft = state.drafts.find((d) => d.intake_id === i.id);
@@ -648,7 +712,7 @@ export const demoStore = {
           pregnancy_status: i.pregnancy_status || null,
           safety_flags: i.flags,
           // Demo mode has no AI check, so it must not look like one said "clear".
-          ai_check: i.escalated ? 'not_needed' : 'demo',
+          ai_check: i.escalated ? 'not_needed' : i.desk_id ? 'not_used' : 'demo',
           submitted_at: i.submitted_at,
           called_at: i.visit?.called_at || null,
           called_by: i.visit?.called_by || null,
@@ -664,13 +728,13 @@ export const demoStore = {
     const state = load();
     const intake = state.intakes.find((i) => i.id === intakeId);
     if (!intake) throw new Error('Patient not found.');
-    if (!state.consent.granted) {
+    if (!shown(state, intake.desk_id)) {
       throw visitError('The patient has withdrawn consent, so this brief cannot be opened.');
     }
     const draft = state.drafts.find((d) => d.intake_id === intakeId);
     const note = buildNote(intake, intake.handover?.facts || {});
     const reports = (state.reports || [])
-      .filter((r) => r.patient === intake.patient && r.status !== 'pending_confirmation')
+      .filter((r) => !intake.desk_id && r.patient === intake.patient && r.status !== 'pending_confirmation')
       .sort((a, b) => b.confirmed_at.localeCompare(a.confirmed_at))
       .map((r) => ({
         report_id: r.report_id,
@@ -688,6 +752,7 @@ export const demoStore = {
     const past = state.intakes
       .filter(
         (i) =>
+          i.desk_id === intake.desk_id &&
           i.patient === intake.patient &&
           i.id !== intakeId &&
           i.submitted_at <= intake.submitted_at,
@@ -706,13 +771,16 @@ export const demoStore = {
       token: intake.visit?.token ?? null,
       status: visitStatus(intake.visit),
       urgent: intake.escalated,
-      ai_check: intake.escalated ? 'not_needed' : 'demo',
+      desk: intake.desk_id ? { phone: intake.phone, ...intake.asked } : null,
+      desk_id: intake.desk_id || null,
+      ai_check: intake.escalated ? 'not_needed' : intake.desk_id ? 'not_used' : 'demo',
       submitted_at: intake.submitted_at,
       note,
       questions: questionsToAsk(
         note,
         reports.some((r) => r.medications.length > 0),
         past.length > 0,
+        Boolean(intake.desk_id),
       ),
       reports: reports.slice(0, 5),
       reports_total: reports.length,
@@ -761,10 +829,9 @@ export const demoStore = {
 
   listHandovers() {
     const state = load();
-    if (!state.consent.granted) return [];
     const order = { waiting: 0, seen: 1, arrived: 2 };
     return state.intakes
-      .filter((i) => i.handover)
+      .filter((i) => i.handover && shown(state, i.desk_id))
       .map((i) => ({ ...handoverView(i), patient: i.patient }))
       .sort(
         (a, b) => order[a.status] - order[b.status] || a.sent_at.localeCompare(b.sent_at),
@@ -784,9 +851,8 @@ export const demoStore = {
 
   getEscalatedIntakes() {
     const state = load();
-    if (!state.consent.granted) return [];
     return state.intakes
-      .filter((i) => i.escalated)
+      .filter((i) => i.escalated && shown(state, i.desk_id))
       .map((i) => ({
         intake_id: i.id,
         patient: i.patient,

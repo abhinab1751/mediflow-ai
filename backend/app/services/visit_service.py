@@ -68,10 +68,12 @@ def _order(row: dict) -> tuple:
 
 
 def ai_check(intake: IntakeRecord) -> str:
-    """not_needed | clear | alert | unavailable. A missing result is never shown as clear."""
+    """not_needed | not_used | clear | alert | unavailable. A missing result is never shown as clear."""
     if intake.ai_safety:
         return intake.ai_safety.get("status", "unavailable")
-    return "not_needed" if intake.escalated else "unavailable"
+    if intake.escalated:
+        return "not_needed"
+    return "not_used" if intake.entered_by else "unavailable"  # a doctor filled in the form
 
 
 def _give_missing_tokens(factory: sessionmaker[Session], start: datetime) -> None:

@@ -28,9 +28,12 @@ function lastVisit(intakes, appointments, openForm) {
 }
 
 function facts(openForm) {
-  const intakes = demoStore.listIntakes();
-  const appointments = demoAppointments.mine(intakes);
-  const pages = demoPrescriptions.mine();
+  const deskId = openForm?.desk_id || null;
+  const intakes = demoStore.allIntakes().filter((i) => i.desk_id === deskId);
+  const appointments = deskId
+    ? demoAppointments.ofDeskPatient(deskId, intakes)
+    : demoAppointments.mine(intakes);
+  const pages = demoPrescriptions.mine(deskId);
   const next = appointments.find(
     (a) => ['requested', 'booked', 'form_sent'].includes(a.status) && a.day >= dayOf(Date.now()),
   );
@@ -102,17 +105,19 @@ export function demoSummary() {
 /** What the doctor sees on the brief of one patient. */
 export function demoRecord(intakeId) {
   const reports = demoStore.listReports();
-  const diagnosed = demoPrescriptions.mine().find((p) => p.diagnosis && !p.cancelled);
+  const intake = demoStore.getIntake(intakeId);
+  const deskId = intake.desk_id || null;
+  const diagnosed = demoPrescriptions.mine(deskId).find((p) => p.diagnosis && !p.cancelled);
   const since = dayOf(Date.now() - RECENT_DAYS * DAY_MS);
   const values = (order) =>
     reports
       .filter((r) => order.results.some((result) => result.report_id === r.report_id))
       .flatMap((r) => r.summary.flagged_values);
   return {
-    ...facts(demoStore.getIntake(intakeId)),
+    ...facts(intake),
     diagnosis: diagnosed ? { text: diagnosed.diagnosis, day: diagnosed.signed_day } : null,
     tests: demoTests
-      .mine(reports)
+      .mine(reports, deskId)
       .filter((o) => o.status !== 'cancelled' && (o.status !== 'complete' || o.ordered_day >= since))
       .map((o) => ({ ...testOf(o), flagged_values: values(o) })),
   };
