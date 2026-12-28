@@ -22,8 +22,10 @@ that these it its their they he she his her patient doctor clinic today current 
 then who whose which as but while both including there report say said describe complain complaint
 present problem symptom concern seen saw visit visited last next previous recent recently medicine
 prescription order ordered test mark marked show appointment follow up back come asked write
-written wrote note form year old name
+written wrote note form year old name scheduled
 """.split()
+# Only allowed in the text for the patient.
+TO_PATIENT = "you your please take need remember".split()
 NEGATIONS = {"no", "not", "never", "without", "none", "cannot", "nahi", "nahin", "nahee", "mat",
              "नहीं", "नही", "ना", "मत"}
 AMOUNT_WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -77,7 +79,7 @@ def _must_word(word: str, plain: str) -> bool:
     return re.search(rf"(?<![\w.]){re.escape(word.lower())}", plain) is not None
 
 
-def why_not(sentence: dict, facts: list[dict]) -> str | None:
+def why_not(sentence: dict, facts: list[dict], extra: list[str] = ()) -> str | None:
     """The reason to drop this sentence, or None when every check passes."""
     by_id = {fact["id"]: fact for fact in facts}
     ids = list(dict.fromkeys(sentence["facts"]))
@@ -87,7 +89,7 @@ def why_not(sentence: dict, facts: list[dict]) -> str | None:
     text, sources = _plain(sentence["text"]), [_plain(fact["text"]) for fact in named]
     source = " ".join(sources)
 
-    known = LINKING_STEMS | {_stem(word) for word in _words(source)}
+    known = LINKING_STEMS | {_stem(word) for word in [*_words(source), *extra]}
     if any(_stem(word) not in known and word not in NEGATIONS for word in _words(text)):
         return "new_word"
     numbers = set(NUMBER.findall(text))
@@ -133,14 +135,30 @@ def _join_pieces(kept: list[dict], facts: list[dict]) -> list[dict]:
     return joined
 
 
-def check_sentences(sentences: list[dict], facts: list[dict]) -> tuple[list[dict], list[str]]:
+def check_sentences(sentences: list[dict], facts: list[dict],
+                    extra: list[str] = ()) -> tuple[list[dict], list[str]]:
     """Returns the sentences that may be shown, and why each of the others was dropped."""
     kept, dropped = [], []
     for sentence in sentences:
-        reason = why_not(sentence, facts)
+        reason = why_not(sentence, facts, extra)
         if reason:
             dropped.append(reason)
         elif sentence["text"] not in [k["text"] for k in kept]:
             kept.append({"text": sentence["text"].strip(),
                          "facts": list(dict.fromkeys(sentence["facts"]))})
     return _join_pieces(kept, facts), dropped
+
+
+def patient_text(sentences: list[dict], facts: list[dict]) -> tuple[str, list[str]]:
+    """The draft for the patient, one sentence on each line, and why sentences were dropped.
+
+    No fact may be missing here: the patient could forget a medicine that is not named. A fact
+    that the AI left out, or got wrong, is added in the fixed words of facts.py.
+    """
+    kept, dropped = check_sentences(sentences, facts, TO_PATIENT)
+    named = {fact_id for sentence in kept for fact_id in sentence["facts"]}
+    kept += [{"text": fact["text"], "facts": [fact["id"]]}
+             for fact in facts if fact["id"] not in named]
+    order = [fact["id"] for fact in facts]
+    kept.sort(key=lambda sentence: min(order.index(i) for i in sentence["facts"]))
+    return "\n".join(sentence["text"] for sentence in kept), dropped

@@ -185,12 +185,13 @@ export function PatientBrief({ intakeId, onMoved, onOpenSummary, onPrescribe, on
         <div className="print:hidden">
           <Part
             title="AI summary"
-            note="A draft for the doctor only. It can be wrong or miss something. Check it against the record."
+            note="An AI draft. It can be wrong or miss something. Check it against the record."
           >
             <AiSummary
               intakeId={intakeId}
               summary={brief.ai_summary}
               urgent={brief.urgent}
+              language={brief.profile?.language}
               onWritten={load}
             />
           </Part>

@@ -54,6 +54,21 @@
       "hi": "यह आपके क्लिनिक के रिकॉर्ड से लिया गया है। इसमें AI का इस्तेमाल नहीं हुआ है।",
       "hinglish": "Yeh aapke clinic ke record se liya gaya hai. Ismein AI ka istemal nahi hua hai."
     },
+    "approved_title": {
+      "en": "In simple words, from your doctor",
+      "hi": "आसान शब्दों में, आपके डॉक्टर की ओर से",
+      "hinglish": "Aasaan shabdon mein, aapke doctor ki taraf se"
+    },
+    "approved_note": {
+      "en": "AI helped to write this. {doctor} checked and approved it on {day}.",
+      "hi": "इसे लिखने में AI की मदद ली गई है। {doctor} ने {day} को इसे जाँचकर मंज़ूर किया है।",
+      "hinglish": "Ise likhne mein AI ki madad li gayi hai. {doctor} ne {day} ko ise check karke manzoor kiya hai."
+    },
+    "approved_language": {
+      "en": "It is shown as the doctor approved it, not translated.",
+      "hi": "यह वैसा ही दिखाया गया है जैसा डॉक्टर ने मंज़ूर किया, अनुवाद नहीं किया गया।",
+      "hinglish": "Yeh waisa hi dikhaya gaya hai jaisa doctor ne manzoor kiya, translate nahi kiya gaya."
+    },
     "summary_stale": {
       "en": "Could not refresh. Something here may have changed.",
       "hi": "नई जानकारी नहीं आ सकी। यहाँ कुछ बदल गया हो सकता है।",

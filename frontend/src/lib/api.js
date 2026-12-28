@@ -346,6 +346,21 @@ export const api = {
     return request(`/review/intakes/${encodeURIComponent(intakeId)}/summary`, { method: 'POST' });
   },
 
+  // Shows the doctor's checked text to the patient.
+  async approveSummary(intakeId, summaryId, text) {
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/summary/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ summary_id: summaryId, text }),
+    });
+  },
+
+  async takeBackSummary(intakeId, messageId) {
+    return request(`/review/intakes/${encodeURIComponent(intakeId)}/summary/take-back`, {
+      method: 'POST',
+      body: JSON.stringify({ message_id: messageId }),
+    });
+  },
+
   async draftFromNotes(intakeId, notes) {
     if (!isLive()) return demoDraft(notes);
     return request(`/review/intakes/${encodeURIComponent(intakeId)}/notes/draft`, {
