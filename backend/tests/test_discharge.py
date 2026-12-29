@@ -103,10 +103,10 @@ def test_every_sentence_of_a_note_is_its_own_fact_without_the_name():
     facts = build_stay_facts(RECORD | {"notes": [
         {"day": "2026-12-27", "text": "Asha is better. Hb 10.8 today.\nSeen by Dr. Rao."}]}, "Asha Roy")
     assert [fact["text"] for fact in facts] == [
-        "Came to the hospital on 26 Dec 2026: General ward.",
-        "Doctor's note of 27 Dec 2026: [name] is better.",
-        "Doctor's note of 27 Dec 2026: Hb 10.8 today.",
-        "Doctor's note of 27 Dec 2026: Seen by Dr. Rao."]
+        "The patient came to the hospital on 26 Dec 2026 (General ward).",
+        "The doctor wrote on 27 Dec 2026: [name] is better.",
+        "The doctor wrote on 27 Dec 2026: Hb 10.8 today.",
+        "The doctor wrote on 27 Dec 2026: Seen by Dr. Rao."]
 
 
 def test_only_a_result_that_a_doctor_has_read_gets_into_the_text():
@@ -122,25 +122,91 @@ FACTS = build_stay_facts(RECORD | {
     "cancelled": [{"day": "2026-12-26", "reason": "Rash"}]})
 
 
-@pytest.mark.parametrize("wrong", [
-    {"text": "The patient had pneumonia.", "facts": ["F2"]},
-    {"text": "Drip given for three days on 27 Dec 2026.", "facts": ["F2"]},
-    {"text": "Fever since the morning.", "facts": ["F3"]},
-    {"text": "A prescription from 26 Dec 2026 was changed. Reason: Rash", "facts": ["F4"]},
-    {"text": "Drip given for one day.", "facts": ["F9"]},
+START = "The patient came to the hospital on 26 Dec 2026 (General ward)."
+CANCELLED = "A prescription from 26 Dec 2026 was CANCELLED. Reason: Rash."
+FIXED = [START, "The doctor wrote on 27 Dec 2026: Drip given for one day. No fever since the morning.",
+         CANCELLED]
+
+
+def test_the_fixed_words_name_the_day_once_for_all_notes_of_it():
+    assert write_text([], FACTS)[0].split("\n") == FIXED
+
+
+@pytest.mark.parametrize(("wrong", "why"), [
+    ({"text": "The patient had pneumonia.", "facts": ["F2"]}, "new_word"),
+    ({"text": "Drip given for three days on 27 Dec 2026.", "facts": ["F2"]}, "new_word"),
+    ({"text": "Fever since the morning.", "facts": ["F3"]}, "no_or_not"),
+    ({"text": "A prescription from 26 Dec 2026 was changed. Reason: Rash", "facts": ["F4"]}, "new_word"),
+    ({"text": "Drip given for one day.", "facts": ["F9"]}, None),
+    # True, but not the whole fact
+    ({"text": "On 27 Dec 2026 the patient was given a drip.", "facts": ["F2"]}, "in_part"),
+    ({"text": "The patient was given a drip for one day.", "facts": ["F2"]}, "no_day"),
+    ({"text": "On 27 Dec 2026 the doctor wrote a note.", "facts": ["F3"]}, "no_or_not"),
 ])
-def test_a_wrong_sentence_is_replaced_by_the_fixed_words(wrong):
-    text, dropped = write_text([wrong], FACTS)
-    assert len(dropped) == 1
-    assert text.split("\n") == [fact["text"] for fact in FACTS]
+def test_a_wrong_sentence_is_replaced_by_the_fixed_words(wrong, why):
+    text, own_words = write_text([wrong], FACTS)
+    assert text.split("\n") == FIXED
+    assert len(own_words) == len(FACTS) and (why is None or why in own_words)
 
 
-def test_a_right_sentence_stays_and_missing_facts_are_added_in_order():
-    said = "On 27 Dec 2026 the doctor noted: drip given for one day."
-    text, dropped = write_text([{"text": said.replace("noted", "wrote"), "facts": ["F2"]}], FACTS)
-    assert dropped == []
-    assert text.split("\n") == [FACTS[0]["text"], said.replace("noted", "wrote"),
-                                FACTS[2]["text"], FACTS[3]["text"]]
+def test_right_sentences_stay_and_missing_facts_are_added_in_order():
+    first = {"text": "On 27 Dec 2026 a drip was given for one day", "facts": ["F2"]}
+    text, own_words = write_text([first], FACTS)
+    assert text.split("\n") == [
+        START, "On 27 Dec 2026 a drip was given for one day. No fever since the morning.", CANCELLED]
+    assert own_words == ["left_out"] * 3
+    second = {"text": "There was no fever since the morning.", "facts": ["F3"]}
+    text, own_words = write_text([second, first], FACTS)
+    assert text.split("\n")[1] == ("On 27 Dec 2026 a drip was given for one day. "
+                                   "There was no fever since the morning.")
+    assert len(own_words) == 2
+
+
+def test_two_facts_in_one_sentence_are_told_once():
+    both = {"text": "On 26 Dec 2026 the patient was seen by Dr Rao and was resting.", "facts": ["F2", "F3"]}
+    facts = build_stay_facts(RECORD | {"notes": [{"day": "2026-12-26", "text": "Seen by Dr Rao. Resting."}]})
+    text, own_words = write_text([both], facts)
+    assert text.split("\n") == [START, both["text"]] and len(own_words) == 1
+    without_day = both | {"text": "The patient was seen by Dr Rao and was resting."}
+    text, own_words = write_text([without_day], facts)
+    assert text.split("\n") == [
+        START, "The doctor wrote on 26 Dec 2026: Seen by Dr Rao. Resting."] and len(own_words) == 3
+
+
+def test_the_first_draft_of_a_real_model():
+    """nvidia/nemotron-3.5-super-vl copied the facts word for word, so they must read well."""
+    facts = build_stay_facts(RECORD | {
+        "beds": [{"bed": "G4", "ward": "General ward", "day": "2026-12-29"}],
+        "forms": [{"day": "2026-12-29", "age_years": 32, "duration_days": 2,
+                   "main_concern": "runny nose and sneezing for 2 days, no fever"}],
+        "notes": [{"day": "2026-12-29", "text": "Rest and fluids given for one day"},
+                  {"day": "2026-12-29", "text": "Sneezing is much less since the morning"}]})
+    copied = [{"text": fact["text"], "facts": [fact["id"]]} for fact in facts]
+    text, own_words = write_text(copied, facts)
+    assert text == (
+        "The patient came to the hospital on 29 Dec 2026 (General ward). On the health form of "
+        "29 Dec 2026 the patient, 32 years old, wrote: \"runny nose and sneezing for 2 days, no "
+        "fever\".\nThe doctor wrote on 29 Dec 2026: Rest and fluids given for one day. "
+        "Sneezing is much less since the morning.")
+    assert own_words == ["copied"] * 4
+    better = [
+        "The patient came to the General ward of the hospital on 29 Dec 2026.",
+        "On 29 Dec 2026 the 32-year-old patient wrote on the health form: \"runny nose and "
+        "sneezing for 2 days, no fever\".",
+        "On 29 Dec 2026 rest and fluids were given for one day.",
+        "Sneezing was much less since the morning."]
+    text, own_words = write_text(
+        [{"text": line, "facts": [fact["id"]]} for line, fact in zip(better, facts)], facts)
+    assert own_words == [] and text == f"{better[0]} {better[1]}\n{better[2]} {better[3]}"
+
+
+def test_the_example_in_the_instructions_passes_the_checks():
+    facts = build_stay_facts(RECORD | {"notes": [
+        {"day": "2026-03-03", "text": "Stitches taken out. Wound clean, no swelling."}]})
+    text, own_words = write_text([
+        {"text": "On 3 Mar 2026 the stitches were taken out.", "facts": ["F2"]},
+        {"text": "The wound was clean, with no swelling.", "facts": ["F3"]}], facts)
+    assert own_words == ["left_out"] and "The wound was clean" in text
 
 
 def test_a_note_cannot_close_the_data_block():
@@ -256,12 +322,13 @@ def test_notes_once_and_only_the_author_takes_one_out(db):
 
 # The draft
 
-def test_the_ai_writes_once_until_the_record_changes(db):
+def test_the_ai_is_asked_once_until_the_record_changes(db):
     gateway = use(Writer(repeat))
     _, _, admission_id = stay()
     note(admission_id)
     draft = post(admission_id, "draft").json()["draft"]
-    assert (draft["without_ai"], draft["dropped"], draft["outdated"]) == (None, 0, False)
+    assert (draft["without_ai"], draft["own_words"], draft["facts"], draft["outdated"]) == (
+        None, 4, 4, False)
     assert "drip" in draft["text"].lower() and "patient_a" not in gateway.prompts[0]
     post(admission_id, "draft")
     assert len(gateway.prompts) == 1  # nothing changed

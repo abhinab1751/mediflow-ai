@@ -101,7 +101,8 @@ Under **Hospital patients** a doctor sees everyone in a bed, and who went home i
 1. The doctor writes short notes about the stay.
 2. **Write a draft with AI** writes the part "What happened in the hospital" from the notes, the
    diagnosis and the tests. The AI never gets the patient's name. Each sentence is compared with the
-   record, and one that does not match is replaced by the plain words of the record.
+   record. One that does not match, or leaves something out, is replaced by the plain words of the
+   record. The line under the draft says how many facts are in the record's own words.
 3. The medicines, tests and next visit are copied from the record. No AI writes them.
 4. The doctor corrects everything and signs. Only then can the patient see and print the papers, under
    **Discharge papers**, also with the main parts in Hindi or Hinglish.

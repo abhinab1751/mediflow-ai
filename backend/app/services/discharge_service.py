@@ -237,7 +237,8 @@ def _view(session: Session, row: Admission, doctor: User) -> dict:
         "to_check": to_check(record),
         "no_ai": _no_ai(session, row),
         "draft": {"id": draft.id, "text": draft.text, "without_ai": draft.without_ai,
-                  "dropped": len(draft.dropped), "model_id": draft.model_id,
+                  "own_words": len(draft.dropped), "facts": len(draft.facts),
+                  "model_id": draft.model_id,
                   "written_at": as_utc(draft.created_at),
                   "outdated": not _is_current(draft, version)} if draft else None,
         "prefilled": _prefilled(session, row, record),
@@ -340,8 +341,8 @@ def write_draft(factory: sessionmaker[Session], gateway: LLMGateway | None, doct
     if sentences is None and not asked["without_ai"]:
         asked["without_ai"] = "unavailable"
     text, dropped = write_text(sentences or [], asked["facts"])
-    if dropped:
-        logger.warning("discharge draft: dropped=%s prompt=%s", dropped, PROMPT_VERSION)
+    if dropped and not asked["without_ai"]:
+        logger.warning("discharge draft: own words=%s prompt=%s", dropped, PROMPT_VERSION)
 
     def save(session: Session, row: Admission):
         session.add(DischargeDraft(

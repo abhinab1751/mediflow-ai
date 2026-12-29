@@ -153,14 +153,13 @@ def check_sentences(sentences: list[dict], facts: list[dict],
     return _join_pieces(kept, facts), dropped
 
 
-def patient_text(sentences: list[dict], facts: list[dict],
-                 extra: list[str] = TO_PATIENT) -> tuple[str, list[str]]:
+def patient_text(sentences: list[dict], facts: list[dict]) -> tuple[str, list[str]]:
     """The draft for the patient, one sentence on each line, and why sentences were dropped.
 
     No fact may be missing here: the patient could forget a medicine that is not named. A fact
     that the AI left out, or got wrong, is added in the fixed words of facts.py.
     """
-    kept, dropped = check_sentences(sentences, facts, extra)
+    kept, dropped = check_sentences(sentences, facts, TO_PATIENT)
     named = {fact_id for sentence in kept for fact_id in sentence["facts"]}
     kept += [{"text": fact["text"], "facts": [fact["id"]]}
              for fact in facts if fact["id"] not in named]
