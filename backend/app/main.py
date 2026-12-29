@@ -16,6 +16,7 @@ from backend.app.api.health import router as health_router
 from backend.app.api.intake import router as intake_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.desk_visit import router as desk_visit_router
+from backend.app.api.discharge import router as discharge_router
 from backend.app.api.drafts import router as drafts_router
 from backend.app.api.review import router as review_router
 from backend.app.api.workflow import router as workflow_router
@@ -98,6 +99,7 @@ app.include_router(admin_router)
 app.include_router(reception_router)
 app.include_router(desk_visit_router)
 app.include_router(beds_router)
+app.include_router(discharge_router)
 
 
 @app.exception_handler(GatewayError)

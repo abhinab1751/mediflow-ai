@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -24,6 +24,8 @@ import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
 import { ClinicCheckups, useClinicCheckups } from '../components/ClinicCheckups.jsx';
 import { SchedulePanel } from '../components/SchedulePanel.jsx';
+import { StayPage } from '../components/StayPage.jsx';
+import { StaysPanel } from '../components/StaysPanel.jsx';
 import { StuckPanel } from '../components/StuckPanel.jsx';
 import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
@@ -32,6 +34,7 @@ import { VideoVisit } from '../components/VideoVisit.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
 import { useConcerns } from '../lib/concerns.js';
 import { EMPTY_NOTES } from '../lib/doctorNotes.js';
+import { useStays } from '../lib/stays.js';
 import { useStuck } from '../lib/stuck.js';
 import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
@@ -69,10 +72,13 @@ export function ClinicianDashboard() {
   const checkups = useClinicCheckups();
   const concerns = useConcerns();
   const stuck = useStuck();
+  const stays = useStays();
+  const [stayId, setStayId] = useState(null); // the hospital stay that is open
+  const typedPapers = useRef({}); // unsigned discharge papers by stay, kept while the doctor looks elsewhere
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [video, setVideo] = useState(null);
   const [briefId, setBriefId] = useState(null); // the health form whose notes are shown
-  const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule | concerns
+  const [briefFrom, setBriefFrom] = useState('today'); // where the brief was opened: today | schedule | concerns | stay
 
   const [notes, setNotes] = useState(EMPTY_NOTES); // the doctor's short notes for this patient, never saved
 
@@ -148,6 +154,7 @@ export function ClinicianDashboard() {
     if (next === 'tests') testOrders.reload();
     if (next === 'concerns') concerns.reload();
     if (next === 'stuck') stuck.reload();
+    if (next === 'stays') stays.reload();
     if (next === 'checkups') checkups.reload();
     if (next === 'today' || next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
@@ -344,6 +351,7 @@ export function ClinicianDashboard() {
       items: [
         { key: 'today', label: "Today's patients", icon: 'people', count: waiting, large: true },
         { key: 'concerns', label: 'Patient messages', icon: 'message', count: concerns.unread, large: true },
+        { key: 'stays', label: 'Hospital patients', icon: 'bed', count: stays.here, large: true },
         { key: 'stuck', label: "What's stuck", icon: 'checklist', count: stuck.mine, large: true },
       ],
     },
@@ -377,6 +385,8 @@ export function ClinicianDashboard() {
     today: "Today's patients",
     concerns: 'Patient messages',
     stuck: "What's stuck",
+    stays: 'Hospital patients',
+    stay: 'Hospital stay',
     schedule: 'Your appointments',
     video: 'Video visit',
     checkups: 'Health check-ups',
@@ -398,11 +408,12 @@ export function ClinicianDashboard() {
   const back = {
     prescription: ['brief', 'Back to the notes'],
     order: ['brief', 'Back to the notes'],
+    stay: ['stays', 'Back to hospital patients'],
     video: [video?.from, video?.from === 'schedule' ? 'Back to appointments' : "Back to today's patients"],
     review: [reviewFrom, reviewFrom === 'brief' ? 'Back to the notes' : 'Back to summaries'],
     brief: [
       briefFrom,
-      { schedule: 'Back to appointments', concerns: 'Back to messages' }[briefFrom] || "Back to today's patients",
+      { schedule: 'Back to appointments', concerns: 'Back to messages', stay: 'Back to the hospital stay' }[briefFrom] || "Back to today's patients",
     ],
     report_detail: [
       reportFrom,
@@ -417,7 +428,8 @@ export function ClinicianDashboard() {
       menu={menu}
       activeKey={
         ['brief', 'prescription', 'order'].includes(tab) || (tab === 'review' && reviewFrom === 'brief')
-          ? briefFrom
+          ? { stay: 'stays' }[briefFrom] || briefFrom
+          : tab === 'stay' ? 'stays'
           : tab === 'video' ? video?.from
           : tab === 'review' ? 'queue' : tab === 'report_detail' ? (reportFrom === 'reports' ? 'reports' : 'tests') : tab
       }
@@ -543,6 +555,27 @@ export function ClinicianDashboard() {
           onVideo={({ id, patient, time, reason, intake_id }) =>
             openVideo({ id, name: patient, time, reason, intake_id, from: 'schedule' })
           }
+        />
+      )}
+
+      {tab === 'stays' && (
+        <StaysPanel
+          stays={stays}
+          onOpen={(id) => {
+            setStayId(id);
+            setTab('stay');
+          }}
+        />
+      )}
+
+      {tab === 'stay' && (
+        <StayPage
+          key={stayId}
+          admissionId={stayId}
+          typed={typedPapers}
+          onOpenNotes={(intakeId) => openBrief(intakeId, 'stay')}
+          onOpenProfile={() => handleNav('profile')}
+          onChanged={stays.reload}
         />
       )}
 

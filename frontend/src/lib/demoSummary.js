@@ -80,6 +80,9 @@ const testOf = (order) => ({
   doctor: order.doctor.full_name,
 });
 
+/** The visits and medicines of the demo patient, or of a patient whom reception added. */
+export const factsOf = (deskId) => facts({ desk_id: deskId, id: null, submitted_at: '9999' });
+
 /** What the patient sees on their home page. */
 export function demoSummary() {
   const urgent = demoStore

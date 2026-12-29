@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import (
-    Admission, BedStay, DeskPatient, DoctorHours, PatientProfile, User)
+    Admission, BedStay, DeskPatient, DischargePaper, DoctorHours, PatientProfile, User)
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc
 from backend.app.services.reception_service import PHONE
@@ -60,6 +60,10 @@ def _patient_in(session: Session, stay: BedStay) -> dict:
         "phone": phone if shown else None,
         "doctor": doctor,
         "admitted_at": as_utc(admission.admitted_at).isoformat(),
+        # Only if a doctor has signed the discharge papers, never what they say.
+        "papers": session.scalar(select(DischargePaper.id).where(
+            DischargePaper.admission_id == admission.id,
+            DischargePaper.cancelled_at.is_(None))) is not None,
     }
 
 

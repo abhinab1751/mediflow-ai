@@ -212,6 +212,15 @@ const comingUp = (state, id) =>
       Date.parse(b.starts_at) > Date.now(),
   );
 
+/** From today on. An earlier visit of today still counts, also after its form was sent. */
+const upcomingOf = (state, deskId) =>
+  state.bookings.filter(
+    (b) =>
+      (b.desk_id || null) === deskId &&
+      ((b.status === 'booked' && dayOf(b.starts_at) >= dayOf(Date.now())) ||
+        (b.status === 'requested' && Date.parse(b.starts_at) > Date.now())),
+  );
+
 export const demoAppointments = {
   /** For the admin page. */
   adminList() {
@@ -287,12 +296,7 @@ export const demoAppointments = {
     const state = load();
     const day = dayOf(starts_at);
     const deskId = desk?.id || null;
-    const upcoming = state.bookings.filter(
-      (b) =>
-        (b.desk_id || null) === deskId &&
-        ((b.status === 'booked' && dayOf(b.starts_at) >= dayOf(Date.now())) ||
-          (b.status === 'requested' && Date.parse(b.starts_at) > Date.now())),
-    );
+    const upcoming = upcomingOf(state, deskId);
     if (upcoming.some((b) => dayOf(b.starts_at) === day)) {
       throw fail(409, `${desk ? 'This patient already has' : 'You already have'} an appointment on this day. Cancel it first to change the time.`);
     }
@@ -342,6 +346,8 @@ export const demoAppointments = {
     const state = load();
     const today = dayOf(Date.now());
     const rows = this.mine(intakes).filter((row) => row.can_cancel);
+    // Counted like in book(), also the visits that cannot be moved any more.
+    const booked = upcomingOf(state, null);
     return rows.map((row) => {
       const doctor = state.doctors.find(
         (d) => d.id === state.bookings.find((b) => b.id === row.id).doctor_id,
@@ -351,7 +357,7 @@ export const demoAppointments = {
         id, doctor: row.doctor, day, time, status,
         needs_answer: !doctor.auto_confirm,
         days: Array.from({ length: BOOKING_DAYS }, (_, n) => addDays(today, n))
-          .filter((d) => !rows.some((other) => other !== row && other.day === d))
+          .filter((d) => !booked.some((other) => other.id !== id && dayOf(other.starts_at) === d))
           .map((d) => ({ day: d, times: freeTimes(state, doctor, d).map((t) => ({ ...t, day: d })) })),
       };
     });

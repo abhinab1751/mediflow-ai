@@ -299,6 +299,101 @@
       "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। इससे दवा नहीं खरीदी जा सकती। तबीयत बिगड़े तो 112 पर कॉल करें या डॉक्टर को दिखाएँ।",
       "hinglish": "Yeh test version hai aur jaankari banawati hai. Isse dawa nahi kharidi ja sakti. Tabiyat bigde to 112 par call karein ya doctor ko dikhayein."
     },
+    "discharge_note": {
+      "en": "Written and signed by a doctor after a stay in the hospital.",
+      "hi": "अस्पताल में रहने के बाद डॉक्टर ने लिखे और साइन किए हैं।",
+      "hinglish": "Hospital mein rehne ke baad doctor ne likhe aur sign kiye hain."
+    },
+    "discharge_none": {
+      "en": "No discharge papers yet.",
+      "hi": "अभी छुट्टी के कोई कागज़ नहीं हैं।",
+      "hinglish": "Abhi chhutti ke koi kaagaz nahi hain."
+    },
+    "discharge_none_about": {
+      "en": "After a stay in a hospital bed, your papers show up here when the doctor has signed them.",
+      "hi": "अस्पताल में भर्ती रहने के बाद, डॉक्टर के साइन करने पर आपके कागज़ यहाँ दिखेंगे।",
+      "hinglish": "Hospital mein bharti rehne ke baad, doctor ke sign karne par aapke kaagaz yahan dikhenge."
+    },
+    "discharge_all": {
+      "en": "All discharge papers",
+      "hi": "छुट्टी के सभी कागज़",
+      "hinglish": "Chhutti ke sabhi kaagaz"
+    },
+    "discharge_stale": {
+      "en": "Could not refresh. The papers may have changed.",
+      "hi": "नई जानकारी नहीं आ सकी। कागज़ बदल गए हो सकते हैं।",
+      "hinglish": "Nayi jaankari nahi aa saki. Kaagaz badal gaye ho sakte hain."
+    },
+    "discharge_ready": {
+      "en": "Your discharge papers",
+      "hi": "आपके छुट्टी के कागज़",
+      "hinglish": "Aapke chhutti ke kaagaz"
+    },
+    "discharge_ready_about": {
+      "en": "Signed by {doctor}, {day}. They say what was done and what to take at home.",
+      "hi": "{doctor} ने साइन किए, {day}। इनमें लिखा है कि क्या इलाज हुआ और घर पर क्या लेना है।",
+      "hinglish": "{doctor} ne sign kiye, {day}. Inmein likha hai ki kya ilaaj hua aur ghar par kya lena hai."
+    },
+    "discharge_cancelled": {
+      "en": "CANCELLED. Do not use these papers.",
+      "hi": "ये कागज़ रद्द हैं। इनका इस्तेमाल न करें।",
+      "hinglish": "Yeh kaagaz CANCELLED hain. Inka istemal na karein."
+    },
+    "discharge_stopped": {
+      "en": "A doctor cancelled a medicine after these papers were signed. Do not take: {names}.",
+      "hi": "इन कागज़ों पर साइन होने के बाद डॉक्टर ने एक दवा रद्द की है। यह न लें: {names}।",
+      "hinglish": "In kaagazon par sign hone ke baad doctor ne ek dawa cancel ki hai. Yeh na lein: {names}."
+    },
+    "discharge_test_read": {
+      "en": "A doctor has read the result.",
+      "hi": "डॉक्टर ने रिज़ल्ट देख लिया है।",
+      "hinglish": "Doctor ne result dekh liya hai."
+    },
+    "discharge_test_unread": {
+      "en": "No doctor has read the result yet. Ask the clinic about it.",
+      "hi": "अभी किसी डॉक्टर ने रिज़ल्ट नहीं देखा है। क्लिनिक से इसके बारे में पूछें।",
+      "hinglish": "Abhi kisi doctor ne result nahi dekha hai. Clinic se iske baare mein poochhein."
+    },
+    "discharge_test_question": {
+      "en": "The doctor has a question about the result. Open Reports to read it.",
+      "hi": "डॉक्टर का रिज़ल्ट के बारे में एक सवाल है। पढ़ने के लिए Reports खोलें।",
+      "hinglish": "Doctor ka result ke baare mein ek sawaal hai. Padhne ke liye Reports kholein."
+    },
+    "discharge_test_open": {
+      "en": "There is no result yet. Ask the clinic about it.",
+      "hi": "अभी रिज़ल्ट नहीं आया है। क्लिनिक से इसके बारे में पूछें।",
+      "hinglish": "Abhi result nahi aaya hai. Clinic se iske baare mein poochhein."
+    },
+    "discharge_no_medicines": {
+      "en": "No medicine from this hospital. Ask the doctor about medicines you already take.",
+      "hi": "इस अस्पताल से कोई दवा नहीं है। जो दवाएँ आप पहले से लेते हैं, उनके बारे में डॉक्टर से पूछें।",
+      "hinglish": "Is hospital se koi dawa nahi hai. Jo dawaiyan aap pehle se lete hain, unke baare mein doctor se poochhein."
+    },
+    "discharge_visit": {
+      "en": "Your next visit is on {day} at {time}.",
+      "hi": "आपकी अगली विज़िट {day} को {time} पर है।",
+      "hinglish": "Aapki agli visit {day} ko {time} par hai."
+    },
+    "discharge_visit_asked": {
+      "en": "You asked for a visit on {day} at {time}. The doctor has not accepted it yet.",
+      "hi": "आपने {day} को {time} पर विज़िट माँगी है। डॉक्टर ने अभी इसे मंज़ूर नहीं किया है।",
+      "hinglish": "Aapne {day} ko {time} par visit maangi hai. Doctor ne abhi ise manzoor nahi kiya hai."
+    },
+    "discharge_back": {
+      "en": "Come back {days} after {day}.",
+      "hi": "{day} से {days} बाद फिर आएँ।",
+      "hinglish": "{day} se {days} baad phir aayein."
+    },
+    "discharge_footer": {
+      "en": "Test version with made-up data. If you feel worse at home, call 112 or go to the nearest emergency department.",
+      "hi": "यह टेस्ट वर्शन है और जानकारी बनावटी है। घर पर तबीयत बिगड़े तो 112 पर कॉल करें या सबसे नज़दीकी अस्पताल की इमरजेंसी में जाएँ।",
+      "hinglish": "Yeh test version hai aur jaankari banawati hai. Ghar par tabiyat bigde to 112 par call karein ya sabse nazdeeki hospital ki emergency mein jaayein."
+    },
+    "discharge_own_words": {
+      "en": "The other text is in the doctor's own words, so it is not translated. If something is not clear, ask the doctor before you go home.",
+      "hi": "बाकी बातें डॉक्टर के अपने शब्दों में हैं, इसलिए उनका अनुवाद नहीं किया गया। कुछ समझ न आए तो घर जाने से पहले डॉक्टर से पूछें।",
+      "hinglish": "Baaki baatein doctor ke apne shabdon mein hain, isliye unka translation nahi kiya gaya. Kuch samajh na aaye to ghar jaane se pehle doctor se poochhein."
+    },
     "tests_title": {
       "en": "Your tests",
       "hi": "आपके टेस्ट",

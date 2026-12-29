@@ -16,6 +16,7 @@ from backend.app.models import (
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clock
 from backend.app.services.appointment_service import progress_of
+from backend.app.services.discharge_service import left_without_papers
 from backend.app.services.follow_up_service import not_booked
 from backend.app.services.lab_service import waiting_for_result
 from backend.app.services.reception_service import MISSED_DAYS, cancelled_calls, missed_calls
@@ -143,6 +144,12 @@ def _offered(session: Session, today: date, calls: list[dict]) -> list[dict]:
             if row.plan.offer_day <= today < row.plan.call_day and str(row.id) not in called]
 
 
+def _no_papers(session: Session) -> list[dict]:
+    """The patient went home, and no doctor has signed the discharge papers."""
+    return [_item("no_papers", "doctor", row.id, row.patient_id, _day(row.discharged_at),
+                  row.doctor_id) for row in left_without_papers(session)]
+
+
 def _doctor_names(session: Session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
     return dict(session.execute(
         select(User.id, func.coalesce(DoctorHours.display_name, Prescriber.full_name, User.name))
@@ -164,7 +171,8 @@ def board(factory: sessionmaker[Session], staff: User) -> list[dict]:
         calls = missed_calls(session, today)
         found = [*_urgent_forms(session, now), *_messages(session, now),
                  *_appointments(session, now), *_reports(session, now), *_drafts(session, now),
-                 *_late_tests(session, today), *_offered(session, today, calls)]
+                 *_late_tests(session, today), *_no_papers(session),
+                 *_offered(session, today, calls)]
         shown = {patient_id: has_consent(session, patient_id)
                  for patient_id in {item["patient_id"] for item in found}}
         found = [item for item in found if shown[item["patient_id"]]]

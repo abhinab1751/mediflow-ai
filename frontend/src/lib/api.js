@@ -10,6 +10,7 @@ import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
 import { demoReception } from './demoReception.js';
 import { demoDraft } from './doctorNotes.js';
+import { demoStays } from './demoStays.js';
 import { demoStore } from './demoStore.js';
 import { demoStuck } from './demoStuck.js';
 import { demoRecord, demoSummary } from './demoSummary.js';
@@ -79,8 +80,12 @@ function isLive() {
   return getStoredSession()?.mode !== 'demo';
 }
 
+// The people who are in a bed when the demo starts are not on reception's list.
+const demoShown = (id) => demoReception.isShown(id, demoStore.getConsent().granted);
 const demoBoard = () =>
-  demoBeds.board((id) => demoReception.isShown(id, demoStore.getConsent().granted));
+  demoBeds
+    .board(demoShown)
+    .map((row) => row.stay ? { ...row, stay: { ...row.stay, papers: demoStays.isSigned(row.stay.admission_id) } } : row);
 
 const demoRoom = (id) =>
   demoAppointments.videoRoom(id, demoStore.getConsent().granted, demoStore.allIntakes());
@@ -322,7 +327,8 @@ export const api = {
       const offered = demoFollowUps.offered(demoStore.getConsent().granted, intakes);
       const isBooked = (deskId) => demoAppointments.ofDeskPatient(deskId, intakes).some((row) => row.can_cancel);
       const name = demoProfile.get()?.full_name || 'patient_demo';
-      return demoStuck.board(getStoredSession().role, await this.receptionDay(), offered, name, isBooked);
+      const noPapers = demoStays.withoutPapers(demoShown);
+      return demoStuck.board(getStoredSession().role, await this.receptionDay(), offered, name, isBooked, noPapers);
     }
     return request('/stuck');
   },
@@ -366,7 +372,7 @@ export const api = {
 
   async leaveHospital(admissionId) {
     if (!isLive()) {
-      demoBeds.discharge(admissionId);
+      demoStays.left(demoBeds.discharge(admissionId));
       return demoBoard();
     }
     return request(`/reception/admissions/${encodeURIComponent(admissionId)}/discharge`, { method: 'POST' });
@@ -379,6 +385,57 @@ export const api = {
       return demoBoard();
     }
     return request(`/reception/beds/${encodeURIComponent(bed)}/ready`, { method: 'POST' });
+  },
+
+  // For doctors: who is in a hospital bed or went home in the last 30 days. Every step on one stay
+  // answers with the whole page of that stay.
+  async stays() {
+    if (!isLive()) return demoStays.list(demoShown);
+    return request('/review/stays');
+  },
+
+  async openStay(id) {
+    if (!isLive()) return demoStays.open(id, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}`);
+  },
+
+  async addStayNote(id, noteId, text) {
+    if (!isLive()) return demoStays.addNote(id, noteId, text, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ note_id: noteId, text }),
+    });
+  },
+
+  async removeStayNote(id, noteId) {
+    if (!isLive()) return demoStays.removeNote(id, noteId, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}/remove`, { method: 'POST' });
+  },
+
+  // Asks the AI for what happened in the hospital. Nobody but doctors sees the draft.
+  async draftDischarge(id) {
+    if (!isLive()) return demoStays.draft(id, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}/draft`, { method: 'POST' });
+  },
+
+  // Signs the discharge papers and shows them to the patient.
+  async signDischarge(id, paper) {
+    if (!isLive()) return demoStays.sign(id, paper, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}/papers`, { method: 'POST', body: JSON.stringify(paper) });
+  },
+
+  async cancelDischarge(id, paperId, reason) {
+    if (!isLive()) return demoStays.cancel(id, paperId, reason, demoShown);
+    return request(`/review/stays/${encodeURIComponent(id)}/papers/${encodeURIComponent(paperId)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  // The patient's own signed discharge papers.
+  async myDischargePapers() {
+    if (!isLive()) return demoStays.mine();
+    return request('/discharge-papers');
   },
 
   // What the assistant answers: facts only, no sentences. message holds text, earlier, about, topic.

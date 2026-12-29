@@ -6,6 +6,7 @@ from backend.app.models.checkup import CheckupBooking
 from backend.app.models.checkup_price import CheckupPrice
 from backend.app.models.concern import PatientConcern
 from backend.app.models.desk_patient import DeskPatient
+from backend.app.models.discharge import DischargeDraft, DischargePaper, StayNote
 from backend.app.models.draft import DraftSummary, ReviewAction
 from backend.app.models.follow_up import FollowUpCall
 from backend.app.models.handover import Handover
@@ -25,11 +26,12 @@ from backend.app.models.workflow import WorkflowRun
 
 __all__ = [
     "Admission", "Appointment", "AuditEvent", "Base", "BedStay", "CheckupBooking", "CheckupPrice", "ConsentRecord",
-    "DeskPatient", "DoctorHours", "DraftSummary",
+    "DeskPatient", "DischargeDraft", "DischargePaper", "DoctorHours", "DraftSummary",
     "FollowUpCall", "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
     "PatientConcern", "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary",
     "Payment",
     "Prescriber", "Prescription",
-    "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "TestOrder",
+    "ReminderEmail", "ReminderSettings", "ResearchNote", "ReviewAction", "StayNote",
+    "TestOrder",
     "User", "VideoCall", "VideoSignal", "Visit", "WorkflowRun",
 ]

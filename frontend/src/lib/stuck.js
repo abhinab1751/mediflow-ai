@@ -48,6 +48,10 @@ const KINDS = {
     text: (row) => `Sent a test result to ${row.doctor}, and it has not been read yet.`,
   },
   report: { icon: 'document', tab: 'reports', text: () => 'Sent a report, and no doctor has read it yet.' },
+  no_papers: {
+    icon: 'bed', tab: 'stays',
+    text: () => 'Went home from the hospital, and no doctor has signed the discharge papers yet.',
+  },
   draft: { icon: 'sparkle', tab: 'queue', text: () => 'The AI summary of their health form waits for a doctor.' },
   test_no_result: {
     icon: 'tube', tab: 'tests',

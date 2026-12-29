@@ -80,6 +80,7 @@ function InBed({ stay, beds, busy, onMove, onLeave }) {
             stay.patient ? stay.phone || 'No phone number' : 'This patient has withdrawn consent',
             stay.doctor,
             `in the hospital since ${formatShortDate(stay.admitted_at)}`,
+            stay.papers ? 'discharge papers signed' : 'no discharge papers yet',
           ].filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -115,6 +116,7 @@ function InBed({ stay, beds, busy, onMove, onLeave }) {
       {step === 'leave' && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[20px] border border-warn-line bg-warn-soft px-5 py-3.5">
           <p className="min-w-[220px] flex-1 text-[15px] text-warn">
+            {!stay.papers && <strong className="block font-semibold">The discharge papers are not signed yet. Ask the doctor first.</strong>}
             Only when the doctor has said that this patient can go home. The bed is then cleaned.
           </p>
           <RollButton type="button" className={BUTTON} onClick={() => setStep(null)}>Go back</RollButton>
