@@ -1,0 +1,46 @@
+{
+  "wards": [
+    {
+      "key": "general",
+      "name": "General ward",
+      "code": "G",
+      "beds": 8,
+      "about": "For a stay of a few days, with a curtain around every bed."
+    },
+    {
+      "key": "children",
+      "name": "Children's ward",
+      "code": "C",
+      "beds": 8,
+      "about": "Bright beds, with a chair for a parent beside each one."
+    },
+    {
+      "key": "surgery",
+      "name": "Surgery ward",
+      "code": "S",
+      "beds": 6,
+      "about": "For the days after an operation, with a monitor at every bed."
+    },
+    {
+      "key": "maternity",
+      "name": "Maternity ward",
+      "code": "M",
+      "beds": 6,
+      "about": "For mothers, with a cot for the baby beside the bed."
+    },
+    {
+      "key": "private",
+      "name": "Private rooms",
+      "code": "P",
+      "beds": 4,
+      "about": "A space of your own, with walls between the beds and a sofa for a visitor."
+    },
+    {
+      "key": "icu",
+      "name": "Intensive care",
+      "code": "I",
+      "beds": 4,
+      "about": "For the most serious illnesses. Nurses watch every bed day and night."
+    }
+  ]
+}

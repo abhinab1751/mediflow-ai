@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { expireSession, getStoredSession, refreshSession } from './auth.js';
 import { demoAdmin } from './demoAdmin.js';
 import { demoAssistant } from './demoAssistant.js';
+import { demoBeds } from './demoBeds.js';
 import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
 import { demoFollowUps } from './demoFollowUps.js';
@@ -77,6 +78,9 @@ async function request(path, options = {}, retried = false) {
 function isLive() {
   return getStoredSession()?.mode !== 'demo';
 }
+
+const demoBoard = () =>
+  demoBeds.board((id) => demoReception.isShown(id, demoStore.getConsent().granted));
 
 const demoRoom = (id) =>
   demoAppointments.videoRoom(id, demoStore.getConsent().granted, demoStore.allIntakes());
@@ -321,6 +325,60 @@ export const api = {
       return demoStuck.board(getStoredSession().role, await this.receptionDay(), offered, name, isBooked);
     }
     return request('/stuck');
+  },
+
+  // Every bed as free, taken or cleaning, such as { G1: 'free' }. It never says who is in a bed.
+  // Works without a session.
+  async publicBeds() {
+    if (!isLive()) return demoBeds.publicBeds();
+    const res = await fetch(`${CONFIG.apiBaseUrl}/public/beds`);
+    if (!res.ok) throw await errorFrom(res, 'Could not load the beds');
+    return res.json();
+  },
+
+  // For reception: every bed, and who is in it. The changes below answer with the new list.
+  async bedBoard() {
+    if (!isLive()) return demoBoard();
+    return request('/reception/beds');
+  },
+
+  async admitToBed(bed, patient, doctor) {
+    if (!isLive()) {
+      demoBeds.admit(bed, patient, doctor.name);
+      return demoBoard();
+    }
+    return request('/reception/beds/admit', {
+      method: 'POST',
+      body: JSON.stringify({ bed, patient_id: patient.id, doctor_id: doctor.doctor_id }),
+    });
+  },
+
+  async moveToBed(admissionId, bed) {
+    if (!isLive()) {
+      demoBeds.move(admissionId, bed);
+      return demoBoard();
+    }
+    return request(`/reception/admissions/${encodeURIComponent(admissionId)}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ bed }),
+    });
+  },
+
+  async leaveHospital(admissionId) {
+    if (!isLive()) {
+      demoBeds.discharge(admissionId);
+      return demoBoard();
+    }
+    return request(`/reception/admissions/${encodeURIComponent(admissionId)}/discharge`, { method: 'POST' });
+  },
+
+  // The bed has been cleaned.
+  async bedReady(bed) {
+    if (!isLive()) {
+      demoBeds.ready(bed);
+      return demoBoard();
+    }
+    return request(`/reception/beds/${encodeURIComponent(bed)}/ready`, { method: 'POST' });
   },
 
   // What the assistant answers: facts only, no sentences. message holds text, earlier, about, topic.

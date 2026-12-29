@@ -83,6 +83,17 @@ without an answer, unread results, reports, messages and AI summaries, late test
 follow-ups. It never names a test or an illness. The rules are in
 `backend/app/services/stuck_service.py`.
 
+## Beds and the walk-through
+Everybody can walk through the wards at `/beds` and see which beds are free, without signing in. The
+server sends only free, taken or cleaning for each bed, never who is in it.
+
+1. Reception gives a free bed to a patient under Beds, and chooses the doctor who looks after them.
+2. The curtain around that bed closes in the walk-through within a few seconds.
+3. When the patient moves or goes home, the bed must be cleaned. It is free again when reception says so.
+
+The wards and the number of beds are in `backend/app/catalog/wards.json`. Every ward there gets its own
+room. Before you take a ward or a bed out of that file, nobody may be in it. No AI takes part.
+
 ## The assistant for patients
 Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.
 

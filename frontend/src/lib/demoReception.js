@@ -42,6 +42,9 @@ function view(person, intakes) {
 export const demoReception = {
   deskIds: () => load().map((person) => person.id),
 
+  /** False when this patient has withdrawn consent. */
+  isShown: (id, consent) => (id === ACCOUNT ? consent : !load().find((p) => p.id === id)?.withdrawn),
+
   /** Late tests and follow-ups with the name and phone of the demo patient, or of a patient without an account. */
   withNames(tests) {
     const people = load();

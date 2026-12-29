@@ -12,11 +12,12 @@ const LINKS = [
   ['/departments', 'Departments'],
   ['/doctors', 'Doctors'],
   ['/checkups', 'Health check-ups'],
+  ['/beds', 'Beds'],
 ];
 
 export function PublicLinks({ className = '' }) {
   return (
-    <nav className={`items-center gap-6 ${className}`} aria-label="Primary">
+    <nav className={`items-center gap-4 whitespace-nowrap sm:gap-6 ${className}`} aria-label="Primary">
       {LINKS.map(([to, label]) => (
         <NavLink
           key={to}
@@ -73,7 +74,7 @@ export function PublicLayout({ title, children }) {
         <main className="mx-auto w-full max-w-[1120px] flex-1 px-6 pb-20 pt-10 sm:pt-14">
           {session && !api.isLive() && (
             <p className="mb-6 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-[13px] text-warn">
-              Demo mode. The doctors and free times are made up.
+              Demo mode. The doctors, free times and beds are made up.
             </p>
           )}
           {children}

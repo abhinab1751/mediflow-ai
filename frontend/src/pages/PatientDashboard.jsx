@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AssistantPanel } from '../components/AssistantPanel.jsx';
 import { AppointmentsPanel } from '../components/AppointmentsPanel.jsx';
+import { BedTour } from '../components/BedTour.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyCheckups } from '../components/MyCheckups.jsx';
@@ -390,6 +391,7 @@ export function PatientDashboard() {
         { key: 'appointments', label: 'Appointments', icon: 'calendar', count: bookedCount },
         { key: 'assistant', label: 'Write to the clinic', icon: 'message' },
         { key: 'checkups', label: 'Health check-ups', icon: 'cardiology', count: checkupCount },
+        { key: 'beds', label: 'Walk through the beds', icon: 'bed' },
       ],
     },
     {
@@ -416,6 +418,7 @@ export function PatientDashboard() {
     appointments: 'Appointments',
     video: <span lang={htmlLang(lang)}>{say(lang, 'video_visit')}</span>,
     checkups: 'Health check-ups',
+    beds: 'Walk through the beds',
     intake: 'Fill the health form',
     detail: 'Your health form',
     prescriptions: 'Prescriptions',
@@ -924,6 +927,8 @@ export function PatientDashboard() {
         <MyCheckups consentGranted={consent.granted} onCount={countCheckups} />
       )}
 
+      {tab === 'beds' && <BedTour />}
+
       {tab === 'tests' && <MyTests lang={lang} onSendResult={sendResultFor} onCount={setTestOrders} />}
 
       {tab === 'reports' && (
@@ -1271,8 +1276,8 @@ export function PatientDashboard() {
               <li className="flex items-center gap-2.5">
                 <Lock className="h-4 w-4 shrink-0 text-ink" />
                 Your name, phone, address and health details are kept only in your profile. Doctors see
-                it while your consent is active. Reception sees only your name and phone number, to
-                book for you. No AI reads it.
+                it while your consent is active. Reception sees only your name, your phone number and
+                your bed if you stay in the hospital. No AI reads it.
               </li>
               <li className="flex items-center gap-2.5">
                 <Bell className="h-4 w-4 shrink-0 text-ink" />

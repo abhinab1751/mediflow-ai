@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { BedBoard } from '../components/BedBoard.jsx';
 import { PageShell } from '../components/PageShell.jsx';
 import { ReceptionBooking } from '../components/ReceptionBooking.jsx';
 import { ReceptionDay } from '../components/ReceptionDay.jsx';
@@ -7,7 +8,7 @@ import { api } from '../lib/api.js';
 import { useStuck } from '../lib/stuck.js';
 
 const REFRESH_MS = 30000;
-const TITLES = { book: 'New booking', day: 'Appointments', stuck: "What's stuck" };
+const TITLES = { book: 'New booking', day: 'Appointments', stuck: "What's stuck", beds: 'Beds' };
 
 /** For the people at the desk. It shows names, phone numbers and times, and nothing medical. */
 export function ReceptionDashboard() {
@@ -46,6 +47,7 @@ export function ReceptionDashboard() {
             { key: 'book', label: TITLES.book, icon: 'add', large: true },
             { key: 'day', label: TITLES.day, icon: 'calendar', count: calls, large: true },
             { key: 'stuck', label: TITLES.stuck, icon: 'checklist', count: stuck.mine, large: true },
+            { key: 'beds', label: TITLES.beds, icon: 'bed', large: true },
           ],
         },
       ]}
@@ -66,6 +68,7 @@ export function ReceptionDashboard() {
       {tab === 'book' && <ReceptionBooking key={booking?.id || 'new'} followUp={booking} />}
       {tab === 'day' && <ReceptionDay onCalls={setCalls} onBook={(row) => open('book', row)} />}
       {tab === 'stuck' && <StuckPanel stuck={stuck} onBook={(row) => open('book', row)} />}
+      {tab === 'beds' && <BedBoard />}
     </PageShell>
   );
 }
