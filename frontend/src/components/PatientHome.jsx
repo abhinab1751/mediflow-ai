@@ -10,6 +10,7 @@ import { howToTake, lastVisitText, notices } from '../lib/summaryText.js';
 import { testNames } from '../lib/tests.js';
 import { ClinicIcon } from './ClinicIcon.jsx';
 import { Loading } from './EmptyState.jsx';
+import { FollowUpOffer } from './FollowUpOffer.jsx';
 import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000; // the doctor may sign, order or cancel while this page is open
@@ -195,8 +196,9 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
       api.myAppointments(),
       api.myCheckups(),
       api.myPrescriptions(),
+      api.myFollowUps(),
     ]);
-    const [summary, intakes, orders, visits, checkups, prescriptions] = results.map((r) =>
+    const [summary, intakes, orders, visits, checkups, prescriptions, followUps] = results.map((r) =>
       r.status === 'fulfilled' ? r.value : null,
     );
     // The urgent advice in the summary and the forms stay when they can't be refreshed. For the
@@ -210,6 +212,7 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
       visits,
       checkups,
       prescriptions,
+      followUps,
     }));
   }, []);
   useEffect(() => {
@@ -221,7 +224,10 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
   if (!data) return <Loading card rows={4} label={t('loading')} />;
 
   const { today, summary } = data;
-  const days = patientDays({ ...data, notices: summary && notices(summary, lang) }, today);
+  // The offer with free times says the same and more, so the plain sentence is left out.
+  const offered = data.followUps?.some((offer) => offer.doctor === summary?.follow_up?.doctor);
+  const shown = summary && notices(offered ? { ...summary, follow_up: null } : summary, lang);
+  const days = patientDays({ ...data, notices: shown }, today);
   const others = summary ? otherMedicines(summary.medicines, days) : [];
   const nextVisit = days.flatMap((d) => d.events).find((e) => e.kind === 'visit' && e.visit.status !== 'requested');
   const lastVisit = summary && lastVisitText(summary, lang);
@@ -248,6 +254,13 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
           onOpen={() => onNav('tests')}
           onSendResult={() => onSendResult(event.order)}
         />
+      );
+    }
+    if (event.kind === 'follow_up') {
+      return (
+        <Event key={key} icon="calendar" title={t('back_title')}>
+          <FollowUpOffer offer={event.offer} lang={lang} onBooked={load} onOtherTimes={() => onNav('appointments')} />
+        </Event>
       );
     }
     if (event.kind === 'visit') {

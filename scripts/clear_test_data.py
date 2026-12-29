@@ -38,6 +38,7 @@ GOES = {
     "checkup_bookings": "check-up bookings",
     "payments": "payments of check-ups",
     "prescriptions": "prescriptions",
+    "follow_up_calls": "calls about visits that were not booked",
     "test_orders": "test orders",
     "patient_reports": "reports with their files",
     "patient_concerns": "messages to the clinic",

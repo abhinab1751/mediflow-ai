@@ -29,7 +29,7 @@ const inOrder = (a, b) =>
   (b.urgent || 0) - (a.urgent || 0) || (a.time || '').localeCompare(b.time || '');
 
 /** [{ day, events }], today first and always there. A list that could not be loaded is null. */
-export function patientDays({ notices, intakes, orders, visits, checkups, prescriptions }, today) {
+export function patientDays({ notices, followUps, intakes, orders, visits, checkups, prescriptions }, today) {
   const days = new Map([[today, []]]);
   const add = (day, event) => days.set(day, [...(days.get(day) || []), event]);
 
@@ -41,6 +41,7 @@ export function patientDays({ notices, intakes, orders, visits, checkups, prescr
       notice,
     }),
   );
+  (followUps || []).forEach((offer) => add(today, { kind: 'follow_up', key: offer.id, offer }));
   (intakes || [])
     .filter(formShown)
     .forEach((form) => add(today, { kind: 'form', key: form.id, urgent: form.escalated ? 3 : 0, form }));

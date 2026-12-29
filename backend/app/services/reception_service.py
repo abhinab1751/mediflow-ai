@@ -13,12 +13,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import (
-    Appointment, ConsentRecord, DeskPatient, DoctorHours, PatientProfile, TestOrder, User)
+    Appointment, ConsentRecord, DeskPatient, DoctorHours, FollowUpCall, PatientProfile,
+    Prescription, TestOrder, User)
 from backend.app.schemas.reception import DeskBooking, DeskPatientIn
 from backend.app.services.accounts import NOTICE_VERSION, audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clock, day_start
 from backend.app.services.appointment_service import (
     NOT_FOUND, appointments_of, book, cancel_mine, progress_of)
+from backend.app.services.follow_up_service import to_call as follow_ups_to_call
 from backend.app.services.lab_service import waiting_for_result
 
 MOST_FOUND = 10
@@ -187,8 +189,23 @@ def _late_tests(session: Session, today: date) -> list[tuple]:
     return [(order, patient, phone) for patient, phone, order in rows if order.id in waiting]
 
 
-def _missed(session: Session, today: date) -> list[dict]:
-    """Who missed a visit or a test and should get a call. It never says which test."""
+def _follow_ups(session: Session) -> list[dict]:
+    """The doctor asked the patient to come back, and nothing is booked. "day" is around when."""
+    rows = follow_ups_to_call(session)
+    people = {user.id: (user.name, phone) for user, phone in session.execute(
+        _patients().where(User.id.in_([row.patient_id for row in rows])))}
+    return [{"kind": "follow_up", "id": str(row.id), "time": None, "doctor": row.doctor,
+             "day": row.plan.due_day.isoformat(), "patient": people[row.patient_id][0],
+             "phone": people[row.patient_id][1], "patient_id": str(row.patient_id),
+             "doctor_id": str(row.doctor_id)}
+            for row in rows if row.patient_id in people]
+
+
+def missed_calls(session: Session, today: date) -> list[dict]:
+    """Who missed a visit or a test, or did not book again, and should get a call.
+
+    It never says which test, and never why the doctor wants to see the patient again.
+    """
     visits = [{"kind": "visit", "id": str(row.id), "time": clock(row.starts_at), "doctor": doctor,
                "day": clinic_day(as_utc(row.starts_at)).isoformat(), "patient": patient.name,
                "phone": phone}
@@ -199,11 +216,11 @@ def _missed(session: Session, today: date) -> list[dict]:
               "patient": patient.name, "phone": phone}
              for order, patient, phone in _late_tests(session, today)
              if has_consent(session, patient.id)]
-    return sorted(visits + tests, key=lambda call: call["day"])
+    return sorted(visits + tests + _follow_ups(session), key=lambda call: call["day"])
 
 
 def called(factory: sessionmaker[Session], staff: User, kind: str, item_id: uuid.UUID) -> dict:
-    """Takes a missed visit or a late test off the list. A second click changes nothing."""
+    """Takes a missed visit, a late test or a follow-up off the list. A second click changes nothing."""
     now = datetime.now(timezone.utc)
     with factory.begin() as session:
         if kind == "visit":
@@ -211,6 +228,12 @@ def called(factory: sessionmaker[Session], staff: User, kind: str, item_id: uuid
             found = row is not None and row.status == "no_show"
             if found:
                 row.told_at = row.told_at or now
+        elif kind == "follow_up":
+            row = session.scalar(select(Prescription).where(Prescription.id == item_id)
+                                 .with_for_update())
+            found = row is not None and bool(row.content.get("follow_up_days"))
+            if found and session.get(FollowUpCall, item_id) is None:
+                session.add(FollowUpCall(prescription_id=item_id))
         else:
             row = session.get(TestOrder, item_id)
             found = row is not None and row.due_day < clinic_day()
@@ -220,6 +243,20 @@ def called(factory: sessionmaker[Session], staff: User, kind: str, item_id: uuid
     if not found:
         raise HTTPException(*NOT_FOUND)
     return {"id": str(item_id)}
+
+
+def cancelled_calls(session: Session) -> list[dict]:
+    """Whom reception must tell that the clinic cancelled."""
+    return [{
+        "id": str(row.id),
+        "day": clinic_day(as_utc(row.starts_at)).isoformat(),
+        "time": clock(row.starts_at),
+        "doctor": doctor,
+        "patient": patient.name,
+        "phone": phone,
+        "clinic_reason": row.clinic_reason,  # the doctor wrote it for the patient
+    } for row, doctor, patient, phone in _rows(session, *_to_call())
+        if has_consent(session, patient.id)]
 
 
 def clinic_day_list(factory: sessionmaker[Session], staff: User, day: date | None) -> dict:
@@ -245,17 +282,7 @@ def clinic_day_list(factory: sessionmaker[Session], staff: User, day: date | Non
                 "booked_via": row.booked_via,
                 "can_cancel": status in ("requested", "booked") and as_utc(row.starts_at) > now,
             })
-        calls = [{
-            "id": str(row.id),
-            "day": clinic_day(as_utc(row.starts_at)).isoformat(),
-            "time": clock(row.starts_at),
-            "doctor": doctor,
-            "patient": patient.name,
-            "phone": phone,
-            "clinic_reason": row.clinic_reason,  # the doctor wrote it for the patient
-        } for row, doctor, patient, phone in _rows(session, *_to_call())
-            if has_consent(session, patient.id)]
-        missed = _missed(session, today)
+        calls, missed = cancelled_calls(session), missed_calls(session, today)
         audit(session, staff.id, "reception.day")
     return {"day": day.isoformat(), "today": today.isoformat(),
             "appointments": appointments, "to_call": calls, "missed": missed}

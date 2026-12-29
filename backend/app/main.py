@@ -9,6 +9,7 @@ from backend.app.api.admin import router as admin_router
 from backend.app.api.appointments import router as appointments_router
 from backend.app.api.assistant import router as assistant_router
 from backend.app.api.checkups import router as checkups_router
+from backend.app.api.follow_ups import router as follow_ups_router
 from backend.app.api.handover import router as handover_router
 from backend.app.api.health import router as health_router
 from backend.app.api.intake import router as intake_router
@@ -72,6 +73,7 @@ app.add_middleware(
 )
 app.add_middleware(SafeHeaders, online=settings.online)
 app.include_router(health_router)
+app.include_router(follow_ups_router)
 app.include_router(knowledge_router)
 app.include_router(workflow_router)
 app.include_router(review_router)

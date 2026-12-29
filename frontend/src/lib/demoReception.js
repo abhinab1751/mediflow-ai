@@ -40,12 +40,14 @@ function view(person, intakes) {
 }
 
 export const demoReception = {
-  /** Late tests with the name and phone of the demo patient, or of a patient without an account. */
+  deskIds: () => load().map((person) => person.id),
+
+  /** Late tests and follow-ups with the name and phone of the demo patient, or of a patient without an account. */
   withNames(tests) {
     const people = load();
     return tests.map(({ desk_id, ...row }) => {
       const { name, phone } = people.find((p) => p.id === desk_id) || account();
-      return { ...row, patient: name, phone };
+      return { ...row, patient: name, phone, patient_id: desk_id || ACCOUNT };
     });
   },
 

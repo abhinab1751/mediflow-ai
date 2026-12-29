@@ -1,4 +1,4 @@
-"""Reminder emails for appointments, check-ups, tests and medicines. No AI takes part.
+"""Reminder emails for appointments, follow-ups, check-ups, tests and medicines. No AI takes part.
 
 An email never says what it is about: the patient signs in to read that. Nothing here waits or
 runs by itself. scripts/send_reminders.py calls send_due every few minutes.
@@ -25,6 +25,7 @@ from backend.app.services import mail_service
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clinic_zone
 from backend.app.services.appointment_service import progress_of
+from backend.app.services.follow_up_service import not_booked
 from backend.app.services.keycloak_service import Keycloak
 from backend.app.services.lab_service import waiting_for_result
 
@@ -37,6 +38,7 @@ EVENING = time(18)  # on the day before an appointment or a check-up
 EARLIEST = time(7)  # no appointment reminder earlier than this in the morning
 BEFORE = timedelta(hours=2)
 TEST_TIME, TEST_END = time(9), time(21)
+FOLLOW_UP_TIME, FOLLOW_UP_END = time(10), time(21)
 MEDICINE_LATE = timedelta(hours=1)  # later than this, a reminder could lead to a double dose
 DOCTOR_LATE = timedelta(days=1)
 LONGEST = timedelta(days=1)  # no reminder is sent later than this after its time
@@ -112,6 +114,15 @@ def _tests(session: Session, first: datetime, last: datetime) -> Iterator[tuple[
                            at, at + DOCTOR_LATE), at
 
 
+def _follow_ups(session: Session) -> Iterator[tuple[Reminder, datetime]]:
+    """When the patient can choose a time, and once more on the day the doctor asked for."""
+    for row in not_booked(session):
+        days = {max(row.plan.offer_day, row.asked_day + timedelta(days=1)), row.plan.due_day}
+        for day in days:
+            yield Reminder(row.patient_id, "appointments", f"follow_up:{row.id}:{day}",
+                           _at(day, FOLLOW_UP_TIME), _at(day, FOLLOW_UP_END)), row.signed_at
+
+
 def _medicines(session: Session, first: datetime,
                last: datetime) -> Iterator[tuple[Reminder, datetime]]:
     days = [clinic_day(first) + timedelta(days=n)
@@ -140,8 +151,9 @@ def planned(session: Session, first: datetime, last: datetime) -> list[Reminder]
 
     One whose time had already passed when it was booked, ordered or signed is left out.
     """
-    found = {reminder for part in (_visits, _tests, _medicines)
-             for reminder, made in part(session, first, last)
+    made_at = (*_visits(session, first, last), *_follow_ups(session),
+               *_tests(session, first, last), *_medicines(session, first, last))
+    found = {reminder for reminder, made in made_at
              if first <= reminder.due <= last and as_utc(made) <= reminder.due < reminder.until}
     return sorted(found, key=lambda r: (r.due, r.key))
 

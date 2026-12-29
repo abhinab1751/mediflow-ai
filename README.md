@@ -59,6 +59,7 @@ To see what is planned, and to test one without waiting for its time:
     python -m scripts.send_reminders --at "2026-12-31 08:00"
 
 - Appointments: at 18:00 the evening before, and 2 hours before. Check-ups: the evening before.
+- Follow-ups: at 10:00 when the patient can choose a time, and once more on the day the doctor asked for.
 - Tests: at 09:00 on the day before the last day, on that day and one day late, until a result comes
   in. Also when the doctor sends a reminder.
 - Medicines: at the times in `backend/app/catalog/reminders.json`. None for "one time only" and "only
@@ -66,6 +67,21 @@ To see what is planned, and to test one without waiting for its time:
 
 Once the website is hosted, let a scheduler run the command without `--watch` every 5 minutes.
 Patients turn the emails off under Your profile. Patients without an account get none.
+
+## The follow-up agent and "What's stuck"
+When a doctor writes "Come back after N days" on a prescription, `agents/follow_up/agent.py` follows it up.
+It uses fixed rules, not an AI model.
+
+1. From 7 days before that day, the patient sees up to three free times on the home page. They are never
+   earlier than the doctor asked. Nothing is booked until the patient says yes.
+2. If nothing is booked 3 days before, reception gets a call to make. For a patient without an account,
+   or when no time can be booked online, reception gets it at once.
+3. It stops when the visit is booked, the doctor has seen the patient again, or 30 days have passed.
+
+What's stuck shows doctors and reception everything that waits too long, and who should act: bookings
+without an answer, unread results, reports, messages and AI summaries, late tests, missed visits and
+follow-ups. It never names a test or an illness. The rules are in
+`backend/app/services/stuck_service.py`.
 
 ## The assistant for patients
 Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.

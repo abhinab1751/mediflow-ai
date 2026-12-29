@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { addDays, dayLabel, statusOf, timeLabel } from '../lib/appointments.js';
+import { stuckKind } from '../lib/stuck.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { RollButton } from './RollButton.jsx';
@@ -40,7 +41,7 @@ function CallRow({ row, busy, onTold }) {
   );
 }
 
-function MissedRow({ row, busy, onCalled }) {
+function MissedRow({ row, busy, onCalled, onBook }) {
   return (
     <article className="flex flex-wrap items-start gap-x-5 gap-y-3 border-b border-line px-5 py-4.5 md:px-6 last:border-b-0">
       <div className="min-w-[220px] flex-1">
@@ -49,11 +50,14 @@ function MissedRow({ row, busy, onCalled }) {
           <Phone number={row.phone} />
         </div>
         <p className="mt-1 break-words text-[15px] text-ink-secondary">
-          {row.kind === 'visit'
-            ? `Did not come to ${row.doctor} on ${dayLabel(row.day)}, ${timeLabel(row.time)}. Ask if they want a new time.`
-            : `A test for ${row.doctor} was due by ${dayLabel(row.day)}, and no result has come in. For questions about it, ask ${row.doctor}.`}
+          {stuckKind(row).text(row)}
         </p>
       </div>
+      {row.kind === 'follow_up' && (
+        <RollButton type="button" className={BUTTON} disabled={busy} onClick={onBook}>
+          Book a time
+        </RollButton>
+      )}
       <RollButton type="button" className={BUTTON} disabled={busy} onClick={onCalled}>
         I called
       </RollButton>
@@ -101,8 +105,9 @@ function AppointmentRow({ row, busy, onCancel }) {
   );
 }
 
-/** Every doctor's appointments, day by day, the patients to call, and who missed something. */
-export function ReceptionDay({ onCalls }) {
+/** Every doctor's appointments, day by day, the patients to call, and who missed something or has
+    not booked again. onBook opens the booking page for one of them. */
+export function ReceptionDay({ onCalls, onBook }) {
   const { showToast } = useToast();
   const [day, setDay] = useState(null); // null means today
   const [doctor, setDoctor] = useState('');
@@ -211,7 +216,7 @@ export function ReceptionDay({ onCalls }) {
         <section className="overflow-hidden rounded-3xl border border-line bg-elevated">
           <div className="border-b border-line px-5 py-4.5 md:px-6">
             <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
-              Missed a visit or a test ({data.missed.length})
+              Missed something, or not booked again ({data.missed.length})
             </h2>
             <p className="mt-0.5 text-[14px] text-ink-muted">
               A short call can help. Do not talk about the reason or the result. If the patient feels unwell,
@@ -223,6 +228,7 @@ export function ReceptionDay({ onCalls }) {
               key={row.id}
               row={row}
               busy={busy}
+              onBook={() => onBook(row)}
               onCalled={() => run(() => api.markCalled(row.kind, row.id), `${row.patient} is off the list.`)}
             />
           ))}

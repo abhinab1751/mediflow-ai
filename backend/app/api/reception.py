@@ -88,7 +88,7 @@ def told(
 
 @router.post("/missed/{kind}/{item_id}/called")
 def called(
-    kind: Literal["visit", "test"],
+    kind: Literal["visit", "test", "follow_up"],
     item_id: uuid.UUID,
     staff: User = Depends(current_reception),
     factory: sessionmaker[Session] = Depends(get_session_factory),
