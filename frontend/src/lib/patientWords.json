@@ -99,6 +99,41 @@
       "hi": "{doctor} ने आपको {day} के {days} बाद फिर आने को कहा है। आपका अभी कोई अपॉइंटमेंट नहीं है।",
       "hinglish": "{doctor} ne aapko {day} ke {days} baad phir aane ko kaha hai. Aapka abhi koi appointment nahi hai."
     },
+    "back_title": {
+      "en": "Time for your next visit",
+      "hi": "डॉक्टर से फिर मिलने का समय",
+      "hinglish": "Doctor se phir milne ka samay"
+    },
+    "back_other": {
+      "en": "Other times",
+      "hi": "दूसरे समय",
+      "hinglish": "Doosre samay"
+    },
+    "back_sure": {
+      "en": "Book {day}, {time} with {doctor}?",
+      "hi": "{doctor} के साथ {day}, {time} बुक करें?",
+      "hinglish": "{doctor} ke saath {day}, {time} book karein?"
+    },
+    "back_yes": {
+      "en": "Yes, book it",
+      "hi": "हाँ, बुक करें",
+      "hinglish": "Haan, book karein"
+    },
+    "back_booked": {
+      "en": "Your appointment is booked for {day}, {time}.",
+      "hi": "आपका अपॉइंटमेंट {day}, {time} के लिए बुक हो गया है।",
+      "hinglish": "Aapka appointment {day}, {time} ke liye book ho gaya hai."
+    },
+    "back_asked": {
+      "en": "Your request for {day}, {time} was sent. The doctor will answer.",
+      "hi": "{day}, {time} के लिए आपका अनुरोध भेज दिया गया है। डॉक्टर जवाब देंगे।",
+      "hinglish": "{day}, {time} ke liye aapki request bhej di gayi hai. Doctor jawab denge."
+    },
+    "back_no_times": {
+      "en": "No free times can be booked online for this visit now. Reception will call you, or you can call the clinic.",
+      "hi": "अभी इस मुलाकात के लिए ऑनलाइन कोई समय खाली नहीं है। रिसेप्शन आपको कॉल करेगा, या आप क्लिनिक को कॉल कर सकते हैं।",
+      "hinglish": "Abhi is mulaakat ke liye online koi samay khaali nahi hai. Reception aapko call karega, ya aap clinic ko call kar sakte hain."
+    },
     "test_to_do": {
       "en": "Do your test ({tests}){where} by {day}. Then send the result here.",
       "hi": "आपका टेस्ट: {tests}{where}। इसे {day} तक करा लें, फिर रिज़ल्ट यहाँ भेजें।",

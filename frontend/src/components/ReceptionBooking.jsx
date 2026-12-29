@@ -265,18 +265,19 @@ function ChosenPatient({ patient, onChange, onCancelled }) {
   );
 }
 
-/** Reception books for someone at the desk or on the phone. */
-export function ReceptionBooking() {
+/** Reception books for someone at the desk or on the phone. followUp: a visit that a doctor asked
+    for, as on the list of calls. Then the patient and the doctor are already chosen. */
+export function ReceptionBooking({ followUp = null }) {
   const { showToast } = useToast();
-  const [via, setVia] = useState('walk_in');
+  const [via, setVia] = useState(followUp ? 'phone' : 'walk_in');
   const [patient, setPatient] = useState(null);
   const [doctors, setDoctors] = useState(null);
   const [failed, setFailed] = useState(false);
   const [department, setDepartment] = useState('');
-  const [doctorId, setDoctorId] = useState(null);
+  const [doctorId, setDoctorId] = useState(followUp?.doctor_id || null);
   const [startsAt, setStartsAt] = useState(null);
   const [byVideo, setByVideo] = useState(false);
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(followUp ? 'Follow-up visit' : '');
   const [urgent, setUrgent] = useState(null);
   const [booked, setBooked] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -292,6 +293,14 @@ export function ReceptionBooking() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!followUp) return;
+    // If this fails, reception can still search by hand.
+    api.findPatients(followUp.patient)
+      .then((found) => setPatient((now) => now || found.find((p) => p.id === followUp.patient_id) || null))
+      .catch(() => {});
+  }, [followUp]);
 
   const soonest = (d) => nextDay(d)?.times[0].starts_at || '9999';
   const shown = (doctors || [])
@@ -395,6 +404,12 @@ export function ReceptionBooking() {
           <FindPatient onChoose={choosePatient} />
         )}
       </Section>
+
+      {followUp && patient && (
+        <p className="rounded-[20px] border border-line bg-subtle px-5 py-3.5 text-[15px] text-ink">
+          {followUp.doctor} wants to see {followUp.patient} again around <strong className="font-semibold">{dayLabel(followUp.day)}</strong>.
+        </p>
+      )}
 
       {patient && (
         <Section title="2. The doctor and the time" about="The doctor who is free soonest comes first.">

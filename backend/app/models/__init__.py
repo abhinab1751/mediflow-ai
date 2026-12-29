@@ -6,6 +6,7 @@ from backend.app.models.checkup_price import CheckupPrice
 from backend.app.models.concern import PatientConcern
 from backend.app.models.desk_patient import DeskPatient
 from backend.app.models.draft import DraftSummary, ReviewAction
+from backend.app.models.follow_up import FollowUpCall
 from backend.app.models.handover import Handover
 from backend.app.models.intake import IntakeRecord
 from backend.app.models.knowledge import KnowledgeChunk, KnowledgeSource
@@ -24,7 +25,7 @@ from backend.app.models.workflow import WorkflowRun
 __all__ = [
     "Appointment", "AuditEvent", "Base", "CheckupBooking", "CheckupPrice", "ConsentRecord",
     "DeskPatient", "DoctorHours", "DraftSummary",
-    "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
+    "FollowUpCall", "Handover", "IntakeRecord", "KnowledgeChunk", "KnowledgeSource", "Lab",
     "PatientConcern", "PatientMessage", "PatientProfile", "PatientReport", "PatientSummary",
     "Payment",
     "Prescriber", "Prescription",

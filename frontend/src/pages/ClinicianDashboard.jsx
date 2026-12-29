@@ -24,6 +24,7 @@ import { PatientBrief } from '../components/PatientBrief.jsx';
 import { PrescriptionPanel } from '../components/PrescriptionPanel.jsx';
 import { ClinicCheckups, useClinicCheckups } from '../components/ClinicCheckups.jsx';
 import { SchedulePanel } from '../components/SchedulePanel.jsx';
+import { StuckPanel } from '../components/StuckPanel.jsx';
 import { TestOrderPanel } from '../components/TestOrderPanel.jsx';
 import { TestsPanel } from '../components/TestsPanel.jsx';
 import { TodayPanel } from '../components/TodayPanel.jsx';
@@ -31,6 +32,7 @@ import { VideoVisit } from '../components/VideoVisit.jsx';
 import { useBookedCounts } from '../lib/bookedCounts.js';
 import { useConcerns } from '../lib/concerns.js';
 import { EMPTY_NOTES } from '../lib/doctorNotes.js';
+import { useStuck } from '../lib/stuck.js';
 import { useTestOrders } from '../lib/testOrders.js';
 import { useTodaysPatients } from '../lib/today.js';
 import { PREGNANCY_LABEL, WARNING_LABEL } from '../lib/safety.js';
@@ -66,6 +68,7 @@ export function ClinicianDashboard() {
   const testOrders = useTestOrders();
   const checkups = useClinicCheckups();
   const concerns = useConcerns();
+  const stuck = useStuck();
   const [reviewFrom, setReviewFrom] = useState('queue'); // where "Back" goes: queue | brief
   const [video, setVideo] = useState(null);
   const [briefId, setBriefId] = useState(null); // the health form whose notes are shown
@@ -144,6 +147,7 @@ export function ClinicianDashboard() {
     booked.reload();
     if (next === 'tests') testOrders.reload();
     if (next === 'concerns') concerns.reload();
+    if (next === 'stuck') stuck.reload();
     if (next === 'checkups') checkups.reload();
     if (next === 'today' || next === 'queue' || next === 'history' || next === 'escalated' || next === 'reports') {
       loadQueue();
@@ -340,6 +344,7 @@ export function ClinicianDashboard() {
       items: [
         { key: 'today', label: "Today's patients", icon: 'people', count: waiting, large: true },
         { key: 'concerns', label: 'Patient messages', icon: 'message', count: concerns.unread, large: true },
+        { key: 'stuck', label: "What's stuck", icon: 'checklist', count: stuck.mine, large: true },
       ],
     },
     {
@@ -371,6 +376,7 @@ export function ClinicianDashboard() {
   const titles = {
     today: "Today's patients",
     concerns: 'Patient messages',
+    stuck: "What's stuck",
     schedule: 'Your appointments',
     video: 'Video visit',
     checkups: 'Health check-ups',
@@ -539,6 +545,8 @@ export function ClinicianDashboard() {
           }
         />
       )}
+
+      {tab === 'stuck' && <StuckPanel stuck={stuck} onOpen={handleNav} />}
 
       {tab === 'checkups' && <ClinicCheckups checkups={checkups} />}
 

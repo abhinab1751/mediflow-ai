@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { EmptyState } from './EmptyState.jsx';
 
 const KINDS = [
-  ['appointments', 'Appointments and check-ups', 'The evening before. For a doctor, also 2 hours before.'],
+  ['appointments', 'Appointments and check-ups', 'The evening before. For a doctor, also 2 hours before. And when a doctor asked you to come back and nothing is booked yet.'],
   ['tests', 'Tests', 'The day before the last day, on the day, once if it has passed, and on a day you chose with the assistant.'],
   ['medicines', 'Medicines', 'Each time you should take a medicine that a doctor prescribed here.'],
 ];

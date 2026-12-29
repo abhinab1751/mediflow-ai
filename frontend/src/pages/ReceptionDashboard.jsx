@@ -2,15 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PageShell } from '../components/PageShell.jsx';
 import { ReceptionBooking } from '../components/ReceptionBooking.jsx';
 import { ReceptionDay } from '../components/ReceptionDay.jsx';
+import { StuckPanel } from '../components/StuckPanel.jsx';
 import { api } from '../lib/api.js';
+import { useStuck } from '../lib/stuck.js';
 
 const REFRESH_MS = 30000;
-const TITLES = { book: 'New booking', day: 'Appointments' };
+const TITLES = { book: 'New booking', day: 'Appointments', stuck: "What's stuck" };
 
 /** For the people at the desk. It shows names, phone numbers and times, and nothing medical. */
 export function ReceptionDashboard() {
   const [tab, setTab] = useState('book');
   const [calls, setCalls] = useState(0); // patients to call: the clinic cancelled, or they missed something
+
+  const [booking, setBooking] = useState(null); // the follow-up that is being booked
+  const stuck = useStuck();
 
   const count = useCallback(async () => {
     try {
@@ -26,8 +31,10 @@ export function ReceptionDashboard() {
     return () => clearInterval(timer);
   }, [count]);
 
-  const open = (next) => {
+  const open = (next, followUp = null) => {
+    setBooking(followUp);
     setTab(next);
+    if (next === 'stuck') stuck.reload();
     window.scrollTo(0, 0);
   };
 
@@ -38,11 +45,12 @@ export function ReceptionDashboard() {
           items: [
             { key: 'book', label: TITLES.book, icon: 'add', large: true },
             { key: 'day', label: TITLES.day, icon: 'calendar', count: calls, large: true },
+            { key: 'stuck', label: TITLES.stuck, icon: 'checklist', count: stuck.mine, large: true },
           ],
         },
       ]}
       activeKey={tab}
-      onNav={open}
+      onNav={(next) => open(next)}
       action={
         tab === 'book'
           ? { shortLabel: calls ? `To call ${calls}` : 'Today', onClick: () => open('day') }
@@ -55,7 +63,9 @@ export function ReceptionDashboard() {
           Demo mode. The people and doctors are made up, and bookings are saved only in this browser.
         </p>
       )}
-      {tab === 'book' ? <ReceptionBooking /> : <ReceptionDay onCalls={setCalls} />}
+      {tab === 'book' && <ReceptionBooking key={booking?.id || 'new'} followUp={booking} />}
+      {tab === 'day' && <ReceptionDay onCalls={setCalls} onBook={(row) => open('book', row)} />}
+      {tab === 'stuck' && <StuckPanel stuck={stuck} onBook={(row) => open('book', row)} />}
     </PageShell>
   );
 }

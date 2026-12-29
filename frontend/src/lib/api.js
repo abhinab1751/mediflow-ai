@@ -4,11 +4,13 @@ import { demoAdmin } from './demoAdmin.js';
 import { demoAssistant } from './demoAssistant.js';
 import { demoCheckups } from './demoCheckups.js';
 import { demoAppointments } from './demoAppointments.js';
+import { demoFollowUps } from './demoFollowUps.js';
 import { demoPrescriptions } from './demoPrescriptions.js';
 import { demoProfile } from './demoProfile.js';
 import { demoReception } from './demoReception.js';
 import { demoDraft } from './doctorNotes.js';
 import { demoStore } from './demoStore.js';
+import { demoStuck } from './demoStuck.js';
 import { demoRecord, demoSummary } from './demoSummary.js';
 import { demoTests } from './demoTests.js';
 import { demoVideo } from './demoVideo.js';
@@ -275,7 +277,8 @@ export const api = {
     if (!isLive()) {
       const data = demoReception.day(day, demoStore.getConsent().granted, demoStore.allIntakes());
       const tests = demoTests.late(demoStore.listReports(), (deskId) => demoStore.isShown(deskId));
-      const missed = [...data.missed, ...demoReception.withNames(tests)];
+      const back = demoFollowUps.toCall((deskId) => demoStore.isShown(deskId), demoStore.allIntakes());
+      const missed = [...data.missed, ...demoReception.withNames([...tests, ...back])];
       return { ...data, missed: missed.sort((a, b) => a.day.localeCompare(b.day)) };
     }
     return request(`/reception/day${day ? `?day=${encodeURIComponent(day)}` : ''}`);
@@ -299,10 +302,25 @@ export const api = {
     return request(`/reception/appointments/${encodeURIComponent(id)}/told`, { method: 'POST' });
   },
 
-  // Reception has called about a missed visit or a late test. kind is visit or test.
+  // Reception has called the patient. kind is visit, test or follow_up.
   async markCalled(kind, id) {
-    if (!isLive()) return kind === 'visit' ? demoAppointments.told(id) : demoTests.called(id);
+    if (!isLive()) {
+      if (demoStuck.isExample(id)) return demoStuck.finish(id);
+      return { visit: demoAppointments.told, test: demoTests.called, follow_up: demoFollowUps.called }[kind](id);
+    }
     return request(`/reception/missed/${kind}/${encodeURIComponent(id)}/called`, { method: 'POST' });
+  },
+
+  // Everything that waits too long, for doctors and reception.
+  async stuck() {
+    if (!isLive()) {
+      const intakes = demoStore.allIntakes();
+      const offered = demoFollowUps.offered(demoStore.getConsent().granted, intakes);
+      const isBooked = (deskId) => demoAppointments.ofDeskPatient(deskId, intakes).some((row) => row.can_cancel);
+      const name = demoProfile.get()?.full_name || 'patient_demo';
+      return demoStuck.board(getStoredSession().role, await this.receptionDay(), offered, name, isBooked);
+    }
+    return request('/stuck');
   },
 
   // What the assistant answers: facts only, no sentences. message holds text, earlier, about, topic.
@@ -421,6 +439,12 @@ export const api = {
       );
     }
     return request('/appointments', { method: 'POST', body: JSON.stringify(booking) });
+  },
+
+  // Visits that a doctor asked for, each with a few free times. Booking one uses bookAppointment.
+  async myFollowUps() {
+    if (!isLive()) return demoFollowUps.mine(demoStore.getConsent().granted, demoStore.allIntakes());
+    return request('/follow-ups');
   },
 
   async cancelAppointment(id) {
