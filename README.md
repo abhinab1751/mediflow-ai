@@ -136,7 +136,9 @@ Blue steps use AI. The green step is a person.
 | [Follow-up](agents/follow_up) | Makes sure patients come back when asked | Uses fixed rules and no AI model |
 
 All AI calls go through [one gateway](backend/app/services/llm_gateway.py) with time limits, retries, a daily limit
-and logs that never contain the prompt or the answer. The model is set in `.env` and reached through OpenRouter.
+and logs that never contain the prompt or the answer. The models are set in `.env`. OpenRouter is
+asked first, and Groq answers when OpenRouter is at its limit, down or gives no answer. Groq takes part in the
+safety check only after it was tested and `SAFETY_AI_ALLOW_GROQ` is on.
 
 ## How the AI is kept safe
 
@@ -170,7 +172,7 @@ Privacy and access:
 | Part | Tools |
 |---|---|
 | Server | Python, FastAPI, SQLAlchemy, Alembic, Pydantic |
-| Agents | LangGraph with a PostgreSQL checkpointer, OpenRouter, BM25 search |
+| Agents | LangGraph with a PostgreSQL checkpointer, OpenRouter with Groq as backup, BM25 search |
 | Web app | React, Vite, Tailwind CSS, Three.js, WebRTC |
 | Accounts | Keycloak (OpenID Connect with PKCE), optional Google sign-in |
 | Data and checks | PostgreSQL, Docker Compose, pytest, GitHub Actions |
@@ -216,7 +218,7 @@ cp .env.example .env
 ```
 
 In `.env`, set `POSTGRES_PASSWORD` and `KEYCLOAK_ADMIN_PASSWORD` (12 characters or more). For AI drafts, also set
-`OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. Then:
+`OPENROUTER_API_KEY` and `OPENROUTER_MODEL`, and `GROQ_API_KEY` if you want a backup. Then:
 
 ```bash
 python -m scripts.setup_login    # the first time, and after changing Google or SMTP in .env

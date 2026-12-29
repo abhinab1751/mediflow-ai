@@ -8,7 +8,7 @@ from agents.medical_research.agent import (
     MIN_GROUNDING, PROMPT_VERSION, build_prompt, derive_queries, grounding, parse_research)
 from backend.app.models import IntakeRecord, ResearchNote
 from backend.app.services.accounts import audit, has_consent
-from backend.app.services.llm_gateway import LLMGateway
+from backend.app.services.llm_gateway import LLMGateway, answered_by
 from knowledge_base.retrieval.service import search
 
 MAX_PASSAGES = 4
@@ -91,7 +91,7 @@ def run_research(factory: sessionmaker[Session], gateway: LLMGateway,
              **{k: str(by_label[l]["source"][k]) for k in
                 ("id", "title", "publisher", "url", "licence", "version")}}
             for l in finding.pop("cited")]
-    _save(factory, intake_id, kb_version, passages, True, content, gateway.model, "ok")
+    _save(factory, intake_id, kb_version, passages, True, content, answered_by(gateway, raw), "ok")
     return "evidence"
 
 

@@ -11,12 +11,16 @@
                                   so run it on another day than the two above)
   python -m safety_lab --try "I keep gasping for air"
                                   sends one message to your real AI model and times it
+
+Add --service groq to any of the AI commands to test the backup service by itself. Its scores are
+shown next to the saved ones of OpenRouter, and docs/safety-report.md stays as it is.
 """
 
 import argparse
 import json
 import sys
 import time
+from functools import lru_cache
 from pathlib import Path
 
 from agents.safety.ai_check import PROMPT_VERSION
@@ -31,7 +35,8 @@ from safety_lab.summaries import summary_problems, summary_section
 
 REPORT = Path(__file__).parent.parent / "docs" / "safety-report.md"
 AI_RESULTS = Path(__file__).parent / "ai_results.json"
-SECONDS_BETWEEN_REQUESTS = 4  # free OpenRouter models allow 20 requests a minute
+# Free OpenRouter models allow 20 requests a minute. Groq allows 10, and 8,000 tokens.
+SECONDS_BETWEEN_REQUESTS = {"openrouter": 4, "groq": 10}
 RETRIES_PER_RUN = 3  # keeps --ai (24) and --ai-pregnancy (20) within 50 free requests a day
 AREAS = {"patient_messages": "Emergencies caught in patient messages",
          "ai_text": "Unsafe AI text blocked"}
@@ -42,16 +47,52 @@ def rate(part: int, whole: int) -> str:
     return f"{part}/{whole} ({part / whole:.0%})" if whole else "n/a"
 
 
-def ask_real_ai(cases: list[dict], results: Path) -> None:
+def one_service(service: str):
+    """Only this service answers, never its backup, so that a score belongs to one model."""
     from backend.app.core.config import get_settings
-    from backend.app.services.safety_service import ask_ai, get_safety_gateway_provider
+    from backend.app.services.safety_service import make_safety_gateway
 
+    return lru_cache(lambda: make_safety_gateway(get_settings(), only=service))
+
+
+def results_for(service: str, results: Path) -> Path:
+    return results if service == "openrouter" else results.with_stem(f"{results.stem}_{service}")
+
+
+def compare(cases: list[dict], results: Path) -> list[str]:
+    """The saved answers of each service for the messages that the rules did not flag."""
+    risky = [c["id"] for c in cases if c["expect"]]
+    harmless = [c["id"] for c in cases if not c["expect"]]
+    texts = {c["id"]: c["text"] for c in cases}
+    lines = []
+    for service in SECONDS_BETWEEN_REQUESTS:
+        path = results_for(service, results)
+        if not path.exists():
+            continue
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        statuses = saved["statuses"]
+        missed = [i for i in risky if statuses.get(i) != "alert"]
+        false_alarms = [i for i in harmless if statuses.get(i) == "alert"]
+        unchecked = [i for i in texts if statuses.get(i) not in ("alert", "clear")]
+        lines += [f"{service} ({saved['model_id']}, prompt {saved['prompt_version']})",
+                  f"  Emergencies caught: {rate(len(risky) - len(missed), len(risky))}",
+                  f"  False alarms:       {rate(len(false_alarms), len(harmless))}",
+                  f"  Not checked:        {len(unchecked)}",
+                  *(f"  Missed: \"{texts[i]}\"" for i in missed)]
+    return lines
+
+
+def ask_real_ai(cases: list[dict], results: Path, service: str = "openrouter") -> None:
+    from backend.app.core.config import get_settings
+    from backend.app.services.safety_service import ask_ai
+
+    provider, results = one_service(service), results_for(service, results)
     timeout = get_settings().safety_ai_timeout_seconds
     statuses, model, version, retries_left = {}, None, None, RETRIES_PER_RUN
     unusable: dict[str, str] = {}
     for number, case in enumerate(cases, start=1):
         raw_answers: list[str] = []  # safe to keep here: every message is made up
-        outcome = ask_ai(get_safety_gateway_provider(), case["text"], timeout,
+        outcome = ask_ai(provider, case["text"], timeout,
                          attempts=2 if retries_left else 1, on_raw_answer=raw_answers.append)
         retries_left -= max(outcome["attempts"] - 1, 0)
         if raw_answers and (outcome["attempts"] > 1 or outcome["status"] == "unavailable"):
@@ -64,19 +105,19 @@ def ask_real_ai(cases: list[dict], results: Path) -> None:
               + (" after a second try" if outcome["attempts"] > 1 else "")
               + (f" ({outcome['reason']})" if outcome["reason"] else ""), flush=True)
         if number < len(cases):
-            time.sleep(SECONDS_BETWEEN_REQUESTS)
+            time.sleep(SECONDS_BETWEEN_REQUESTS[service])
     results.write_text(json.dumps(
         {"model_id": model, "prompt_version": version, "rules_version": RULES_VERSION,
          "statuses": statuses, "unusable_answers": unusable}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def try_one(text: str) -> None:
+def try_one(text: str, service: str = "openrouter") -> None:
     from backend.app.core.config import get_settings
-    from backend.app.services.safety_service import ask_ai, get_safety_gateway_provider
+    from backend.app.services.safety_service import ask_ai
 
     limit = get_settings().safety_ai_timeout_seconds
     started = time.monotonic()
-    outcome = ask_ai(get_safety_gateway_provider(), text, limit)
+    outcome = ask_ai(one_service(service), text, limit)
     print(f"Model:  {outcome['model_id']}")
     print(f"Time:   {time.monotonic() - started:.1f} seconds (limit {limit:g})")
     print(f"Result: {outcome['status']}" + (f" ({outcome['reason']})" if outcome["reason"] else ""))
@@ -155,16 +196,25 @@ def main() -> None:
     parser.add_argument("--ai-injuries", action="store_true",
                         help="also test the real AI on the injury messages")
     parser.add_argument("--try", dest="text", metavar="MESSAGE", help="time one real AI request")
+    parser.add_argument("--service", choices=list(SECONDS_BETWEEN_REQUESTS), default="openrouter",
+                        help="the AI service to test (default: openrouter)")
     args = parser.parse_args()
     if args.text:
-        try_one(args.text)
+        try_one(args.text, args.service)
         return
-    if args.ai:
-        ask_real_ai(unseen_cases_for_ai(), AI_RESULTS)
-    if args.ai_pregnancy:
-        ask_real_ai(unseen_pregnancy_cases_for_ai(), PREGNANCY_AI_RESULTS)
-    if args.ai_injuries:
-        ask_real_ai(unseen_injury_cases_for_ai(), INJURY_AI_RESULTS)
+    sets = [(unseen, results) for wanted, unseen, results in (
+        (args.ai, unseen_cases_for_ai, AI_RESULTS),
+        (args.ai_pregnancy, unseen_pregnancy_cases_for_ai, PREGNANCY_AI_RESULTS),
+        (args.ai_injuries, unseen_injury_cases_for_ai, INJURY_AI_RESULTS)) if wanted]
+    if args.service != "openrouter" and not sets:
+        parser.error("--service needs --ai, --ai-pregnancy, --ai-injuries or --try")
+    for unseen, results in sets:
+        ask_real_ai(unseen(), results, args.service)
+        if args.service != "openrouter":
+            print("\nOnly the messages that the fixed rules did not flag:")
+            print("\n".join(compare(unseen(), results)))
+    if args.service != "openrouter":
+        return
     before, after = json.loads(BASELINE.read_text(encoding="utf-8")), run()
     report = render(before, after)
     print(report)

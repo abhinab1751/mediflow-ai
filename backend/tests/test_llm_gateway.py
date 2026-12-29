@@ -20,7 +20,7 @@ def make_gateway(client, budget=5, retries=2):
         llm_daily_request_budget=budget,
         llm_max_retries=retries,
     )
-    return LLMGateway(settings, client=client)
+    return LLMGateway(settings, clients={"openrouter": client})
 
 
 def reply(text):
@@ -38,7 +38,7 @@ def test_request_options_are_sent_with_every_request():
     client = MagicMock()
     client.chat.completions.create.return_value = reply("hello")
     settings = Settings(_env_file=None, openrouter_api_key="fake", openrouter_model="fake/model")
-    LLMGateway(settings, client=client, request_options={"max_tokens": 5}).complete("hi")
+    LLMGateway(settings, clients={"openrouter": client}, request_options={"max_tokens": 5}).complete("hi")
     assert client.chat.completions.create.call_args.kwargs["max_tokens"] == 5
 
 
@@ -107,7 +107,7 @@ def test_a_reply_without_choices_logs_the_error_code(caplog):
 def test_drafts_and_summaries_ask_for_no_thinking(monkeypatch):
     monkeypatch.setattr(drafts, "get_settings", lambda: Settings(
         _env_file=None, openrouter_api_key="fake", openrouter_model="fake/model"))
-    options = drafts._gateway.__wrapped__().request_options
+    options = drafts._gateway.__wrapped__().services[0].options
     assert options == {"extra_body": {"reasoning": {"enabled": False}}}
 
 
