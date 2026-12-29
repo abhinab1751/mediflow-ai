@@ -186,7 +186,7 @@ def test_the_first_draft_of_a_real_model():
     assert text == (
         "The patient came to the hospital on 29 Dec 2026 (General ward). On the health form of "
         "29 Dec 2026 the patient, 32 years old, wrote: \"runny nose and sneezing for 2 days, no "
-        "fever\".\nThe doctor wrote on 29 Dec 2026: Rest and fluids given for one day. "
+        "fever.\"\nThe doctor wrote on 29 Dec 2026: Rest and fluids given for one day. "
         "Sneezing is much less since the morning.")
     assert own_words == ["copied"] * 4
     better = [

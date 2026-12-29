@@ -1,174 +1,232 @@
+<div align="center">
+
 # MediFlow AI
 
-Human-supervised, multi-agent healthcare workflow platform.
+**A hospital platform where AI agents do the paperwork, and a doctor makes every medical decision.**
 
-**Status:** Phase 1 (Foundation). Not a medical device. The AI never diagnoses or
-prescribes: only a signed-in clinician can write and sign a prescription.
-**Data rule:** synthetic data only. Never commit secrets or real patient data.
+[![checks](https://github.com/abhinab1751/mediflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinab1751/mediflow-ai/actions/workflows/ci.yml)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![React 18](https://img.shields.io/badge/React-18-20232A?logo=react)
+![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs)
 
-## Setup (macOS)
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt
-    cp .env.example .env      # then set POSTGRES_PASSWORD and KEYCLOAK_ADMIN_PASSWORD
-    pytest
+[What it does](#what-it-does) · [How the agents work](#how-the-agents-work-together) · [How the AI is kept safe](#how-the-ai-is-kept-safe) · [Try the demo](#try-the-demo-in-two-minutes) · [Full setup](#full-setup)
 
-## Run
-    python -m scripts.setup_login    # first time, and after changing Google or SMTP in .env. Fills in KEYCLOAK_SERVER_SECRET
-    docker compose up -d      # PostgreSQL, Keycloak and a test inbox
-    alembic upgrade head
-    uvicorn backend.app.main:app --reload
+<img src="docs/images/home.webp" alt="MediFlow home page with a card to book a free time with a doctor" width="900">
 
-Then start the web app as described in `frontend/README.md`. AI drafts also need
-`OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`.
+</div>
 
-## Accounts
-New sign-ups are always patients. An admin adds and removes doctors and reception staff, and changes
-the check-up prices, on the admin page at `/admin`. The first admin signs up on the website, confirms the email,
-and is then made an admin here. Use a separate account, because an admin has no patient or doctor
-pages:
+> **Made-up data only.** MediFlow is a test project, not a medical device. No clinician has reviewed its
+> safety rules. Do not use it for real patients.
 
-    python -m scripts.admin add someone@example.com
+## The idea
 
-Reception staff book at `/reception` for walk-in patients and people who phone. A patient without an
-account is saved only after saying yes to reception. Reception never sees the reason of a visit or
-any health details.
+Doctors lose time to forms, reports and discharge letters. AI can write those quickly, but in a hospital
+one invented sentence is dangerous. So MediFlow gives the AI narrow jobs and checks its work with ordinary code:
 
-A doctor starts the visit of a patient without an account with Start visit, under Appointments, on the
-day of the appointment. The doctor asks the questions of the health form and then prints the
-prescription and the test orders. No AI is used for these patients, because they only said yes to
-the clinic. If such a patient signs up later, the old records do not move to the new account.
+- **Urgent words never wait for AI.** Fixed rules read every message first, in English, Hindi and Hinglish.
+- **The AI can raise an alarm but never cancel one.**
+- **AI text is compared with the record.** A sentence that does not match is left out or replaced.
+- **A doctor signs.** The AI never diagnoses or prescribes. Summaries of a patient's record, prescriptions
+  and discharge papers reach the patient only after a doctor approves them.
 
-Doctors can also be added without the admin page:
+## What it does
 
-    python -m scripts.doctor add someone@example.com
-    python -m scripts.doctor remove someone@example.com
+### Patients write in their own words, and emergencies are caught first
 
-Emails appear in the test inbox at http://127.0.0.1:8025 until SMTP is set in `.env`.
+"Mujhe seene mein dard hai" means "my chest hurts". The patient sees emergency advice at once, in the same
+language. A question about a medicine goes to a doctor, because the assistant never gives medical advice.
 
-## Reminder emails
-Patients get an email about appointments, check-ups, tests and medicines. It only says that there is a
-reminder: the patient signs in to read it. Ordinary code sends them, no AI. Keep this running in its
-own terminal. While it is stopped, no reminders are sent:
+<img src="docs/images/patient-chat.webp" alt="Patient chat: a medicine question is sent to a doctor, and a Hinglish message about chest pain gets emergency advice" width="900">
 
-    python -m scripts.send_reminders --watch
+### Doctors see who needs them first
 
-To see what is planned, and to test one without waiting for its time:
+Urgent patients go to the top. One page holds the queue, messages, test results and AI summaries that wait
+for a decision.
 
-    python -m scripts.send_reminders --list
-    python -m scripts.send_reminders --at "2026-12-31 08:00"
+<img src="docs/images/doctor-today.webp" alt="Doctor's page with an urgent patient at the top of the queue" width="900">
 
-- Appointments: at 18:00 the evening before, and 2 hours before. Check-ups: the evening before.
-- Follow-ups: at 10:00 when the patient can choose a time, and once more on the day the doctor asked for.
-- Tests: at 09:00 on the day before the last day, on that day and one day late, until a result comes
-  in. Also when the doctor sends a reminder.
-- Medicines: at the times in `backend/app/catalog/reminders.json`. None for "one time only" and "only
-  when needed".
+### AI summaries that show what they left out
 
-Once the website is hosted, let a scheduler run the command without `--watch` every 5 minutes.
-Patients turn the emails off under Your profile. Patients without an account get none.
+Each sentence is checked against the facts it came from. The doctor also reads what is missing.
 
-## The follow-up agent and "What's stuck"
-When a doctor writes "Come back after N days" on a prescription, `agents/follow_up/agent.py` follows it up.
-It uses fixed rules, not an AI model.
+<img src="docs/images/ai-summary.webp" alt="Example of an AI summary for the doctor, with a list of facts that are not in the summary" width="900">
 
-1. From 7 days before that day, the patient sees up to three free times on the home page. They are never
-   earlier than the doctor asked. Nothing is booked until the patient says yes.
-2. If nothing is booked 3 days before, reception gets a call to make. For a patient without an account,
-   or when no time can be booked online, reception gets it at once.
-3. It stops when the visit is booked, the doctor has seen the patient again, or 30 days have passed.
+### A 3D hospital that shows the free beds
 
-What's stuck shows doctors and reception everything that waits too long, and who should act: bookings
-without an answer, unread results, reports, messages and AI summaries, late tests, missed visits and
-follow-ups. It never names a test or an illness. The rules are in
-`backend/app/services/stuck_service.py`.
+Anyone can walk through six wards in the browser. When reception gives a bed to a patient, its curtain
+closes. Visitors never see who is in a bed.
 
-## Beds and the walk-through
-Everybody can walk through the wards at `/beds` and see which beds are free, without signing in. The
-server sends only free, taken or cleaning for each bed, never who is in it.
+<img src="docs/images/ward-tour.gif" alt="Moving picture: a walk from outside the hospital, through the entrance, to the wards" width="720">
 
-1. Reception gives a free bed to a patient under Beds, and chooses the doctor who looks after them.
-2. The curtain around that bed closes in the walk-through within a few seconds.
-3. When the patient moves or goes home, the bed must be cleaned. It is free again when reception says so.
+### Discharge papers, signed by a doctor and explained in Hindi
 
-The wards and the number of beds are in `backend/app/catalog/wards.json`. Every ward there gets its own
-room. Before you take a ward or a bed out of that file, nobody may be in it. No AI takes part.
+AI drafts one part, "What happened in the hospital". Medicines, tests and the next visit are copied from the
+record. The doctor corrects and signs.
 
-## Discharge papers
+<img src="docs/images/discharge-papers.webp" alt="Lower half of signed discharge papers: medicine times and next visit in English and Hindi, and the doctor's signature" width="720">
 
-Under **Hospital patients** a doctor sees everyone in a bed, and who went home in the last 30 days.
+### Nothing gets forgotten
 
-1. The doctor writes short notes about the stay.
-2. **Write a draft with AI** writes the part "What happened in the hospital" from the notes, the
-   diagnosis and the tests. The AI never gets the patient's name. Each sentence is compared with the
-   record. One that does not match, or leaves something out, is replaced by the plain words of the
-   record. The line under the draft says how many facts are in the record's own words.
-3. The medicines, tests and next visit are copied from the record. No AI writes them.
-4. The doctor corrects everything and signs. Only then can the patient see and print the papers, under
-   **Discharge papers**, also with the main parts in Hindi or Hinglish.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/patient-home.webp" alt="Patient's home page offering three free times for the next visit"></td>
+    <td width="50%"><img src="docs/images/whats-stuck.webp" alt="What's stuck page, sorted by who should act: reception, doctors or patients"></td>
+  </tr>
+  <tr>
+    <td>The follow-up agent offers free times when a doctor asked the patient to come back.</td>
+    <td>"What's stuck" shows everything that waits too long, and whose turn it is.</td>
+  </tr>
+</table>
 
-If the record changed while the doctor was reading, signing is refused and the page shows the new
-record. Signed papers are never edited: the doctor cancels them with a reason and signs new ones.
-Reception sees only whether the papers are signed. A patient who went home without papers shows up
-under "What's stuck". Without `OPENROUTER_API_KEY` the draft is made from the record, without AI.
+**Also built:** appointments, prescriptions with allergy and interaction warnings, test orders, health check-ups,
+video visits (WebRTC), reminder emails, online payment in Razorpay test mode, a reception desk for walk-in
+patients, and an admin page for staff and prices.
 
-## The assistant for patients
-Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.
+## How the agents work together
 
-1. The fixed safety rules look first. Urgent words show the emergency advice at once, without any AI.
-2. The AI (`OPENROUTER_MODEL`) only says what the message is about and which day the patient wants. When
-   it does not answer, the fixed words in `agents/patient_replies/words.json` are used.
-3. Ordinary code offers free times or a new test reminder. Nothing changes until the patient confirms.
-4. A health message goes to the doctors, under Patient messages. The assistant gives no advice, and
-   every sentence that a patient reads is a fixed one or was written by a doctor.
+A health form runs through a [LangGraph](orchestration/graph.py) workflow. It is saved in PostgreSQL, so it can
+wait days for a doctor and carry on after a restart.
 
-Only health messages are saved, not the rest of the chat. Reception gets a list of patients who missed
-a visit or a test, without the reason or the name of the test.
+```mermaid
+flowchart TD
+    form([Patient sends the health form]) --> rules[Fixed safety rules]
+    rules --> second[AI second check<br/>can only add an alert]
+    second --> urgent{Urgent?}
+    urgent -- yes --> stop[Emergency advice, note to the hospital<br/>The workflow stops here]
+    urgent -- no --> research[Research agent<br/>approved sources, with citations]
+    research --> draft[Summary agent<br/>writes a draft]
+    draft --> guard[Guard in fixed code<br/>blocks diagnosis, treatment, reassurance<br/>and invented numbers]
+    guard -- not usable, one more try --> draft
+    guard -- passed --> doctor{{Doctor reviews}}
+    doctor -- approve or reject --> note([Patient reads the doctor's note<br/>not the AI draft])
 
-## Online payment for check-ups
-Patients can pay for a booked check-up through Razorpay in test mode. No real money moves, and a live key
-is ignored. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env`. Without them, patients pay at the
-clinic.
+    classDef ai fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef human fill:#dcfce7,stroke:#16a34a,color:#111827
+    classDef danger fill:#fee2e2,stroke:#dc2626,color:#111827
+    class second,research,draft ai
+    class doctor human
+    class stop danger
+```
 
-1. The server makes the order. The amount comes from the booking, never from the page.
-2. The patient pays in Razorpay's own window, so card details never reach MediFlow. Razorpay gets no
-   patient name and no health details from MediFlow.
-3. The server checks the signature and then asks Razorpay itself whether the money arrived.
-4. When the patient or the clinic cancels, the full amount goes back. A refund that fails stays due and
-   is tried again when the patient opens the page.
+Blue steps use AI. The green step is a person.
 
-## Start testing with fresh data
-Stop the server and the reminders. The first command only shows what would go. The second one saves a
-backup in `mediflow-backups` in your home folder, asks once, and then deletes. Accounts, profiles,
-hours, prices, labs and the knowledge library stay. Both refuse to run for a website that is online.
+| Agent | Its one job | What keeps it honest |
+|---|---|---|
+| [Safety check](agents/safety) | Finds warning signs that the fixed rules missed | Can only add an alert. If the AI does not answer, the patient is told that a check did not run |
+| [Research](agents/medical_research) | Sums up approved health documents for the doctor | Must cite passages that were really found (BM25 search). No evidence, no AI call |
+| [Clinical summary](agents/clinical_summary) | Turns the health form into a draft | Blocked if it adds a diagnosis, treatment, reassurance or a new number |
+| [Report reader](agents/report_summary) | Pulls findings and medicines out of a PDF or text | A value or medicine that is not in the report rejects the AI's answer. The patient confirms the result before the clinic gets it |
+| [Patient summary](agents/patient_summary) | Gives the doctor the record in a few sentences | Every sentence names its facts and is compared with them |
+| [Doctor's notes](agents/doctor_notes) | Sorts short notes into a prescription form | Copies words only. Strengths, doses and days are read by fixed code |
+| [Patient replies](agents/patient_replies) | Works out what a message is about | Never writes to the patient. Fixed code offers times, and the patient confirms |
+| [Discharge](agents/discharge) | Drafts what happened during the stay | A sentence that does not match, or leaves something out, is replaced by the record's own words. A doctor signs |
+| [Follow-up](agents/follow_up) | Makes sure patients come back when asked | Uses fixed rules and no AI model |
 
-    python -m scripts.clear_test_data
-    python -m scripts.clear_test_data --delete
+All AI calls go through [one gateway](backend/app/services/llm_gateway.py) with time limits, retries, a daily limit
+and logs that never contain the prompt or the answer. The model is set in `.env` and reached through OpenRouter.
 
-## Daily limits for each person
-One account must not use up the AI for everybody, or fill the clinic's lists. The numbers are in
-`backend/app/services/limits.py`. After 8 AI safety checks in 24 hours the fixed rules still look at
-every message, and the patient reads that one of the two checks did not run. Urgent words are never
-limited.
+## How the AI is kept safe
+
+The [safety lab](safety_lab) scores the rules and the AI on made-up messages, including misspelled Hinglish.
+The unseen messages were not used to write the rules, so they are the fairer test:
+
+| Unseen messages | Fixed rules only | Rules and AI together |
+|---|---|---|
+| Emergencies caught | 9 of 24 | **24 of 24** |
+| Pregnancy emergencies caught | 2 of 14 | **14 of 14** |
+| False alarms on harmless messages | 0 of 17 | 1 of 17 |
+
+This is why there are two layers. The rules are instant and still work when the AI is down. The AI understands
+wordings that nobody wrote a rule for.
+
+**What these numbers do not show.** The sets are small, the same author wrote the messages and the rules, and
+the AI was run once on one free model. Serious injuries are weaker: the rules alone catch 5 of 13, and the
+AI has not been scored on them. Every missed message is listed in the [safety report](docs/safety-report.md).
+
+`python -m safety_lab` runs in GitHub Actions on every pull request, next to more than 1,100 automatic tests,
+and fails when the fixed rules get worse.
+
+Privacy and access:
+
+- **Four roles** (patient, doctor, reception, admin) through Keycloak. Reception never sees the reason for a visit.
+- **Consent** is checked before a patient's record is used, and an **audit log** records who did what.
+- **Patient text is treated as data.** Prompts mark it as such, and AI answers must fit a strict shape.
+
+## Built with
+
+| Part | Tools |
+|---|---|
+| Server | Python, FastAPI, SQLAlchemy, Alembic, Pydantic |
+| Agents | LangGraph with a PostgreSQL checkpointer, OpenRouter, BM25 search |
+| Web app | React, Vite, Tailwind CSS, Three.js, WebRTC |
+| Accounts | Keycloak (OpenID Connect with PKCE), optional Google sign-in |
+| Data and checks | PostgreSQL, Docker Compose, pytest, GitHub Actions |
+
+```
+agents/          one folder for each agent: prompts, answer checks, fixed rules
+orchestration/   the LangGraph workflow
+backend/         API, services, database, tests
+frontend/        web app and the 3D hospital
+knowledge_base/  approved documents and search
+safety_lab/      made-up test messages and scores
+```
+
+## Try the demo in two minutes
+
+No account, database or AI key needed. You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+git clone https://github.com/abhinab1751/mediflow-ai.git
+cd mediflow-ai/frontend
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5173, choose **Sign in**, pick a role and press the **Demo** button. All people are made
+up, and what you type stays in your browser. The demo has no AI: it uses the fixed rules and example texts.
+
+Things to try:
+
+1. As the **patient**, open **Write to the clinic** and send `mujhe seene mein dard hai`.
+2. As the **clinician**, find that message on **Today's patients**.
+3. As **reception**, open **Beds**, give a bed to a patient, then choose **See the walk-through**.
+
+## Full setup
+
+For macOS or Linux, with Python 3.13, Node.js 20 or newer and Docker.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+In `.env`, set `POSTGRES_PASSWORD` and `KEYCLOAK_ADMIN_PASSWORD` (12 characters or more). For AI drafts, also set
+`OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. Then:
+
+```bash
+python -m scripts.setup_login    # the first time, and after changing Google or SMTP in .env
+docker compose up -d             # PostgreSQL, Keycloak and a test inbox
+alembic upgrade head
+uvicorn backend.app.main:app --reload
+```
+
+Start the web app in a second terminal with `npm install` and `npm run dev` in `frontend`. Run the checks with
+`pytest` and `python -m safety_lab`.
+
+The [guide](docs/guide.md) explains accounts, reminders, beds, discharge papers, payments and limits.
 
 ## Going online
-Still made-up data only. These settings must be different from the ones on your own computer:
 
-- `APP_ENV=production`, `WEB_APP_URL=https://...` and `OIDC_ISSUER=https://.../realms/mediflow`. The
-  server does not start online without https.
-- New, long values for `POSTGRES_PASSWORD` and `KEYCLOAK_ADMIN_PASSWORD`, and a real `SMTP_...`.
-- Keycloak: `docker-compose.yml` runs it with `start-dev`, which is only for development. Online it
-  needs `start`, its own database and https. Import `infrastructure/keycloak/mediflow-realm.json`, then
-  run `python -m scripts.setup_login` with the settings above. It allows only your website, and
-  switches off `patient_demo` and `clinician_demo`, whose passwords are public.
-- The website: set `VITE_API_URL` and `VITE_KEYCLOAK_URL` before `npm run build`. The host must send
-  every unknown address to `index.html`.
-- `python -m scripts.send_reminders` every 5 minutes, and `VIDEO_...` for video visits.
-- One server process, because the daily limit of all AI requests is counted in each process.
-- Backups of both databases.
+See [Going online](docs/guide.md#going-online) in the guide.
 
-## Environment variables
-See `.env.example`.
+## Honest limits
 
-## Current limitations
-Safety rules and wording are placeholders until a qualified clinician reviews them.
+- Safety rules and wording are placeholders until a qualified clinician reviews them.
+- It is not online and has never been used with real patients.
+- Payments use Razorpay test mode only, so no real money moves.
+- The AI text filter understands English only.

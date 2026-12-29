@@ -13,10 +13,10 @@ from agents.patient_summary.facts import (
 SENTENCE_END = re.compile(r"(?<!\bDr\.)(?<=[.!?।])\s+|\n+")
 
 
-def _sentence(text: str) -> str:
+def _sentence(text: str, capital: bool = True) -> str:
     """As the start and the end of a sentence. The words stay as they were typed."""
     text = text.strip()
-    return text[:1].upper() + text[1:] + ("" if text.endswith((".", "!", "?", "।")) else ".")
+    return (text[:1].upper() if capital else text[:1]) + text[1:] + ("" if text.endswith((".", "!", "?", "।")) else ".")
 
 
 def build_stay_facts(record: dict, patient_name: str = "") -> list[dict]:
@@ -48,7 +48,7 @@ def build_stay_facts(record: dict, patient_name: str = "") -> list[dict]:
         day, concern, days = _day(form["day"]), typed(form["main_concern"]), _days(form["duration_days"])
         lasted = "" if days in concern.lower() else f" This was going on for {days}."
         add("form", "start", f"On the health form of {day} the patient, {form['age_years']} years "
-                             f"old, wrote: \"{concern}\".{lasted}",
+                             f"old, wrote: \"{_sentence(concern, False)}\"{lasted}",
             f"{form['age_years']} {concern} {days}", day)
     if (status := record["pregnancy_status"]) in PREGNANCY:
         add("pregnancy", "start", PREGNANCY[status], "", must=PREGNANCY_WORDS[status])
