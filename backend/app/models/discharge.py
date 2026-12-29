@@ -34,7 +34,7 @@ class DischargeDraft(Base):
     version: Mapped[str] = mapped_column(String(20))  # of the record it was written from
     facts: Mapped[list[dict]] = mapped_column(JSON)  # exactly what the AI was given
     text: Mapped[str] = mapped_column(Text)
-    dropped: Mapped[list[str]] = mapped_column(JSON)  # why sentences were left out, never the text
+    dropped: Mapped[list[str]] = mapped_column(JSON)  # why facts are in fixed words, never the text
     # Why no AI took part: no_account, urgent or unavailable. Empty when the AI wrote it.
     without_ai: Mapped[str | None] = mapped_column(String(20))
     model_id: Mapped[str | None] = mapped_column(String(100))

@@ -209,7 +209,7 @@ function PaperForm({ stay, typed, busy, run, onOpenProfile }) {
             {shown.without_ai
               ? WITHOUT_AI[shown.without_ai]
               : `AI draft, written ${formatDate(shown.written_at)} by ${shown.model_id}. Read and correct every line.${
-                  shown.dropped ? ` Sentences that did not pass the checks and were replaced: ${shown.dropped}.` : ''
+                  shown.own_words ? ` ${shown.own_words} of ${shown.facts} facts are in the record's own words, because the AI copied them, left them out or did not pass the checks.` : ''
                 }`}
           </p>
         )}

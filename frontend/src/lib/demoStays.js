@@ -145,18 +145,34 @@ function recordOf(row) {
   };
 }
 
-/** The record in fixed words, as in agents/discharge/facts.py. */
+const sentence = (text) => {
+  const trimmed = text.trim();
+  return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}${/[.!?।]$/.test(trimmed) ? '' : '.'}`;
+};
+
+/** The record in fixed words, a paragraph for each part, as in agents/discharge/facts.py. */
 function fixedText(row, record) {
-  return [
-    `Came to the hospital on ${longDay(dayOf(row.admitted_at))}: ${wardOf(row.bed).name}.`,
-    ...record.forms.map((f) => `Health form of ${longDay(f.day)}: ${f.age_years}-year-old, for ${f.duration_days} ${f.duration_days === 1 ? 'day' : 'days'}: "${f.main_concern}".`),
-    ...(record.diagnosis ? [`Diagnosis written by the doctor: ${record.diagnosis}.`] : []),
-    ...record.notes.map((note) => `Doctor's note of ${longDay(note.day)}: ${note.text}`),
-    ...record.tests.filter((test) => test.state === 'read').flatMap((test) => [
-      `Test ordered on ${longDay(test.day)}: ${test.names.join(', ')}. Result was read by a doctor.`,
-      ...test.flagged.map((value) => `Marked in the report of ${test.names.join(', ')}: ${value}`),
-    ]),
-  ].join('\n');
+  const start = [
+    `The patient came to the hospital on ${longDay(dayOf(row.admitted_at))} (${wardOf(row.bed).name}).`,
+    ...record.forms.map((f) => {
+      const days = `${f.duration_days} ${f.duration_days === 1 ? 'day' : 'days'}`;
+      const lasted = f.main_concern.toLowerCase().includes(days) ? '' : ` This was going on for ${days}.`;
+      return `On the health form of ${longDay(f.day)} the patient, ${f.age_years} years old, wrote: "${f.main_concern}".${lasted}`;
+    }),
+    ...(record.diagnosis ? [sentence(`The doctor's diagnosis was: ${record.diagnosis}`)] : []),
+  ];
+  const noteDays = [...new Set(record.notes.map((note) => note.day))].map((day) => [
+    `The doctor wrote on ${longDay(day)}:`,
+    ...record.notes.filter((note) => note.day === day).map((note) => sentence(note.text)),
+  ]);
+  const tests = record.tests.filter((test) => test.state === 'read').flatMap((test) => {
+    const names = test.names.join(', ');
+    return [
+      `A test was ordered on ${longDay(test.day)} (${names}), and a doctor has read the result.`,
+      ...(test.flagged.length ? [`Marked in the report of ${names}:`, ...test.flagged.map(sentence)] : []),
+    ];
+  });
+  return [start, ...noteDays, tests].filter((part) => part.length).map((part) => part.join(' ')).join('\n');
 }
 
 function toCheck(record) {
@@ -258,7 +274,7 @@ export const demoStays = {
     const row = find(id, isShown);
     const state = load();
     state.drafts[id] = {
-      id: Date.now(), text: fixedText(row, recordOf(row)), without_ai: 'demo', dropped: 0, model_id: null,
+      id: Date.now(), text: fixedText(row, recordOf(row)), without_ai: 'demo', own_words: 0, facts: 0, model_id: null,
       written_at: new Date().toISOString(),
     };
     save(state);
