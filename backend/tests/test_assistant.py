@@ -15,10 +15,10 @@ from agents.patient_replies.times import choose
 from agents.safety.ai_check import NOT_RUN_MESSAGE
 from agents.safety.rules import EMERGENCY_MESSAGE
 from backend.app.main import app
-from backend.app.models import Appointment, AuditEvent, PatientConcern, TestOrder
+from backend.app.models import Appointment, AuditEvent, PatientConcern, TestOrder, User
 from backend.app.services import assistant_service as service
-from backend.app.services import reminder_service
-from backend.app.services.appointment_links import clinic_day
+from backend.app.services import appointment_service, reminder_service
+from backend.app.services.appointment_links import clinic_day, day_start
 from backend.app.services.llm_gateway import GatewayError
 from backend.tests.test_ai_safety import FOUND, NOTHING, safety_ai
 from backend.tests.test_appointments import book, free, mark, mine, move_to, patient, set_hours
@@ -253,6 +253,21 @@ def test_a_day_with_another_appointment_is_not_offered():
     first, second = write(headers, "another day", topic="visit").json()["visits"]
     assert in_days(2) not in {t["day"] for t in first["times"]}
     assert in_days(1) not in {t["day"] for t in second["times"]}
+
+
+def test_a_day_with_a_visit_that_can_no_longer_be_moved_is_not_offered_either(db):
+    set_hours()
+    headers = patient()
+    book(headers, day=1)
+    # Today's visit, whose time has passed. Booking counts it, so the chat must count it too.
+    move_to(db, day_start(TODAY))
+    book(headers, day=2)
+    (offer,) = write(headers, "today", topic="visit").json()["visits"]
+    assert offer["day"] == in_days(2)
+    with db() as session:
+        found = appointment_service.times_to_move(session, session.scalars(
+            select(User).where(User.username == "patient_a")).one())
+    assert TODAY not in [day for day, _ in found[0]["days"]]
 
 
 def test_a_time_that_has_started_cannot_be_moved(db):

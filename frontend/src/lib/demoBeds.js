@@ -89,6 +89,12 @@ export const demoBeds = {
     });
   },
 
+  /** Everyone in a bed, for the doctors. */
+  stays() {
+    const beds = load();
+    return BEDS.filter((bed) => statusOf(beds[bed]) === 'taken').map((bed) => ({ bed, ...beds[bed] }));
+  },
+
   admit(bed, person, doctor) {
     const beds = load();
     const here = BEDS.find((key) => beds[key]?.patient_id === person.id);
@@ -117,8 +123,11 @@ export const demoBeds = {
 
   discharge(admissionId) {
     const beds = load();
-    beds[find(beds, admissionId)] = { cleaning: true };
+    const bed = find(beds, admissionId);
+    const stay = { bed, ...beds[bed] };
+    beds[bed] = { cleaning: true };
     save(beds);
+    return stay;
   },
 
   ready(bed) {

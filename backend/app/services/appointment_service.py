@@ -151,6 +151,17 @@ def book(factory: sessionmaker[Session], patient: User, doctor_id: uuid.UUID,
     return {"booked": True, "appointment": result}
 
 
+def _upcoming(session: Session, patient_id: uuid.UUID) -> list[Appointment]:
+    """From today on. An earlier visit of today still counts, also after its form was sent."""
+    now = datetime.now(timezone.utc)
+    rows = session.scalars(
+        select(Appointment).where(Appointment.patient_id == patient_id,
+                                  Appointment.status.in_(("requested", "booked")),
+                                  Appointment.starts_at >= day_start(clinic_day())))
+    # A request that nobody answered in time no longer counts.
+    return [row for row in rows if row.status == "booked" or as_utc(row.starts_at) > now]
+
+
 def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: datetime,
           reason: str, staff: User | None, via: str | None,
           video: bool) -> tuple[tuple[int, str] | None, Appointment | None]:
@@ -172,13 +183,7 @@ def _book(session: Session, patient: User, doctor_id: uuid.UUID, starts_at: date
     today, day = clinic_day(), clinic_day(starts_at)
     if not today <= day < today + timedelta(days=BOOKING_DAYS):
         return (422, f"Please choose a day within the next {BOOKING_DAYS} days."), None
-    upcoming = session.scalars(
-        select(Appointment).where(Appointment.patient_id == patient.id,
-                                  Appointment.status.in_(("requested", "booked")),
-                                  Appointment.starts_at >= day_start(today))).all()
-    now = datetime.now(timezone.utc)  # a request that nobody answered no longer counts
-    upcoming = [row for row in upcoming
-                if row.status == "booked" or as_utc(row.starts_at) > now]
+    upcoming = _upcoming(session, patient.id)
     if any(clinic_day(as_utc(row.starts_at)) == day for row in upcoming):
         return (409, f"{'This patient' if staff else 'You'} already "
                      f"{'has' if staff else 'have'} an appointment on this day. Cancel it first "
@@ -334,12 +339,13 @@ def times_to_move(session: Session, patient: User) -> list[dict]:
         .order_by(Appointment.starts_at)))
     views = {view["id"]: view for view in _patient_views(session, rows)}
     rows = [row for row in rows if views[str(row.id)]["can_cancel"]]
-    first = clinic_day()
+    first, upcoming = clinic_day(), _upcoming(session, patient.id)
     found = []
     for row in rows:
         hours = session.get(DoctorHours, row.doctor_id)
-        # Only one appointment a day is allowed, so the days of the others are left out.
-        others = {clinic_day(as_utc(other.starts_at)) for other in rows if other is not row}
+        # Only one appointment a day is allowed, so the days of the others are left out. They are
+        # counted like in _book, also those that cannot be moved any more.
+        others = {clinic_day(as_utc(other.starts_at)) for other in upcoming if other is not row}
         days = [day for n in range(BOOKING_DAYS)
                 if (day := first + timedelta(days=n)) not in others]
         taken = _taken(session, [row.doctor_id], first, days[-1])[row.doctor_id] if days else []

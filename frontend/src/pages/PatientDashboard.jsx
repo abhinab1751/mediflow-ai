@@ -15,6 +15,7 @@ import { BedTour } from '../components/BedTour.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { KnowledgePanel } from '../components/KnowledgePanel.jsx';
 import { MyCheckups } from '../components/MyCheckups.jsx';
+import { MyDischargePapers } from '../components/MyDischargePapers.jsx';
 import { MyPrescriptions } from '../components/MyPrescriptions.jsx';
 import { PatientProfile } from '../components/PatientProfile.jsx';
 import { ReminderSettings } from '../components/ReminderSettings.jsx';
@@ -400,6 +401,7 @@ export function PatientDashboard() {
         { key: 'prescriptions', label: 'Prescriptions', icon: 'pill' },
         { key: 'tests', label: 'Tests', icon: 'tube', count: testOrders.filter(isToDo).length },
         { key: 'reports', label: 'Reports', icon: 'document' },
+        { key: 'discharge', label: 'Discharge papers', icon: 'checklist' },
       ],
     },
     {
@@ -424,6 +426,7 @@ export function PatientDashboard() {
     prescriptions: 'Prescriptions',
     tests: 'Tests',
     reports: 'Reports and old prescriptions',
+    discharge: 'Discharge papers',
     guides: 'Health guides',
     profile: 'Your profile',
     privacy: 'Privacy & consent',
@@ -442,7 +445,7 @@ export function PatientDashboard() {
       action={{ label: 'Fill the health form', shortLabel: 'Health form', onClick: () => handleNav('intake') }}
       title={titles[tab]}
       aside={
-        ['overview', 'assistant', 'prescriptions', 'tests', 'video'].includes(tab) && (
+        ['overview', 'assistant', 'prescriptions', 'tests', 'discharge', 'video'].includes(tab) && (
           <LanguageSwitch lang={lang} onPick={pickLanguage} />
         )
       }
@@ -535,6 +538,8 @@ export function PatientDashboard() {
       )}
 
       {tab === 'prescriptions' && <MyPrescriptions lang={lang} />}
+
+      {tab === 'discharge' && <MyDischargePapers lang={lang} />}
 
       {tab === 'intake' && (
         <div className="flex flex-col gap-5">

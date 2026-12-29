@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { timeLabel } from '../lib/appointments.js';
+import { addDays, timeLabel } from '../lib/appointments.js';
 import { isTomorrow, otherMedicines, patientDays } from '../lib/patientDays.js';
 import { dayText, htmlLang, howToTakeLines, knownPhrase, listDay, say, typedText, urgentText } from '../lib/patientText.js';
 import { todayText } from '../lib/profile.js';
@@ -15,6 +15,7 @@ import { RollButton } from './RollButton.jsx';
 
 const REFRESH_MS = 30000; // the doctor may sign, order or cancel while this page is open
 const FORMS_SHOWN = 3;
+const PAPERS_SHOWN_DAYS = 30; // after that they are only under Discharge papers
 const CARD = 'rounded-3xl border border-line bg-elevated p-5 md:p-6';
 const CARD_TITLE = 'text-[17px] font-semibold tracking-[-0.015em]';
 const LINK = 'cursor-pointer font-medium underline underline-offset-[3px] hover:no-underline';
@@ -197,8 +198,9 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
       api.myCheckups(),
       api.myPrescriptions(),
       api.myFollowUps(),
+      api.myDischargePapers(),
     ]);
-    const [summary, intakes, orders, visits, checkups, prescriptions, followUps] = results.map((r) =>
+    const [summary, intakes, orders, visits, checkups, prescriptions, followUps, papers] = results.map((r) =>
       r.status === 'fulfilled' ? r.value : null,
     );
     // The urgent advice in the summary and the forms stay when they can't be refreshed. For the
@@ -213,6 +215,7 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
       checkups,
       prescriptions,
       followUps,
+      papers,
     }));
   }, []);
   useEffect(() => {
@@ -230,6 +233,7 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
   const days = patientDays({ ...data, notices: shown }, today);
   const others = summary ? otherMedicines(summary.medicines, days) : [];
   const nextVisit = days.flatMap((d) => d.events).find((e) => e.kind === 'visit' && e.visit.status !== 'requested');
+  const paper = data.papers?.find((row) => !row.cancelled && row.signed_day >= addDays(today, -PAPERS_SHOWN_DAYS));
   const lastVisit = summary && lastVisitText(summary, lang);
   const nothingYet =
     !data.failed && !lastVisit && !summary.clinic_note && !others.length && days.every((d) => !d.events.length);
@@ -379,6 +383,22 @@ export function PatientHome({ lang, onNav, onOpenForm, onSendResult, onVideo }) 
               ))}
             </div>
           </section>
+
+          {paper && (
+            <section className={CARD}>
+              <h2 className={CARD_TITLE}>{t('discharge_ready')}</h2>
+              <p className="mt-1 text-[15px] leading-relaxed text-ink-secondary">
+                {t('discharge_ready_about', { doctor: paper.doctor.full_name, day: listDay(lang, paper.signed_day) })}
+              </p>
+              <RollButton
+                type="button"
+                onClick={() => onNav('discharge')}
+                className="mt-3 h-10 cursor-pointer rounded-full border border-line bg-elevated px-4 text-[14px] font-semibold text-ink transition hover:bg-hover"
+              >
+                {t('open')}
+              </RollButton>
+            </section>
+          )}
 
           {summary?.clinic_note && (
             <section className={CARD}>

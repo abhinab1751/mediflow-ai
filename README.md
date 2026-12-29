@@ -94,6 +94,23 @@ server sends only free, taken or cleaning for each bed, never who is in it.
 The wards and the number of beds are in `backend/app/catalog/wards.json`. Every ward there gets its own
 room. Before you take a ward or a bed out of that file, nobody may be in it. No AI takes part.
 
+## Discharge papers
+
+Under **Hospital patients** a doctor sees everyone in a bed, and who went home in the last 30 days.
+
+1. The doctor writes short notes about the stay.
+2. **Write a draft with AI** writes the part "What happened in the hospital" from the notes, the
+   diagnosis and the tests. The AI never gets the patient's name. Each sentence is compared with the
+   record, and one that does not match is replaced by the plain words of the record.
+3. The medicines, tests and next visit are copied from the record. No AI writes them.
+4. The doctor corrects everything and signs. Only then can the patient see and print the papers, under
+   **Discharge papers**, also with the main parts in Hindi or Hinglish.
+
+If the record changed while the doctor was reading, signing is refused and the page shows the new
+record. Signed papers are never edited: the doctor cancels them with a reason and signs new ones.
+Reception sees only whether the papers are signed. A patient who went home without papers shows up
+under "What's stuck". Without `OPENROUTER_API_KEY` the draft is made from the record, without AI.
+
 ## The assistant for patients
 Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.
 
