@@ -387,6 +387,8 @@ export const demoStore = {
       id: r.id,
       desk_id: r.desk_id || null,
       main_concern: r.main_concern,
+      age_years: r.age_years,
+      duration_days: r.duration_days,
       escalated: r.escalated,
       submitted_at: r.submitted_at,
       workflow_status: r.workflow_status,

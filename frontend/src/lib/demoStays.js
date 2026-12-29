@@ -145,10 +145,8 @@ function recordOf(row) {
   };
 }
 
-const sentence = (text) => {
-  const trimmed = text.trim();
-  return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}${/[.!?।]$/.test(trimmed) ? '' : '.'}`;
-};
+const ended = (text) => `${text.trim()}${/[.!?।]\s*$/.test(text) ? '' : '.'}`;
+const sentence = (text) => ended(text.trim().charAt(0).toUpperCase() + text.trim().slice(1));
 
 /** The record in fixed words, a paragraph for each part, as in agents/discharge/facts.py. */
 function fixedText(row, record) {
@@ -157,7 +155,7 @@ function fixedText(row, record) {
     ...record.forms.map((f) => {
       const days = `${f.duration_days} ${f.duration_days === 1 ? 'day' : 'days'}`;
       const lasted = f.main_concern.toLowerCase().includes(days) ? '' : ` This was going on for ${days}.`;
-      return `On the health form of ${longDay(f.day)} the patient, ${f.age_years} years old, wrote: "${f.main_concern}".${lasted}`;
+      return `On the health form of ${longDay(f.day)} the patient, ${f.age_years} years old, wrote: "${ended(f.main_concern)}"${lasted}`;
     }),
     ...(record.diagnosis ? [sentence(`The doctor's diagnosis was: ${record.diagnosis}`)] : []),
   ];
