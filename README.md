@@ -14,7 +14,9 @@
 
 [What it does](#what-it-does) · [How the agents work](#how-the-agents-work-together) · [How the AI is kept safe](#how-the-ai-is-kept-safe) · [Try the demo](#try-the-demo-in-two-minutes) · [Full setup](#full-setup)
 
-<img src="docs/images/home.webp" alt="MediFlow home page with a card to book a free time with a doctor" width="900">
+<a href="docs/demo.mp4"><img src="docs/images/demo-cover.webp" alt="Watch the MediFlow demo video: one patient, from the health form to the discharge papers" width="900"></a>
+
+**[Watch the 2-minute demo](docs/demo.mp4)**, with sound and captions. The AI answers in it were recorded from a real run.
 
 </div>
 
@@ -47,6 +49,14 @@ Urgent patients go to the top. One page holds the queue, messages, test results 
 for a decision.
 
 <img src="docs/images/doctor-today.webp" alt="Doctor's page with an urgent patient at the top of the queue" width="900">
+
+### Video visits, with the notes beside the call
+
+A patient can see the doctor from home. While they talk, the call shrinks to a corner, so the doctor can read the
+notes and write the prescription. Picture and sound are encrypted and never pass through the MediFlow server, which
+records nothing. The room opens 15 minutes before the appointment and closes when the visit is done.
+
+<img src="docs/images/video-visit.webp" alt="Doctor's page with the patient notes open and the video call in the corner" width="900">
 
 ### AI summaries that show what they left out
 
@@ -82,8 +92,8 @@ record. The doctor corrects and signs.
 </table>
 
 **Also built:** appointments, prescriptions with allergy and interaction warnings, test orders, health check-ups,
-video visits (WebRTC), reminder emails, online payment in Razorpay test mode, a reception desk for walk-in
-patients, and an admin page for staff and prices.
+reminder emails, online payment in Razorpay test mode, a reception desk for walk-in patients, and an admin page
+for staff and prices.
 
 ## How the agents work together
 
