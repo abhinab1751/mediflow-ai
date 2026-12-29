@@ -54,7 +54,7 @@ def _assistant_gateway() -> LLMGateway:
         "llm_timeout_seconds": settings.assistant_ai_timeout_seconds,
         "llm_max_retries": 0,
         "llm_daily_request_budget": settings.assistant_daily_request_budget,
-    }), max_concurrency=WORKERS, request_options=FAST_ANSWER)
+    }), max_concurrency=WORKERS, **FAST_ANSWER)
 
 
 def get_assistant_gateway_provider() -> Callable:

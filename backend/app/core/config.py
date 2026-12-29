@@ -1,6 +1,7 @@
 """Application settings, loaded from environment variables or .env."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,12 +45,19 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr = SecretStr("")
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = ""
+    # The second AI service. It is off without a key. When one service fails, the other one answers.
+    groq_api_key: SecretStr = SecretStr("")
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "qwen/qwen3.8-27b"
+    ai_first: Literal["openrouter", "groq"] = "openrouter"  # the service that is asked first
     llm_timeout_seconds: float = Field(default=30, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
-    llm_daily_request_budget: int = Field(default=40, ge=0)
+    llm_daily_request_budget: int = Field(default=40, ge=0)  # for each service
     safety_ai_model: str = ""  # empty means: use openrouter_model
+    # Turn this on only after `python -m safety_lab --ai --service groq` scored well enough.
+    safety_ai_allow_groq: bool = False
     safety_ai_timeout_seconds: float = Field(default=8, gt=0, le=20)
-    # The assistant for patients uses openrouter_model, but its own part of the daily requests.
+    # The assistant for patients uses the same models, but its own part of the daily requests.
     assistant_ai_timeout_seconds: float = Field(default=12, gt=0, le=30)
     assistant_daily_request_budget: int = Field(default=20, ge=0)
 

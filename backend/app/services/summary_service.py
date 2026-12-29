@@ -9,7 +9,7 @@ from agents.clinical_summary.agent import PROMPT_VERSION, build_prompt, parse_dr
 from agents.clinical_summary.guard import find_violations
 from backend.app.models import DraftSummary, IntakeRecord, User
 from backend.app.services.accounts import audit, has_consent
-from backend.app.services.llm_gateway import LLMGateway
+from backend.app.services.llm_gateway import LLMGateway, answered_by
 
 NOTICE = "AI-generated draft. Not medical advice or a diagnosis. A clinician must review it."
 URGENT = ("This submission had urgent warning signs, so no automatic draft is made. "
@@ -85,7 +85,7 @@ def generate_draft(factory: sessionmaker[Session], gateway: LLMGateway,
                 select(func.max(DraftSummary.version)).where(DraftSummary.intake_id == intake_id))
             row = DraftSummary(
                 id=uuid.uuid4(), intake_id=intake_id, version=(latest or 0) + 1,
-                content=draft.model_dump(), model_id=gateway.model,
+                content=draft.model_dump(), model_id=answered_by(gateway, raw),
                 prompt_version=PROMPT_VERSION, review_status="pending_review")
             session.execute(
                 update(DraftSummary)

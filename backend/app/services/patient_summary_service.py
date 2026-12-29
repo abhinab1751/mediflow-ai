@@ -18,7 +18,7 @@ from agents.patient_summary.checks import CHECKS_VERSION, check_sentences, patie
 from agents.patient_summary.facts import build_facts
 from backend.app.models import IntakeRecord, PatientMessage, PatientSummary, User
 from backend.app.services.accounts import audit, has_consent
-from backend.app.services.llm_gateway import GatewayError, LLMGateway
+from backend.app.services.llm_gateway import GatewayError, LLMGateway, answered_by
 from backend.app.services.patient_message_service import (
     newest_message, patient_facts, shown_to_patient)
 from backend.app.services.profile_service import DESK_NO_AI
@@ -128,7 +128,7 @@ def write_summary(factory: sessionmaker[Session], gateway: LLMGateway, doctor: U
             session.add(PatientSummary(
                 intake_id=intake_id, facts=facts, sentences=sentences, dropped=dropped,
                 patient_facts=for_patient, patient_draft=draft,
-                model_id=gateway.model, prompt_version=PROMPT_VERSION,
+                model_id=answered_by(gateway, raw), prompt_version=PROMPT_VERSION,
                 checks_version=CHECKS_VERSION, written_for=doctor.id))
             session.flush()
             saved = summary_view(session, intake, _record(session, intake))

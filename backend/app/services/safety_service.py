@@ -12,18 +12,19 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from agents.safety.ai_check import (
     NOT_RUN_MESSAGE, PROMPT_VERSION, UnusableAnswer, build_prompt, merge, parse_answer)
-from backend.app.core.config import get_settings
+from backend.app.core.config import Settings, get_settings
 from backend.app.models import IntakeRecord
 from backend.app.services import limits
 from backend.app.services.accounts import audit
 from backend.app.services.handover_service import open_handover
-from backend.app.services.llm_gateway import GatewayError, LLMGateway
+from backend.app.services.llm_gateway import GatewayError, LLMGateway, answered_by
 
 logger = logging.getLogger(__name__)
 WORKERS = 8
 MAX_ATTEMPTS = 2
 # Many models "think" at length before they answer, which is too slow while a patient waits.
-FAST_ANSWER = {"max_tokens": 500, "extra_body": {"reasoning": {"enabled": False}}}
+# The first service gets 60% of the time, so that the backup can still answer before the limit.
+FAST_ANSWER = {"request_options": {"max_tokens": 500}, "thinking": False, "first_share": 0.6}
 _pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="ai-safety")
 
 
@@ -31,11 +32,16 @@ _pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="ai-safety")
 def _safety_gateway() -> LLMGateway:
     # Its own connection and daily limit, so slow drafts can never hold up a safety check.
     settings = get_settings()
+    return make_safety_gateway(settings, only=None if settings.safety_ai_allow_groq else "openrouter")
+
+
+def make_safety_gateway(settings: Settings, only: str | None = None) -> LLMGateway:
+    """only: the one service to use. The safety lab scores each service by itself."""
     return LLMGateway(settings.model_copy(update={
         "openrouter_model": settings.safety_ai_model or settings.openrouter_model,
         "llm_timeout_seconds": settings.safety_ai_timeout_seconds,
         "llm_max_retries": 0,
-    }), max_concurrency=WORKERS, request_options=FAST_ANSWER)
+    }), max_concurrency=WORKERS, only=only, **FAST_ANSWER)
 
 
 def get_safety_gateway_provider() -> Callable:
@@ -62,6 +68,7 @@ def ask_ai(gateway_provider: Callable, concern: str, timeout: float,
             outcome["attempts"] += 1
             try:
                 raw = _ask_once(gateway, prompt, deadline - time.monotonic())
+                outcome["model_id"] = answered_by(gateway, raw)
                 if on_raw_answer:
                     on_raw_answer(raw)
                 signs = parse_answer(raw, concern)

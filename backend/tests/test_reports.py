@@ -185,7 +185,7 @@ def test_report_prompt_reaches_the_provider_as_separate_messages():
 
     fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
     settings = Settings(_env_file=None, openrouter_api_key="k", openrouter_model="m")
-    gateway = LLMGateway(settings, client=fake)
+    gateway = LLMGateway(settings, clients={"openrouter": fake})
     gateway.complete(build_report_prompt("lab_report", "Blood panel", "Hemoglobin 10.2"))
     gateway.complete("hello")
     assert [m["role"] for m in calls[0]["messages"]] == ["system", "user"]

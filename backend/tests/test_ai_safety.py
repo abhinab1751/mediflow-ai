@@ -187,8 +187,9 @@ def test_safety_ai_has_its_own_strict_settings(monkeypatch):
         safety_ai_model="fast/model", safety_ai_timeout_seconds=5))
     gateway = safety_service._safety_gateway.__wrapped__()
     assert gateway.model == "fast/model"
-    assert gateway.client.max_retries == 0 and gateway.client.timeout == 5
-    assert gateway.request_options["extra_body"] == {"reasoning": {"enabled": False}}
+    service = gateway.services[0]
+    assert service.client.max_retries == 0 and service.client.timeout == 5
+    assert service.options["extra_body"] == {"reasoning": {"enabled": False}}
 
 
 def test_lab_counts_unchecked_cases_as_missed():
