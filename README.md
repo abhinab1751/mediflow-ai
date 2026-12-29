@@ -14,9 +14,9 @@
 
 [What it does](#what-it-does) · [How the agents work](#how-the-agents-work-together) · [How the AI is kept safe](#how-the-ai-is-kept-safe) · [Try the demo](#try-the-demo-in-two-minutes) · [Full setup](#full-setup)
 
-<a href="docs/demo.mp4"><img src="docs/images/demo-cover.webp" alt="Watch the MediFlow demo video: one patient, from the health form to the discharge papers" width="900"></a>
+https://github.com/user-attachments/assets/670cfd4b-b0f3-46d8-bbbd-f617452f2a56
 
-**[Watch the 2-minute demo](docs/demo.mp4)**, with sound and captions. The AI answers in it were recorded from a real run.
+**The 2-minute demo**, with sound and captions. The AI answers in it were recorded from a real run.
 
 </div>
 
