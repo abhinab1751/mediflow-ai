@@ -91,13 +91,13 @@ Under **Hospital patients** a doctor sees everyone in a bed, and who went home i
 If the record changed while the doctor was reading, signing is refused and the page shows the new
 record. Signed papers are never edited: the doctor cancels them with a reason and signs new ones.
 Reception sees only whether the papers are signed. A patient who went home without papers shows up
-under "What's stuck". Without `OPENROUTER_API_KEY` the draft is made from the record, without AI.
+under "What's stuck". Without an AI key the draft is made from the record, without AI.
 
 ## The assistant for patients
 Patients write in their own words under Write to the clinic, in English, Hindi or Hinglish.
 
 1. The fixed safety rules look first. Urgent words show the emergency advice at once, without any AI.
-2. The AI (`OPENROUTER_MODEL`) only says what the message is about and which day the patient wants. When
+2. The AI only says what the message is about and which day the patient wants. When
    it does not answer, the fixed words in `agents/patient_replies/words.json` are used.
 3. Ordinary code offers free times or a new test reminder. Nothing changes until the patient confirms.
 4. A health message goes to the doctors, under Patient messages. The assistant gives no advice, and
@@ -125,6 +125,21 @@ hours, prices, labs and the knowledge library stay. Both refuse to run for a web
 
     python -m scripts.clear_test_data
     python -m scripts.clear_test_data --delete
+
+## Two AI services
+With a `GROQ_API_KEY` in `.env`, two AI services stand behind every AI task. `AI_FIRST` says which one is
+asked first. The other one is asked when the first is at its limit, is down or gives no answer. A service
+that is at its limit or cannot be reached goes to the back of the line for a minute, or for as long as it asks,
+up to 10 minutes. `LLM_DAILY_REQUEST_BUDGET` counts for each service. Every saved draft names the model that
+really wrote it. Patient text then goes to two companies, so use made-up data only.
+
+The safety check uses OpenRouter alone until Groq has shown that it catches as much:
+
+    python -m safety_lab --ai --service groq
+    python -m safety_lab --ai-pregnancy --service groq
+
+This shows both services side by side. When Groq misses nothing that OpenRouter catches, set
+`SAFETY_AI_ALLOW_GROQ=true`. Test again whenever you change `GROQ_MODEL`.
 
 ## Daily limits for each person
 One account must not use up the AI for everybody, or fill the clinic's lists. The numbers are in

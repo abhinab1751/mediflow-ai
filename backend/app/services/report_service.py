@@ -17,6 +17,7 @@ from backend.app.models import PatientReport, User
 from backend.app.services import limits
 from backend.app.services.accounts import audit, has_consent
 from backend.app.services.lab_service import open_order_problem
+from backend.app.services.llm_gateway import answered_by
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +124,7 @@ def _generate_summary(gateway, document_type: str, title: str, raw_text: str):
             source = f"{title} {raw_text}"
             checked = check_with_report(parsed, fallback, f"{document_type} {source}")
             if checked and not check_text(output, source):
-                return checked, "llm", getattr(gateway, "model", None)
+                return checked, "llm", answered_by(gateway, raw)
             logger.warning("report summary blocked by the guard, using the local extractor")
         except Exception as exc:
             # Log the error type only: the details can contain patient text.

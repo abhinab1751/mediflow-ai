@@ -30,7 +30,7 @@ from backend.app.services.accounts import audit, has_consent
 from backend.app.services.appointment_links import as_utc, clinic_day, clock
 from backend.app.services.bed_service import BEDS
 from backend.app.services.lab_service import orders_of
-from backend.app.services.llm_gateway import GatewayError, LLMGateway
+from backend.app.services.llm_gateway import GatewayError, LLMGateway, answered_by
 from backend.app.services.prescription_service import new_number, pages_of, prescriber_details
 from backend.app.services.profile_service import age_on, listed
 from backend.app.services.record_service import MEDICINE, _facts, _urgent_message
@@ -306,18 +306,19 @@ def remove_note(factory: sessionmaker[Session], doctor: User, admission_id: uuid
     return _run(factory, doctor, "stay.note_remove", admission_id, work)
 
 
-def _ask_ai(gateway: LLMGateway | None, facts: list[dict]) -> list[dict] | None:
-    """The AI's sentences, or None. A doctor can always go on without the AI."""
+def _ask_ai(gateway: LLMGateway | None, facts: list[dict]) -> tuple[list[dict] | None, str | None]:
+    """The AI's sentences and the model that wrote them, or None. A doctor can always go on without the AI."""
     if gateway is None:
-        return None
+        return None, None
     try:
-        return parse_answer(gateway.complete(build_prompt(facts)))
+        raw = gateway.complete(build_prompt(facts))
+        return parse_answer(raw), answered_by(gateway, raw)
     except GatewayError as exc:
         reason = exc.category
     except UnusableAnswer:
         reason = "unreadable"
     logger.warning("discharge ai did not answer: %s", reason)
-    return None
+    return None, None
 
 
 def write_draft(factory: sessionmaker[Session], gateway: LLMGateway | None, doctor: User,
@@ -337,7 +338,7 @@ def write_draft(factory: sessionmaker[Session], gateway: LLMGateway | None, doct
         return view  # nothing changed, so no AI request is spent
 
     # The database is not held open during the slow AI call.
-    sentences = None if asked["without_ai"] else _ask_ai(gateway, asked["facts"])
+    sentences, model = (None, None) if asked["without_ai"] else _ask_ai(gateway, asked["facts"])
     if sentences is None and not asked["without_ai"]:
         asked["without_ai"] = "unavailable"
     text, dropped = write_text(sentences or [], asked["facts"])
@@ -347,7 +348,7 @@ def write_draft(factory: sessionmaker[Session], gateway: LLMGateway | None, doct
     def save(session: Session, row: Admission):
         session.add(DischargeDraft(
             admission_id=row.id, text=text, dropped=dropped,
-            model_id=None if asked["without_ai"] else gateway.model,
+            model_id=model,
             prompt_version=PROMPT_VERSION, checks_version=CHECKS_VERSION, written_for=doctor.id,
             **asked))
         return None
