@@ -7,6 +7,7 @@ import { homeFor } from './lib/auth.js';
 import { EmergencyBar } from './components/EmergencyBar.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
+import { BedsPage } from './pages/BedsPage.jsx';
 import { CheckupPage } from './pages/CheckupPage.jsx';
 import { CheckupsPage } from './pages/CheckupsPage.jsx';
 import { DepartmentsPage } from './pages/DepartmentsPage.jsx';
@@ -64,6 +65,7 @@ export function App() {
                 <Route path="/departments/:department" element={<DoctorsPage />} />
                 <Route path="/doctors" element={<DoctorsPage />} />
                 <Route path="/doctors/:id" element={<DoctorPage />} />
+                <Route path="/beds" element={<BedsPage />} />
                 <Route path="/checkups" element={<CheckupsPage />} />
                 <Route path="/checkups/:key" element={<CheckupPage />} />
                 <Route

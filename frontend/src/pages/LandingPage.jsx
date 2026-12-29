@@ -8,7 +8,10 @@ import { DoctorPhoto } from '../components/DoctorCard.jsx';
 import { PublicLinks } from '../components/PublicLayout.jsx';
 import { RollButton } from '../components/RollButton.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
+import wardDay from '../assets/ward-day.webp';
+import wardNight from '../assets/ward-night.webp';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import { dayLabel, timeLabel } from '../lib/appointments.js';
 import { homeFor } from '../lib/auth.js';
 import { PACKAGES } from '../lib/checkups.js';
@@ -145,6 +148,34 @@ function Checkups() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+function Wards() {
+  const { isDark } = useTheme();
+  return (
+    <section className={`${SECTION} grid items-center gap-9 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
+      <div className="flex flex-col items-start gap-5">
+        <Heading>Walk through the wards</Heading>
+        <p className="max-w-[420px] text-[16px] leading-[1.6] text-ink-secondary">
+          Look around our hospital in 3D and see which beds are free right now. A closed curtain means
+          that the bed is taken, and you never see who is in it.
+        </p>
+        <RollButton as={Link} to="/beds" className={MAIN}>
+          Walk in
+        </RollButton>
+      </div>
+      <Link to="/beds" aria-hidden="true" tabIndex={-1} className="block overflow-hidden rounded-3xl">
+        <img
+          src={isDark ? wardNight : wardDay}
+          alt=""
+          width="1200"
+          height="750"
+          loading="lazy"
+          className="h-auto w-full transition duration-500 hover:scale-[1.02] motion-reduce:transition-none"
+        />
+      </Link>
     </section>
   );
 }
@@ -298,6 +329,7 @@ export function LandingPage() {
         {soon.length > 0 && <SoonDoctors doctors={soon} />}
         {/* The key loads the prices again when demo mode starts on this page. */}
         <Checkups key={session?.mode || 'visitor'} />
+        <Wards />
         <Safety />
 
         {!session && (
@@ -336,6 +368,7 @@ export function LandingPage() {
               <Link to="/departments" className="hover:text-ink">Departments</Link>
               <Link to="/doctors" className="hover:text-ink">Doctors</Link>
               <Link to="/checkups" className="hover:text-ink">Health check-ups</Link>
+              <Link to="/beds" className="hover:text-ink">Walk through the beds</Link>
               <Link to="/auth?role=patient" className="hover:text-ink">Patient sign in</Link>
               <Link to="/auth?role=clinician" className="hover:text-ink">Clinic staff sign in</Link>
             </nav>

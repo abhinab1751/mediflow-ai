@@ -20,7 +20,7 @@ ONLINE = {"app_env": "production", "web_app_url": "https://mediflow.example",
           "oidc_issuer": "https://login.example/realms/mediflow",
           "postgres_password": "a-long-password"}
 OPEN = {"/health", "/login/options", "/public/doctors", "/public/checkups/days",
-        "/public/checkups/prices"}
+        "/public/checkups/prices", "/public/beds"}
 
 
 def settings(**changes) -> Settings:

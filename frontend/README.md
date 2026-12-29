@@ -8,7 +8,8 @@ Modern, minimal frontend for MediFlow AI built with **React**, **Vite**, **Tailw
 - `/patient` — Patient portal (Overview, New intake with deterministic red-flag safety checks, workflow timeline, Health guides, Privacy & consent)
 - `/clinician` — Clinician dashboard (Review queue, split-pane draft review with live editing/approve/reject, Knowledge library)
 - Video visits — patient and doctor talk inside `/patient` and `/clinician`. The call goes straight between the two browsers (WebRTC). Browsers allow the camera only on `127.0.0.1`, `localhost` or an `https` address
-- `/reception` — Reception page (book for walk-in patients and people who phone, see the day, call patients after a cancellation)
+- `/beds` — Walk through the hospital in 3D and see which beds are free (Three.js, in `src/components/three/hospital`)
+- `/reception` — Reception page (book for walk-in patients and people who phone, see the day, call patients after a cancellation, give and free beds)
 - `/admin` — Admin page (add and remove doctors and reception staff, change the prices of check-ups)
 
 ## Commands

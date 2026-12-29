@@ -37,6 +37,8 @@ GOES = {
     "video_signals": "video notes",
     "checkup_bookings": "check-up bookings",
     "payments": "payments of check-ups",
+    "admissions": "hospital stays",
+    "bed_stays": "beds in use, so every bed is free again",
     "prescriptions": "prescriptions",
     "follow_up_calls": "calls about visits that were not booked",
     "test_orders": "test orders",

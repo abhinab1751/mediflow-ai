@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from backend.app.api.admin import router as admin_router
 from backend.app.api.appointments import router as appointments_router
 from backend.app.api.assistant import router as assistant_router
+from backend.app.api.beds import router as beds_router
 from backend.app.api.checkups import router as checkups_router
 from backend.app.api.follow_ups import router as follow_ups_router
 from backend.app.api.handover import router as handover_router
@@ -96,6 +97,7 @@ app.include_router(reminders_router)
 app.include_router(admin_router)
 app.include_router(reception_router)
 app.include_router(desk_visit_router)
+app.include_router(beds_router)
 
 
 @app.exception_handler(GatewayError)

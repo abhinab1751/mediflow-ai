@@ -91,6 +91,13 @@ const SHAPES = {
       <Draw tone d="M19 42V28h10v14" />
     </>
   ),
+  bed: (
+    <>
+      <path d="M5 9v31M5 34h38M43 40V28a6 6 0 0 0-6-6H21v12" />
+      <circle className="icon-tone icon-pop" cx="13" cy="24" r="4.5" />
+      <Draw tone d="M27 13h10M32 8v10" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="7" y="10" width="34" height="31" rx="6" />
